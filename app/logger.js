@@ -31,7 +31,9 @@ function defaultLevel() {
 const state = {
   level: defaultLevel(),
   file: null,
+  errorFile: null,
   maxBytes: 2 * 1024 * 1024,
+  errorMaxBytes: 1024 * 1024,
   sink: null,
 };
 
@@ -221,10 +223,73 @@ function createLogger(scope = "app", options = {}) {
   };
 }
 
+function configureErrorJournal(filePath) {
+  state.errorFile = filePath || null;
+  if (state.errorFile) {
+    try {
+      fs.mkdirSync(path.dirname(state.errorFile), { recursive: true });
+    } catch {
+      // Never break runtime logging if directory setup fails.
+    }
+  }
+}
+
+function recordError(scope, kind, error, meta) {
+  const entry = {
+    ts: new Date().toISOString(),
+    scope: redactString(scope || "app"),
+    kind: redactString(kind || "error"),
+    error: error instanceof Error ? formatError(error) : redact(error),
+    ...(meta !== undefined ? { meta: redact(meta) } : {}),
+  };
+  writeLog("error", scope || "app", `[${entry.kind}]`, entry.error);
+  if (!state.errorFile) return entry;
+  try {
+    const stat = fs.existsSync(state.errorFile)
+      ? fs.statSync(state.errorFile)
+      : null;
+    if (stat && stat.size >= state.errorMaxBytes) {
+      const backup = `${state.errorFile}.1`;
+      try {
+        if (fs.existsSync(backup)) fs.unlinkSync(backup);
+      } catch {}
+      fs.renameSync(state.errorFile, backup);
+    }
+    fs.appendFileSync(state.errorFile, JSON.stringify(entry) + "\n", {
+      mode: 0o600,
+    });
+  } catch {
+    // Error journaling must never crash the app.
+  }
+  return entry;
+}
+
+function readRecentErrors(limit = 50) {
+  if (!state.errorFile || !fs.existsSync(state.errorFile)) return [];
+  try {
+    const lines = fs
+      .readFileSync(state.errorFile, "utf8")
+      .split(/\r?\n/)
+      .filter(Boolean);
+    const out = [];
+    for (const line of lines.slice(-Math.max(1, limit))) {
+      try {
+        out.push(JSON.parse(line));
+      } catch {}
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 module.exports = {
   LEVELS,
   createLogger,
   configureLogger,
+  configureErrorJournal,
+  recordError,
+  readRecentErrors,
   redact,
   sanitizeUrl,
   formatError,

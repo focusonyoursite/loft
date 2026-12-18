@@ -6,7 +6,38 @@ const { matchLabel, readWords } = require("./pointing");
 const { isLoud } = require("./speech");
 const { google, router } = require("./gemini-wire");
 const { liveModels } = require("./providers");
-const { createLogger, sanitizeUrl, formatError } = require("./logger");
+const {
+  createLogger,
+  sanitizeUrl,
+  formatError,
+  recordError,
+} = require("./logger");
+
+const RECOVERABLE_TOOL_ERROR_RE =
+  /^(?:Could not open |Waiting for a screen image|Paused · The target changed|No visible change)/i;
+const FATAL_TOOL_ERROR_RE =
+  /^(?:Stopped|Paused · You took control|Paused · You took over|Aborted)/i;
+
+function isRecoverableToolError(err) {
+  if (!err || err.name === "AbortError") return false;
+  const msg = String(err.message || err);
+  if (FATAL_TOOL_ERROR_RE.test(msg)) return false;
+  return RECOVERABLE_TOOL_ERROR_RE.test(msg);
+}
+
+function shouldAutoReconnect(message, attempts, maxAttempts = 3) {
+  if (attempts >= maxAttempts) return false;
+  const msg = String(message || "");
+  if (
+    /api key|unauthorized|forbidden|quota|billing|stopped|you took|invalid|unsupported model/i.test(
+      msg,
+    )
+  )
+    return false;
+  return /disconnect|closed|network|timeout|socket|econn|enotfound|reset|503|502|504|temporarily/i.test(
+    msg,
+  );
+}
 
 const log = createLogger("gemini-live");
 
@@ -154,6 +185,23 @@ class Gemini {
     );
     this.rate = this.wire.rate;
     this.seen = new Set();
+    this.recentContext = [];
+    this.reconnectAttempts = 0;
+  }
+  rememberContext(role, text) {
+    const clean = String(text || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 180);
+    if (!clean) return;
+    this.recentContext.push({ role, text: clean });
+    if (this.recentContext.length > 6) this.recentContext.shift();
+  }
+  contextSummary() {
+    if (!this.recentContext.length) return "";
+    return this.recentContext
+      .map((item) => `${item.role}: ${item.text}`)
+      .join(" | ");
   }
   async voiceReady() {
     await this.connect();
@@ -499,6 +547,7 @@ class Gemini {
         ? (turn.heard || "") + e.transcript
         : e.transcript;
       this.expect(turn, turn.heard);
+      this.rememberContext("user", turn.heard);
     }
     if (e.audio?.length) {
       this.touchIdle();
@@ -506,6 +555,7 @@ class Gemini {
     }
     if (e.delta) {
       turn.reply += e.delta;
+      this.rememberContext("assistant", turn.reply);
       this.status(turn.reply);
       // Audio playback can outlast the transcript by more than a second.
       if (!turn.previewed && !turn.rounds && turn.reply.trim()) {
@@ -656,10 +706,35 @@ class Gemini {
               { action: "label", text: turn.target, ...point },
             ]);
         }
-        const output = skip
-          ? "This action already ran. The duplicate was skipped. Stop and wait for a new request."
-          : await this.act(input);
+        let output = "";
+        if (skip) {
+          output =
+            "This action already ran. The duplicate was skipped. Stop and wait for a new request.";
+        } else {
+          try {
+            output = await this.act(input);
+          } catch (actErr) {
+            if (
+              turn.controller.signal.aborted ||
+              this.turn !== turn ||
+              !isRecoverableToolError(actErr)
+            )
+              throw actErr;
+            const msg = String(actErr?.message || actErr);
+            recordError("gemini-live", "recoverable_tool_error", actErr, {
+              model: this.model,
+              callId: calls[i].id,
+              rounds: turn.rounds,
+              context: this.contextSummary(),
+            });
+            output =
+              "Action stopped before completing: " +
+              msg +
+              ". Do NOT automatically repeat the same click or typing. Inspect the fresh screenshot and briefly respond or ask the user.";
+          }
+        }
         if (this.turn !== turn) return;
+        this.rememberContext("tool", output || "Executed");
         results.push({
           id: calls[i].id,
           name: "desktop",
@@ -738,6 +813,36 @@ class Gemini {
   }
   fail(message) {
     if (this.closed) return;
+    recordError("gemini-live", "session_error", Error(String(message || "")), {
+      model: this.model,
+      reconnectAttempts: this.reconnectAttempts,
+      context: this.contextSummary(),
+    });
+    if (
+      this.streaming &&
+      this.ready &&
+      shouldAutoReconnect(message, this.reconnectAttempts)
+    ) {
+      const attempt = ++this.reconnectAttempts;
+      const backoffMs = [600, 1500, 3000][attempt - 1] || 3000;
+      log.warn("Auto-reconnecting Gemini Live session", {
+        model: this.model,
+        attempt,
+        backoffMs,
+      });
+      this.status?.("Reconnecting…");
+      this.disconnect();
+      setTimeout(() => {
+        if (this.closed) return;
+        this.connect()
+          .then(() => {
+            this.reconnectAttempts = 0;
+            this.status?.("Listening…");
+          })
+          .catch((err) => this.fail(err.message));
+      }, backoffMs);
+      return;
+    }
     this.close();
     this.error(message);
   }
@@ -749,4 +854,6 @@ module.exports = {
   defaultFrameInterval,
   maxFrameInterval,
   defaultIdlePauseMs,
+  isRecoverableToolError,
+  shouldAutoReconnect,
 };

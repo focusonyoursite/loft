@@ -1106,3 +1106,88 @@ test("Gemini Live streams modelTurn PCM audio chunks to audioOut and stops on ba
   ws.message({ serverContent: { interrupted: true } });
   assert.ok(stopped >= 1);
 });
+
+test("Gemini Live keeps session open and preserves context on recoverable tool errors", async (t) => {
+  const { shouldAutoReconnect } = require("../app/gemini");
+  let attempts = 0;
+  const { bot, errors } = setup(t, "gemini", {
+    act: async () => {
+      attempts++;
+      if (attempts === 1)
+        throw Error("Could not open chrome. Check that it is installed.");
+      throw Error("Paused · The target changed. Ask again.");
+    },
+  });
+  const ws = await start(bot);
+  await bot.ask("Open Chrome");
+  ws.message({
+    toolCall: {
+      functionCalls: [
+        {
+          id: "open-1",
+          name: "desktop",
+          args: { steps: [{ action: "open", text: "chrome" }] },
+        },
+      ],
+    },
+  });
+  await flush();
+  assert.equal(attempts, 1);
+  assert.deepEqual(errors, []);
+  assert.equal(ws.readyState, 1);
+  const firstReply =
+    ws.sent.at(-1).toolResponse.functionResponses[0].response.output;
+  assert.match(firstReply, /Could not open chrome/);
+  assert.match(firstReply, /Do NOT automatically repeat/);
+
+  // Second recoverable error (patch_mismatch) also stays inside the live session.
+  ws.message({
+    toolCall: {
+      functionCalls: [
+        {
+          id: "click-2",
+          name: "desktop",
+          args: { steps: [{ action: "click", x: 500, y: 500 }] },
+        },
+      ],
+    },
+  });
+  await flush();
+  assert.equal(attempts, 2);
+  assert.deepEqual(errors, []);
+  assert.equal(ws.readyState, 1);
+  const secondReply =
+    ws.sent.at(-1).toolResponse.functionResponses[0].response.output;
+  assert.match(secondReply, /target changed/);
+  assert.ok(bot.contextSummary().length > 0);
+
+  // Auto-reconnect policy allows transient network drops and blocks auth/takeover.
+  assert.equal(shouldAutoReconnect("WebSocket disconnected", 0), true);
+  assert.equal(shouldAutoReconnect("WebSocket disconnected", 3), false);
+  assert.equal(shouldAutoReconnect("Invalid API key", 0), false);
+  assert.equal(shouldAutoReconnect("Paused · You took control", 0), false);
+});
+
+test("Gemini Live still fails closed immediately on user takeover", async (t) => {
+  const { bot, errors } = setup(t, "gemini", {
+    act: async () => {
+      throw Error("Paused · You took control");
+    },
+  });
+  const ws = await start(bot);
+  await bot.ask("Klik hier");
+  ws.message({
+    toolCall: {
+      functionCalls: [
+        {
+          id: "take-1",
+          name: "desktop",
+          args: { steps: [{ action: "click", x: 100, y: 100 }] },
+        },
+      ],
+    },
+  });
+  await flush();
+  assert.equal(ws.readyState, 3);
+  assert.match(errors[0], /You took control/);
+});

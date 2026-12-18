@@ -7,6 +7,9 @@ const {
   LEVELS,
   createLogger,
   configureLogger,
+  configureErrorJournal,
+  recordError,
+  readRecentErrors,
   redact,
   sanitizeUrl,
 } = require("../app/logger");
@@ -105,4 +108,32 @@ test("configureLogger writes 0600 logs and rotates when exceeding maxBytes", (t)
   if (process.platform !== "win32") {
     assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   }
+});
+
+test("recordError persists redacted JSONL entries and reads them back", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "loft-err-test-"));
+  const errorFile = path.join(dir, "loft-errors.jsonl");
+  t.after(() => {
+    configureErrorJournal(null);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  configureErrorJournal(errorFile);
+  recordError(
+    "gemini-live",
+    "recoverable_tool_error",
+    Error("Failed with AIzaSecretKey123456789"),
+    {
+      apiKey: "sk-should-redact",
+      action: "open",
+    },
+  );
+
+  const rows = readRecentErrors(10);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].scope, "gemini-live");
+  assert.equal(rows[0].kind, "recoverable_tool_error");
+  assert.equal(rows[0].error.message.includes("AIzaSecretKey123456789"), false);
+  assert.equal(rows[0].meta.apiKey, "[REDACTED]");
+  assert.equal(rows[0].meta.action, "open");
 });

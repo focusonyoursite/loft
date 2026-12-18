@@ -96,7 +96,12 @@ const codex = require("./codex");
 const { OnDevice } = require("./on-device");
 const { Setup } = require("./setup-window");
 const { runSelfTest } = require("./self-test");
-const { createLogger, configureLogger, formatError } = require("./logger");
+const {
+  createLogger,
+  configureLogger,
+  configureErrorJournal,
+  formatError,
+} = require("./logger");
 
 const log = createLogger("main");
 const ipcLog = createLogger("ipc");
@@ -3964,7 +3969,9 @@ if (relaunch) {
 else
   app.whenReady().then(async () => {
     const logFile = path.join(app.getPath("userData"), "loft.log");
+    const errorFile = path.join(app.getPath("userData"), "loft-errors.jsonl");
     configureLogger({ file: logFile });
+    configureErrorJournal(errorFile);
     await refreshEncryptionAvailable();
     startedAtLogin = login.launchedAtLogin();
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
