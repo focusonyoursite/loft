@@ -83,6 +83,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.loft.android.R
+import app.loft.android.ui.theme.LocalLoftPalette
 import app.loft.android.ui.theme.LoftTokens
 import kotlin.math.PI
 import kotlin.math.abs
@@ -1405,6 +1406,13 @@ private fun FocusStyleGlassDrawer(
     ) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val appPalette = LocalLoftPalette.current
+    val drawerSurface = if (appPalette.theme.isLight) Color(0xFF1A1817) else appPalette.cardElevated
+    val drawerWell = if (appPalette.theme.isLight) Color(0xFF121110) else appPalette.well
+    val drawerInk = Color(0xFFF4F1EC)
+    val drawerInkMuted = Color(0xFFB8B1A6)
+    val drawerHairline = Color(0x22F4F1EC)
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -1414,7 +1422,7 @@ private fun FocusStyleGlassDrawer(
                 indication = null,
             ) { /* absorb clicks inside drawer */ },
         shape = RoundedCornerShape(22.dp),
-        color = LoftTokens.CardElevated,
+        color = drawerSurface,
         border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.45f)),
     ) {
         Column(
@@ -1433,12 +1441,12 @@ private fun FocusStyleGlassDrawer(
                     Text(
                         text = "FOCUSMODE STIJL",
                         style = MaterialTheme.typography.labelSmall,
-                        color = LoftTokens.Text3,
+                        color = drawerInkMuted,
                     )
                     Text(
                         text = "Live aanpassen",
                         style = MaterialTheme.typography.titleMedium,
-                        color = LoftTokens.Text,
+                        color = drawerInk,
                     )
                 }
                 TextButton(onClick = onDismiss) {
@@ -1446,7 +1454,7 @@ private fun FocusStyleGlassDrawer(
                 }
             }
 
-            HorizontalDivider(color = LoftTokens.Hairline)
+            HorizontalDivider(color = drawerHairline)
 
             // 5 Themes in 2 clean unclipped rows (3 + 2)
             StyleGroupLabel("ACHTERGROND (5)")
@@ -1464,6 +1472,10 @@ private fun FocusStyleGlassDrawer(
                 ),
                 selected = state.theme,
                 accentColor = palette.primary,
+                cellBg = drawerWell,
+                cellInk = drawerInk,
+                cellInkMuted = drawerInkMuted,
+                cellHairline = drawerHairline,
                 onSelect = { onUpdateStyle(it, state.visualizer, state.textStyle, state.idleSec) },
             )
 
@@ -1484,6 +1496,10 @@ private fun FocusStyleGlassDrawer(
                 ),
                 selected = state.visualizer,
                 accentColor = palette.primary,
+                cellBg = drawerWell,
+                cellInk = drawerInk,
+                cellInkMuted = drawerInkMuted,
+                cellHairline = drawerHairline,
                 onSelect = { onUpdateStyle(state.theme, it, state.textStyle, state.idleSec) },
             )
 
@@ -1502,15 +1518,26 @@ private fun FocusStyleGlassDrawer(
                 ),
                 selected = state.textStyle,
                 accentColor = palette.primary,
+                cellBg = drawerWell,
+                cellInk = drawerInk,
+                cellInkMuted = drawerInkMuted,
+                cellHairline = drawerHairline,
                 onSelect = { onUpdateStyle(state.theme, state.visualizer, it, state.idleSec) },
             )
 
             StyleGroupLabel("AUTO-FOCUS NA INACTIVITEIT")
-            LoftSegmentedControl(
-                options = FocusModeUiState.ALLOWED_IDLE_SECONDS.map { sec ->
-                    sec to FocusModeBridge.formatIdleSecLabel(sec)
-                },
+            StyleChoiceGrid(
+                rows = listOf(
+                    FocusModeUiState.ALLOWED_IDLE_SECONDS.map { sec ->
+                        sec to FocusModeBridge.formatIdleSecLabel(sec)
+                    },
+                ),
                 selected = state.idleSec,
+                accentColor = palette.primary,
+                cellBg = drawerWell,
+                cellInk = drawerInk,
+                cellInkMuted = drawerInkMuted,
+                cellHairline = drawerHairline,
                 onSelect = { onUpdateStyle(state.theme, state.visualizer, state.textStyle, it) },
             )
         }
@@ -1522,6 +1549,10 @@ private fun <T> StyleChoiceGrid(
     rows: List<List<Pair<T, String>>>,
     selected: T,
     accentColor: Color,
+    cellBg: Color,
+    cellInk: Color,
+    cellInkMuted: Color,
+    cellHairline: Color,
     onSelect: (T) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1535,10 +1566,10 @@ private fun <T> StyleChoiceGrid(
                     Surface(
                         onClick = { onSelect(value) },
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) accentColor.copy(alpha = 0.24f) else LoftTokens.Well,
+                        color = if (isSelected) accentColor.copy(alpha = 0.24f) else cellBg,
                         border = BorderStroke(
                             1.dp,
-                            if (isSelected) accentColor else LoftTokens.Hairline,
+                            if (isSelected) accentColor else cellHairline,
                         ),
                         modifier = Modifier.weight(1f),
                     ) {
@@ -1551,7 +1582,7 @@ private fun <T> StyleChoiceGrid(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (isSelected) LoftTokens.Text else LoftTokens.Text2,
+                                color = if (isSelected) cellInk else cellInkMuted,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                 maxLines = 1,
                                 softWrap = false,

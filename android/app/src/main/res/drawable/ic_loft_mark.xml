@@ -16,11 +16,8 @@
                 android:startY="0"
                 android:type="linear">
                 <item
-                    android:color="#FF221F1D"
+                    android:color="#FF1E1C1B"
                     android:offset="0.0" />
-                <item
-                    android:color="#FF181615"
-                    android:offset="0.48" />
                 <item
                     android:color="#FF121110"
                     android:offset="1.0" />
@@ -35,32 +32,36 @@
         android:strokeColor="#1FF4F1EC"
         android:strokeWidth="2" />
 
-    <!-- Warm ivory architectural L -->
-    <path
-        android:fillColor="#FFF4F1EC"
-        android:pathData="M30,28 H48 V80 H98 V98 H30 Z" />
-
-    <!-- Anodized aluminum upper-right corner frame -->
-    <path
-        android:fillColor="#FF9A9287"
-        android:pathData="M58,28 H98 V58 H86 V40 H58 Z" />
-
-    <!-- Braun Safety Orange inner bar -->
-    <path android:pathData="M61,65 H95 A3,3 0 0,1 98,68 V71 A3,3 0 0,1 95,74 H61 A3,3 0 0,1 58,71 V68 A3,3 0 0,1 61,65 Z">
+    <!-- Subtle ambient glow behind Safety Orange signal dot -->
+    <path android:pathData="M64,48 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="98"
-                android:endY="69.5"
-                android:startX="58"
-                android:startY="69.5"
-                android:type="linear">
+                android:centerX="80"
+                android:centerY="48"
+                android:gradientRadius="16"
+                android:type="radial">
                 <item
-                    android:color="#FFFF9B6B"
+                    android:color="#57FF5A1F"
                     android:offset="0.0" />
                 <item
-                    android:color="#FFFF5A1F"
+                    android:color="#00FF5A1F"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- Inactive 5x5 Dot-Matrix grid dots -->
+    <path
+        android:fillColor="#24FFFFFF"
+        android:pathData="M42.4,32 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M58.4,32 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M74.4,32 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M90.4,32 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M42.4,48 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M58.4,48 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M90.4,48 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M42.4,64 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M58.4,64 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M74.4,64 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M90.4,64 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M42.4,80 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M58.4,80 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M74.4,80 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M90.4,80 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z" />
+
+    <!-- Active L4 Dot-Matrix L (col 0 + row 4) in warm ivory -->
+    <path
+        android:fillColor="#FFF4F1EC"
+        android:pathData="M26.4,32 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M26.4,48 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M26.4,64 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M26.4,80 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M26.4,96 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M42.4,96 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M58.4,96 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M74.4,96 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z M90.4,96 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z" />
+
+    <!-- Braun Safety Orange signal dot at (row 1, col 3) -->
+    <path
+        android:fillColor="#FFFF5A1F"
+        android:pathData="M74.4,48 a5.6,5.6 0 1,0 11.2,0 a5.6,5.6 0 1,0 -11.2,0 z" />
 </vector>

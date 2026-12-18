@@ -3,53 +3,69 @@ package app.loft.android.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Braun / Industrial Orange (A2) design tokens mirrored from `design/tokens.json`.
+ * Live-switchable design tokens synced with the active `LoftAppTheme` (`A1`–`A6`).
  *
- * Note: `SignalEmerald` is retained as a compatibility alias pointing to Braun Safety Orange
- * (`#FF5A1F`) so existing references stay compile-safe, while `Ok` (`#34D399`) remains
- * semantic green strictly for safe/connected/completed states.
+ * Defaults to A2 Braun / Industrial Orange (`LoftPalettes.A2Braun`) and updates atomically
+ * when `LoftTheme(appTheme)` applies a new palette, ensuring every Compose screen and native
+ * Android View re-skins cleanly (including A6 Nordic Polar Daylight Light Mode).
  */
 object LoftTokens {
-    // Warm ivory & anodized aluminum ink ladder
-    val Text = Color(0xFFF4F1EC)
-    val Text2 = Color(0xE6B8B1A6)
-    val Text3 = Color(0xD9A59D92)
-    val OnLight = Color(0xFF11100F)
+    @Volatile
+    private var active: LoftPalette = LoftPalettes.A2Braun
 
-    // Matte obsidian & anodized charcoal surface ladder
-    val Canvas = Color(0xFF100F0E)
-    val Terminal = Color(0xFF0B0A09)
-    val SurfaceTop = Color(0xF71C1A19)
-    val SurfaceBottom = Color(0xFA121110)
-    val SurfaceSolid = Color(0xFF181615)
-    val Card = Color(0xFF1A1817)
-    val CardElevated = Color(0xFF23201E)
-    val Well = Color(0xCC100F0E)
+    fun currentPalette(): LoftPalette = active
 
-    // Hairlines & tactile fills
-    val Line = Color(0x1CF4F1EC)
-    val Hairline = Color(0x1CF4F1EC)
-    val HairlineAccent = Color(0x66FF5A1F)
-    val Fill = Color(0x14F4F1EC)
-    val FillHover = Color(0x24F4F1EC)
+    fun applyPalette(palette: LoftPalette) {
+        active = palette
+    }
 
-    // Braun Safety Orange primary brand signal
-    val Primary = Color(0xFFF4F1EC)
-    val Accent = Color(0xFFC2410C)
-    val SignalOrange = Color(0xFFFF5A1F)
-    val SignalEmerald = SignalOrange
-    val OrangeSoft = Color(0x24FF5A1F)
-    val EmeraldSoft = OrangeSoft
-    val Ice = Color(0xFFFF9B6B)
-    val Indigo = Color(0xFF7C2D12)
+    fun applyTheme(theme: LoftAppTheme) {
+        active = LoftPalettes.forTheme(theme)
+    }
 
-    // Semantic telemetry states (green reserved strictly for genuine OK/connected states)
-    val Ok = Color(0xFF34D399)
-    val OkSoft = Color(0x2234D399)
-    val OkHairline = Color(0x5C34D399)
-    val Warn = Color(0xFFF5B942)
-    val WarnSoft = Color(0x22F5B942)
-    val Stop = Color(0xFFFF6B6B)
-    val StopSoft = Color(0x22FF6B6B)
-    val Trace = Color(0xFFB3ABA0)
+    val IsLight: Boolean get() = active.theme.isLight
+
+    // Ink ladder
+    val Text: Color get() = active.text
+    val Text2: Color get() = active.text2
+    val Text3: Color get() = active.text3
+    val OnLight: Color get() = active.onLight
+    val OnAccent: Color get() = active.onAccent
+
+    // Surface ladder
+    val Canvas: Color get() = active.canvas
+    val Terminal: Color get() = active.terminal
+    val SurfaceTop: Color get() = active.surfaceTop
+    val SurfaceBottom: Color get() = active.surfaceBottom
+    val SurfaceSolid: Color get() = active.surfaceSolid
+    val Card: Color get() = active.card
+    val CardElevated: Color get() = active.cardElevated
+    val Well: Color get() = active.well
+
+    // Hairlines & fills
+    val Line: Color get() = active.hairline
+    val Hairline: Color get() = active.hairline
+    val HairlineAccent: Color get() = active.hairlineAccent
+    val Fill: Color get() = active.fill
+    val FillHover: Color get() = active.fillHover
+
+    // Primary brand signal
+    val Primary: Color get() = active.primary
+    val Accent: Color get() = active.accent
+    val SignalOrange: Color get() = active.signal
+    val SignalEmerald: Color get() = active.signal
+    val OrangeSoft: Color get() = active.signalSoft
+    val EmeraldSoft: Color get() = active.signalSoft
+    val Ice: Color get() = active.ice
+    val Indigo: Color get() = active.indigo
+
+    // Semantic telemetry states
+    val Ok: Color get() = active.ok
+    val OkSoft: Color get() = active.okSoft
+    val OkHairline: Color get() = active.okHairline
+    val Warn: Color get() = active.warn
+    val WarnSoft: Color get() = active.warnSoft
+    val Stop: Color get() = active.stop
+    val StopSoft: Color get() = active.stopSoft
+    val Trace: Color get() = active.trace
 }

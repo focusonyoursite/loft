@@ -3,6 +3,7 @@ package app.loft.android.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.loft.android.core.LoftPrefs
+import app.loft.android.ui.theme.LoftAppTheme
 import app.loft.android.ui.theme.LoftTokens
 import kotlin.math.log10
 import kotlin.math.roundToInt
@@ -148,6 +153,7 @@ object ProviderSettingsCatalog {
  */
 @Composable
 fun ProviderSettingsSheet(
+    appThemeId: String = LoftAppTheme.DEFAULT.id,
     customLanBaseUrl: String,
     ttsEngine: String,
     audioVolumePercent: Int,
@@ -158,6 +164,7 @@ fun ProviderSettingsSheet(
     hapticsEnabled: Boolean = true,
     elevenLabsVoiceId: String,
     storedKeyStatus: Map<String, Boolean>,
+    onAppThemeChange: (String) -> Unit = {},
     onSaveLanBaseUrl: (String) -> Unit,
     onTtsEngineChange: (String) -> Unit,
     onAudioVolumeChange: (Int) -> Unit,
@@ -228,6 +235,91 @@ fun ProviderSettingsSheet(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                    // 0. Huisstijl & Theme (A1–A6 live subthemes including A6 Polar Light Mode)
+                    val activeAppTheme = LoftAppTheme.fromId(appThemeId)
+                    LoftCard(elevated = false, contentPadding = 14.dp) {
+                        LoftSectionHeader(
+                            eyebrow = "HUISSTIJL · A1–A6",
+                            title = "Huisstijl & Theme",
+                            trailing = {
+                                LoftStatusPill(
+                                    label = "${activeAppTheme.code} · ${activeAppTheme.label}",
+                                    dotColor = activeAppTheme.previewAccent,
+                                    borderColor = LoftTokens.HairlineAccent,
+                                    fillColor = LoftTokens.OrangeSoft,
+                                )
+                            },
+                        )
+                        val themeRows = remember { LoftAppTheme.entries.chunked(3) }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            themeRows.forEach { rowThemes ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    rowThemes.forEach { themeOption ->
+                                        val isSelected = themeOption == activeAppTheme
+                                        Surface(
+                                            onClick = { onAppThemeChange(themeOption.id) },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (isSelected) LoftTokens.OrangeSoft else LoftTokens.Well,
+                                            border = BorderStroke(
+                                                width = if (isSelected) 1.5.dp else 1.dp,
+                                                color = if (isSelected) themeOption.previewAccent else LoftTokens.Hairline,
+                                            ),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    // Dual-color swatch tile (surface + accent signal)
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(22.dp)
+                                                            .clip(RoundedCornerShape(6.dp))
+                                                            .background(themeOption.previewBg),
+                                                        contentAlignment = Alignment.Center,
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(9.dp)
+                                                                .clip(CircleShape)
+                                                                .background(themeOption.previewAccent),
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = themeOption.code,
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 11.sp,
+                                                        color = if (isSelected) LoftTokens.Text else LoftTokens.Text3,
+                                                    )
+                                                }
+                                                Text(
+                                                    text = if (themeOption.isLight) "${themeOption.label} ☀" else themeOption.label,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = LoftTokens.Text,
+                                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // 1. Geluid & Effecten + Spraakfeedback (TTS)
                     LoftCard(elevated = false, contentPadding = 14.dp) {
                         LoftSectionHeader(

@@ -162,6 +162,13 @@ class LoftAccessibilityService : AccessibilityService() {
                 "network_mode_override" -> {
                     syncContextMetadata()
                 }
+                "app_theme_id" -> {
+                    val themeId = prefs.appThemeId
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.applyTheme(themeId)
+                    }
+                    LoftLog.debug("a11y", "Synced overlay bar theme -> $themeId")
+                }
             }
         } catch (t: Throwable) {
             LoftLog.error("a11y", "Preference sync error ($key): ${t.javaClass.simpleName}: ${t.message}")
@@ -254,6 +261,7 @@ class LoftAccessibilityService : AccessibilityService() {
         )
         try {
             overlayBar.attach(this)
+            overlayBar.applyTheme(prefs.appThemeId)
             val initialVisible = prefs.overlayVisible
             overlayBar.setVisible(initialVisible)
             ServiceBridge.updateOverlayVisibility(initialVisible)

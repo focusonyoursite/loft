@@ -211,4 +211,18 @@ class LoftLogTest {
         assertFalse(LoftPrefs.DEFAULT_EARCONS_ENABLED)
         assertTrue(LoftPrefs.DEFAULT_HAPTICS_ENABLED)
     }
+
+    @Test
+    fun loftPrefsNormalizesAllSixAppThemeIdsWithBraunDefault() {
+        assertEquals(LoftPrefs.APP_THEME_A1_EMERALD, LoftPrefs.normalizeAppThemeId("a1_emerald"))
+        assertEquals(LoftPrefs.APP_THEME_A2_BRAUN, LoftPrefs.normalizeAppThemeId("a2_braun"))
+        assertEquals(LoftPrefs.APP_THEME_A3_COBALT, LoftPrefs.normalizeAppThemeId("  A3_COBALT "))
+        assertEquals(LoftPrefs.APP_THEME_A4_AMBER, LoftPrefs.normalizeAppThemeId("a4_amber"))
+        assertEquals(LoftPrefs.APP_THEME_A5_NOTHING, LoftPrefs.normalizeAppThemeId("a5_nothing"))
+        assertEquals(LoftPrefs.APP_THEME_A6_POLAR, LoftPrefs.normalizeAppThemeId("A6_POLAR"))
+
+        assertEquals(LoftPrefs.APP_THEME_A2_BRAUN, LoftPrefs.normalizeAppThemeId("unknown"))
+        assertEquals(LoftPrefs.APP_THEME_A2_BRAUN, LoftPrefs.normalizeAppThemeId(""))
+        assertEquals(LoftPrefs.APP_THEME_A2_BRAUN, LoftPrefs.normalizeAppThemeId(null))
+    }
 }

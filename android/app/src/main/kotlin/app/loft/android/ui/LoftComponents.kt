@@ -280,7 +280,7 @@ fun LoftPrimaryButton(
     useEmerald: Boolean = false,
 ) {
     val container = if (useEmerald) LoftTokens.Accent else LoftTokens.Primary
-    val content = if (useEmerald) LoftTokens.Text else LoftTokens.OnLight
+    val content = if (useEmerald) LoftTokens.OnAccent else LoftTokens.OnLight
 
     Button(
         onClick = onClick,
@@ -405,7 +405,7 @@ fun <T> LoftSegmentedControl(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (isSelected) LoftTokens.Text else LoftTokens.Text2,
+                            color = if (isSelected) LoftTokens.OnAccent else LoftTokens.Text2,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                             softWrap = false,

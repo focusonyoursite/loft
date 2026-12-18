@@ -14,6 +14,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import app.loft.android.core.LoftLog
 import app.loft.android.core.LoftPrefs
 import app.loft.android.service.ServiceBridge
+import app.loft.android.ui.theme.LoftAppTheme
 import app.loft.android.ui.theme.LoftTheme
 
 /**
@@ -42,7 +43,8 @@ class FocusModeActivity : ComponentActivity() {
         )
 
         setContent {
-            LoftTheme {
+            val activeAppTheme = LoftAppTheme.fromId(prefs.appThemeId)
+            LoftTheme(appTheme = activeAppTheme) {
                 val focusState by FocusModeBridge.state.collectAsState()
 
                 LaunchedEffect(focusState.isActive) {

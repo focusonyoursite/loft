@@ -1,7 +1,11 @@
 package app.loft.android.ui
 
+import app.loft.android.ui.theme.LoftAppTheme
+import app.loft.android.ui.theme.LoftPalettes
+import app.loft.android.ui.theme.LoftTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -215,5 +219,46 @@ class FocusModeStateTest {
         assertEquals("Klein", ProviderSettingsCatalog.reverbLabel(1))
         assertEquals("Hal", ProviderSettingsCatalog.reverbLabel(2))
         assertEquals("Studio", ProviderSettingsCatalog.reverbLabel(3))
+    }
+
+    @Test
+    fun appThemePalettesCoverAllSixSubthemesIncludingPolarLightMode() {
+        assertEquals(6, LoftAppTheme.entries.size)
+        assertEquals(LoftAppTheme.A2_BRAUN, LoftAppTheme.DEFAULT)
+        assertEquals(LoftAppTheme.A1_EMERALD, LoftAppTheme.fromId("a1_emerald"))
+        assertEquals(LoftAppTheme.A2_BRAUN, LoftAppTheme.fromId("a2_braun"))
+        assertEquals(LoftAppTheme.A3_COBALT, LoftAppTheme.fromId("A3_COBALT"))
+        assertEquals(LoftAppTheme.A4_AMBER, LoftAppTheme.fromId("a4_amber"))
+        assertEquals(LoftAppTheme.A5_NOTHING, LoftAppTheme.fromId("a5_nothing"))
+        assertEquals(LoftAppTheme.A6_POLAR, LoftAppTheme.fromId("a6_polar"))
+        assertEquals(LoftAppTheme.A2_BRAUN, LoftAppTheme.fromId("does-not-exist"))
+        assertEquals(LoftAppTheme.A2_BRAUN, LoftAppTheme.fromId(null))
+
+        assertTrue(LoftAppTheme.A6_POLAR.isLight)
+        LoftAppTheme.entries.filter { it != LoftAppTheme.A6_POLAR }.forEach { theme ->
+            assertFalse("${theme.id} should be dark", theme.isLight)
+        }
+
+        val allPalettes = LoftAppTheme.entries.map { LoftPalettes.forTheme(it) }
+        assertEquals(6, allPalettes.map { it.signal }.toSet().size)
+        assertNotEquals(LoftPalettes.A6Polar.canvas, LoftPalettes.A6Polar.text)
+        assertNotEquals(LoftPalettes.A6Polar.terminal, LoftPalettes.A6Polar.text)
+        assertNotEquals(LoftPalettes.A2Braun.canvas, LoftPalettes.A6Polar.canvas)
+
+        try {
+            LoftTokens.applyTheme(LoftAppTheme.A6_POLAR)
+            assertTrue(LoftTokens.IsLight)
+            assertEquals(LoftPalettes.A6Polar.canvas, LoftTokens.Canvas)
+            assertEquals(LoftPalettes.A6Polar.signal, LoftTokens.SignalOrange)
+
+            LoftTokens.applyTheme(LoftAppTheme.A5_NOTHING)
+            assertFalse(LoftTokens.IsLight)
+            assertEquals(LoftPalettes.A5Nothing.canvas, LoftTokens.Canvas)
+            assertEquals(LoftPalettes.A5Nothing.signal, LoftTokens.SignalOrange)
+        } finally {
+            LoftTokens.applyTheme(LoftAppTheme.DEFAULT)
+        }
+        assertFalse(LoftTokens.IsLight)
+        assertEquals(LoftPalettes.A2Braun.signal, LoftTokens.SignalOrange)
     }
 }

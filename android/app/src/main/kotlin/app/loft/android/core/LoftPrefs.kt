@@ -217,6 +217,12 @@ class LoftPrefs(context: Context) {
             prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, value).apply()
         }
 
+    var appThemeId: String
+        get() = normalizeAppThemeId(prefs.getString(KEY_APP_THEME_ID, APP_THEME_A2_BRAUN))
+        set(value) {
+            prefs.edit().putString(KEY_APP_THEME_ID, normalizeAppThemeId(value)).apply()
+        }
+
     companion object {
         const val PREFS_NAME = "loft_ui_prefs"
         const val DEFAULT_WAKEWORD = "Loft"
@@ -240,6 +246,21 @@ class LoftPrefs(context: Context) {
 
         const val DEFAULT_EARCONS_ENABLED = false
         const val DEFAULT_HAPTICS_ENABLED = true
+
+        const val APP_THEME_A1_EMERALD = "a1_emerald"
+        const val APP_THEME_A2_BRAUN = "a2_braun"
+        const val APP_THEME_A3_COBALT = "a3_cobalt"
+        const val APP_THEME_A4_AMBER = "a4_amber"
+        const val APP_THEME_A5_NOTHING = "a5_nothing"
+        const val APP_THEME_A6_POLAR = "a6_polar"
+        val ALLOWED_APP_THEME_IDS: Set<String> = setOf(
+            APP_THEME_A1_EMERALD,
+            APP_THEME_A2_BRAUN,
+            APP_THEME_A3_COBALT,
+            APP_THEME_A4_AMBER,
+            APP_THEME_A5_NOTHING,
+            APP_THEME_A6_POLAR,
+        )
 
         const val DEFAULT_AUDIO_VOLUME_PERCENT = 160
         const val MIN_AUDIO_VOLUME_PERCENT = 50
@@ -274,6 +295,12 @@ class LoftPrefs(context: Context) {
         private const val KEY_ELEVENLABS_VOICE_ID = "elevenlabs_voice_id"
         private const val KEY_EARCONS_ENABLED = "earcons_enabled"
         private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
+        private const val KEY_APP_THEME_ID = "app_theme_id"
+
+        fun normalizeAppThemeId(raw: String?): String {
+            val clean = raw?.trim()?.lowercase().orEmpty()
+            return if (clean in ALLOWED_APP_THEME_IDS) clean else APP_THEME_A2_BRAUN
+        }
 
         fun normalizeWakewordMode(raw: String?): String = when (raw?.trim()?.lowercase()) {
             WAKEWORD_OFF -> WAKEWORD_OFF

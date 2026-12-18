@@ -30,6 +30,8 @@ import android.widget.TextView
 import androidx.compose.ui.graphics.toArgb
 import app.loft.android.core.LoftLog
 import app.loft.android.core.LoftPrefs
+import app.loft.android.ui.theme.LoftAppTheme
+import app.loft.android.ui.theme.LoftPalettes
 import app.loft.android.ui.theme.LoftTokens
 import java.lang.ref.WeakReference
 import kotlin.math.abs
@@ -91,6 +93,7 @@ data class OverlayUiState(
     val scale: Float = DEFAULT_SCALE,
     val position: OverlayPosition = OverlayPosition(DEFAULT_X_PX, DEFAULT_Y_PX),
     val isAttached: Boolean = false,
+    val themeId: String = LoftAppTheme.DEFAULT.id,
 ) {
     val ownerBadge: OwnerBadgeSpec
         get() = ownerBadgeSpec(owner)
@@ -320,6 +323,8 @@ interface OverlayPlacementStore {
     var overlayY: Int?
     var overlayScale: Float
     var overlayVisible: Boolean
+    val appThemeId: String
+        get() = LoftAppTheme.DEFAULT.id
 }
 
 class LoftPrefsPlacementStore(
@@ -348,6 +353,9 @@ class LoftPrefsPlacementStore(
         set(value) {
             prefs.overlayVisible = value
         }
+
+    override val appThemeId: String
+        get() = prefs.appThemeId
 }
 
 /**
@@ -382,7 +390,7 @@ class OverlayBarController(
             detach()
         }
 
-        // Re-hydrate persisted placement & visibility on attach.
+        // Re-hydrate persisted placement, visibility, and active subtheme on attach.
         placementStore?.let { store ->
             _state.update { existing ->
                 existing.copy(
@@ -392,6 +400,7 @@ class OverlayBarController(
                         yPx = store.overlayY ?: existing.position.yPx,
                     ),
                     isVisible = store.overlayVisible,
+                    themeId = LoftAppTheme.fromId(store.appThemeId).id,
                 )
             }
         }
@@ -489,6 +498,7 @@ class OverlayBarController(
             scale = OverlayUiState.clampScale(newState.scale),
             errorMessage = newState.errorMessage?.trim()?.takeIf { it.isNotEmpty() }?.let(LoftLog::sanitize),
             isAttached = _state.value.isAttached,
+            themeId = LoftAppTheme.fromId(newState.themeId).id,
         )
         _state.value = sanitized
         renderIfAttached()
@@ -501,8 +511,15 @@ class OverlayBarController(
                 scale = OverlayUiState.clampScale(next.scale),
                 errorMessage = next.errorMessage?.trim()?.takeIf { it.isNotEmpty() }?.let(LoftLog::sanitize),
                 isAttached = current.isAttached,
+                themeId = LoftAppTheme.fromId(next.themeId).id,
             )
         }
+        renderIfAttached()
+    }
+
+    fun applyTheme(themeId: String) {
+        val normalized = LoftAppTheme.fromId(themeId).id
+        _state.update { it.copy(themeId = normalized) }
         renderIfAttached()
     }
 
@@ -618,6 +635,7 @@ class OverlayBarController(
             scale = restoredScale,
             position = restoredPos,
             isVisible = store.overlayVisible,
+            themeId = LoftAppTheme.fromId(store.appThemeId).id,
         )
     }
 
@@ -1011,6 +1029,7 @@ class OverlayBarController(
             root = root,
             mainRow = mainRow,
             brandBadge = brandBadge,
+            brandIcon = brandIcon,
             ownerPill = ownerPill,
             ownerDot = ownerDot,
             ownerLabel = ownerLabel,
@@ -1148,6 +1167,7 @@ class OverlayBarController(
         val strokePx = dp(context, 1f)
         val btnPad = ((m.iconButtonSizePx - m.iconGlyphSizePx) / 2).coerceAtLeast(dp(context, 4f))
 
+        val p = LoftPalettes.forId(state.themeId)
         val activeUndo = state.pendingUndo
         val rootShouldBeVisible = state.isVisible || activeUndo != null
         val isSignalActive = state.micActive ||
@@ -1155,29 +1175,31 @@ class OverlayBarController(
             activeUndo != null ||
             (state.owner == ControlOwner.IDLE && state.wakewordListening)
         val rootStrokeColor = if (isSignalActive) {
-            LoftTokens.HairlineAccent.toArgb()
+            p.hairlineAccent.toArgb()
         } else {
-            LoftTokens.Hairline.toArgb()
+            p.hairline.toArgb()
         }
 
         v.root.visibility = if (rootShouldBeVisible) View.VISIBLE else View.GONE
         v.mainRow.visibility = if (state.isVisible) View.VISIBLE else View.GONE
         v.root.background = roundedRect(
-            fillArgb = LoftTokens.SurfaceTop.toArgb(),
+            fillArgb = p.surfaceTop.toArgb(),
             strokeArgb = rootStrokeColor,
             strokePx = strokePx,
             radiusPx = m.cornerRadiusPx,
         )
         v.root.setPadding(m.horizontalPaddingPx, m.verticalPaddingPx, m.horizontalPaddingPx, m.verticalPaddingPx)
 
-        // 1. Loft architectural brand mark drag handle
-        val badgePad = (m.badgeSizePx * 0.20f).roundToInt().coerceAtLeast(dp(context, 4f))
+        // 1. Loft L4 Dot-Matrix L brand mark drag handle
+        v.brandIcon.tintArgb = p.text.toArgb()
+        v.brandIcon.accentArgb = p.signal.toArgb()
+        val badgePad = (m.badgeSizePx * 0.18f).roundToInt().coerceAtLeast(dp(context, 4f))
         v.brandBadge.layoutParams = LinearLayout.LayoutParams(m.badgeSizePx, m.badgeSizePx).apply {
             marginEnd = gap
         }
         v.brandBadge.background = roundedRect(
-            fillArgb = LoftTokens.Well.toArgb(),
-            strokeArgb = LoftTokens.Line.toArgb(),
+            fillArgb = p.well.toArgb(),
+            strokeArgb = p.hairline.toArgb(),
             strokePx = strokePx,
             radiusPx = (m.badgeSizePx * 0.28f),
         )
@@ -1187,16 +1209,16 @@ class OverlayBarController(
         val badgeSpec = state.ownerBadge
         val idleWakewordActive = state.owner == ControlOwner.IDLE && state.wakewordListening && !state.micActive
         val dotColor = when {
-            badgeSpec.accentRole == OwnerAccentRole.EMERALD -> LoftTokens.Ok.toArgb()
-            badgeSpec.accentRole == OwnerAccentRole.AMBER -> LoftTokens.Warn.toArgb()
-            idleWakewordActive -> LoftTokens.SignalEmerald.toArgb()
-            else -> LoftTokens.Text3.toArgb()
+            badgeSpec.accentRole == OwnerAccentRole.EMERALD -> p.ok.toArgb()
+            badgeSpec.accentRole == OwnerAccentRole.AMBER -> p.warn.toArgb()
+            idleWakewordActive -> p.signal.toArgb()
+            else -> p.text3.toArgb()
         }
         val pillStroke = when {
-            badgeSpec.accentRole == OwnerAccentRole.EMERALD -> LoftTokens.SignalEmerald.toArgb()
-            badgeSpec.accentRole == OwnerAccentRole.AMBER -> LoftTokens.Warn.toArgb()
-            idleWakewordActive -> LoftTokens.Accent.toArgb()
-            else -> LoftTokens.Line.toArgb()
+            badgeSpec.accentRole == OwnerAccentRole.EMERALD -> p.signal.toArgb()
+            badgeSpec.accentRole == OwnerAccentRole.AMBER -> p.warn.toArgb()
+            idleWakewordActive -> p.accent.toArgb()
+            else -> p.hairline.toArgb()
         }
         val dotSize = dp(context, (7f * s).coerceIn(6f, 9f))
         v.ownerDot.layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
@@ -1207,10 +1229,10 @@ class OverlayBarController(
             setColor(dotColor)
         }
         v.ownerLabel.text = badgeSpec.label
-        v.ownerLabel.setTextColor(LoftTokens.Text.toArgb())
+        v.ownerLabel.setTextColor(p.text.toArgb())
         v.ownerLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, m.ownerTextSp)
         v.ownerPill.background = roundedRect(
-            fillArgb = LoftTokens.Fill.toArgb(),
+            fillArgb = p.fill.toArgb(),
             strokeArgb = pillStroke,
             strokePx = strokePx,
             radiusPx = 999f,
@@ -1231,7 +1253,7 @@ class OverlayBarController(
         // 3. Flexible inline status text (takes all remaining width, no bulky outer pill)
         v.statusText.text = state.displayStatusText
         v.statusText.setTextColor(
-            if (idleWakewordActive) LoftTokens.Ice.toArgb() else LoftTokens.Text2.toArgb(),
+            if (idleWakewordActive) p.ice.toArgb() else p.text2.toArgb(),
         )
         v.statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, m.statusTextSp)
         v.statusText.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -1244,13 +1266,13 @@ class OverlayBarController(
 
         // 4a. HUD / activity pulse button
         v.hudIcon.tintArgb = if (state.hudExpanded) {
-            LoftTokens.OnLight.toArgb()
+            p.onLight.toArgb()
         } else {
-            LoftTokens.Text.toArgb()
+            p.text.toArgb()
         }
         v.hudButton.background = roundedRect(
-            fillArgb = if (state.hudExpanded) LoftTokens.Ice.toArgb() else LoftTokens.Fill.toArgb(),
-            strokeArgb = if (state.hudExpanded) LoftTokens.Ice.toArgb() else LoftTokens.Line.toArgb(),
+            fillArgb = if (state.hudExpanded) p.ice.toArgb() else p.fill.toArgb(),
+            strokeArgb = if (state.hudExpanded) p.ice.toArgb() else p.hairline.toArgb(),
             strokePx = strokePx,
             radiusPx = iconBtnRadius,
         )
@@ -1261,13 +1283,13 @@ class OverlayBarController(
 
         // 4b. Mic toggle icon button
         v.micIcon.tintArgb = if (state.micActive) {
-            LoftTokens.OnLight.toArgb()
+            p.onLight.toArgb()
         } else {
-            LoftTokens.Text.toArgb()
+            p.text.toArgb()
         }
         v.micButton.background = roundedRect(
-            fillArgb = if (state.micActive) LoftTokens.SignalEmerald.toArgb() else LoftTokens.Fill.toArgb(),
-            strokeArgb = if (state.micActive) LoftTokens.Ice.toArgb() else LoftTokens.Line.toArgb(),
+            fillArgb = if (state.micActive) p.signal.toArgb() else p.fill.toArgb(),
+            strokeArgb = if (state.micActive) p.ice.toArgb() else p.hairline.toArgb(),
             strokePx = strokePx,
             radiusPx = iconBtnRadius,
         )
@@ -1276,16 +1298,16 @@ class OverlayBarController(
             marginEnd = gap
         }
 
-        // 4c. Unmistakable Stop icon button (high-contrast light circle/pill when active)
+        // 4c. Unmistakable Stop icon button (high-contrast pill when active)
         val stopActive = state.isStopHighlighted
         v.stopIcon.tintArgb = if (stopActive) {
-            LoftTokens.OnLight.toArgb()
+            p.onLight.toArgb()
         } else {
-            LoftTokens.Stop.toArgb()
+            p.stop.toArgb()
         }
         v.stopButton.background = roundedRect(
-            fillArgb = if (stopActive) LoftTokens.Primary.toArgb() else LoftTokens.Fill.toArgb(),
-            strokeArgb = if (stopActive) LoftTokens.Primary.toArgb() else LoftTokens.Line.toArgb(),
+            fillArgb = if (stopActive) p.primary.toArgb() else p.fill.toArgb(),
+            strokeArgb = if (stopActive) p.primary.toArgb() else p.hairline.toArgb(),
             strokePx = strokePx,
             radiusPx = 999f,
         )
@@ -1300,10 +1322,12 @@ class OverlayBarController(
         ).apply {
             topMargin = gap
         }
+        v.inputField.setTextColor(p.text.toArgb())
+        v.inputField.setHintTextColor(p.text3.toArgb())
         v.inputField.setTextSize(TypedValue.COMPLEX_UNIT_SP, m.inputTextSp)
         v.inputField.background = roundedRect(
-            fillArgb = LoftTokens.Well.toArgb(),
-            strokeArgb = LoftTokens.Line.toArgb(),
+            fillArgb = p.well.toArgb(),
+            strokeArgb = p.hairline.toArgb(),
             strokePx = strokePx,
             radiusPx = dp(context, 12f).toFloat(),
         )
@@ -1317,10 +1341,10 @@ class OverlayBarController(
             marginEnd = gap
         }
 
-        v.sendIcon.tintArgb = LoftTokens.OnLight.toArgb()
+        v.sendIcon.tintArgb = p.onLight.toArgb()
         v.sendButton.background = roundedRect(
-            fillArgb = LoftTokens.Primary.toArgb(),
-            strokeArgb = LoftTokens.Primary.toArgb(),
+            fillArgb = p.primary.toArgb(),
+            strokeArgb = p.primary.toArgb(),
             strokePx = strokePx,
             radiusPx = 999f,
         )
@@ -1329,10 +1353,10 @@ class OverlayBarController(
             marginEnd = gap
         }
 
-        v.closeInputIcon.tintArgb = LoftTokens.Text2.toArgb()
+        v.closeInputIcon.tintArgb = p.text2.toArgb()
         v.closeInputButton.background = roundedRect(
-            fillArgb = LoftTokens.Fill.toArgb(),
-            strokeArgb = LoftTokens.Line.toArgb(),
+            fillArgb = p.fill.toArgb(),
+            strokeArgb = p.hairline.toArgb(),
             strokePx = strokePx,
             radiusPx = iconBtnRadius,
         )
@@ -1349,8 +1373,8 @@ class OverlayBarController(
                 topMargin = gap
             }
             v.hudDrawer.background = roundedRect(
-                fillArgb = LoftTokens.Well.toArgb(),
-                strokeArgb = LoftTokens.Line.toArgb(),
+                fillArgb = p.well.toArgb(),
+                strokeArgb = p.hairline.toArgb(),
                 strokePx = strokePx,
                 radiusPx = dp(context, 12f).toFloat(),
             )
@@ -1364,6 +1388,7 @@ class OverlayBarController(
                 ""
             }
             v.hudDetailText.text = "${state.displayStatusText}$pkgSuffix$wakeSuffix"
+            v.hudDetailText.setTextColor(p.text2.toArgb())
             v.hudDetailText.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12.5f * s).coerceIn(11.5f, 15.5f))
             v.hudDetailText.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1376,13 +1401,13 @@ class OverlayBarController(
             val controlPad = ((controlBtnSize - m.iconGlyphSizePx) / 2).coerceAtLeast(dp(context, 4f))
 
             v.keyboardIcon.tintArgb = if (state.textInputVisible) {
-                LoftTokens.OnLight.toArgb()
+                p.onLight.toArgb()
             } else {
-                LoftTokens.Text.toArgb()
+                p.text.toArgb()
             }
             v.keyboardToggleButton.background = roundedRect(
-                fillArgb = if (state.textInputVisible) LoftTokens.Primary.toArgb() else LoftTokens.Fill.toArgb(),
-                strokeArgb = LoftTokens.Line.toArgb(),
+                fillArgb = if (state.textInputVisible) p.primary.toArgb() else p.fill.toArgb(),
+                strokeArgb = p.hairline.toArgb(),
                 strokePx = strokePx,
                 radiusPx = dp(context, 9f).toFloat(),
             )
@@ -1392,11 +1417,11 @@ class OverlayBarController(
             }
 
             listOf(v.scaleDownButton, v.scaleUpButton).forEach { btn ->
-                btn.setTextColor(LoftTokens.Text.toArgb())
+                btn.setTextColor(p.text.toArgb())
                 btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, (13f * s).coerceIn(12f, 15.5f))
                 btn.background = roundedRect(
-                    fillArgb = LoftTokens.Fill.toArgb(),
-                    strokeArgb = LoftTokens.Line.toArgb(),
+                    fillArgb = p.fill.toArgb(),
+                    strokeArgb = p.hairline.toArgb(),
                     strokePx = strokePx,
                     radiusPx = dp(context, 9f).toFloat(),
                 )
@@ -1409,6 +1434,7 @@ class OverlayBarController(
                 marginEnd = dp(context, 4f)
             }
             v.scaleValueLabel.text = "${(s * 100f).roundToInt()}%"
+            v.scaleValueLabel.setTextColor(p.text3.toArgb())
             v.scaleValueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12f * s).coerceIn(11f, 14.5f))
             v.scaleValueLabel.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -1421,11 +1447,11 @@ class OverlayBarController(
                 controlBtnSize,
             )
 
-            v.hudLogButton.setTextColor(LoftTokens.Ice.toArgb())
+            v.hudLogButton.setTextColor(p.ice.toArgb())
             v.hudLogButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, (13f * s).coerceIn(12f, 15.5f))
             v.hudLogButton.background = roundedRect(
-                fillArgb = LoftTokens.Fill.toArgb(),
-                strokeArgb = LoftTokens.Line.toArgb(),
+                fillArgb = p.fill.toArgb(),
+                strokeArgb = p.hairline.toArgb(),
                 strokePx = strokePx,
                 radiusPx = dp(context, 9f).toFloat(),
             )
@@ -1447,24 +1473,25 @@ class OverlayBarController(
                 topMargin = gap
             }
             v.errorBanner.background = roundedRect(
-                fillArgb = LoftTokens.Well.toArgb(),
-                strokeArgb = LoftTokens.Stop.toArgb(),
+                fillArgb = p.well.toArgb(),
+                strokeArgb = p.stop.toArgb(),
                 strokePx = strokePx,
                 radiusPx = dp(context, 10f).toFloat(),
             )
             v.errorBanner.setPadding(dp(context, 10f), dp(context, 7f), dp(context, 8f), dp(context, 7f))
 
             v.errorLabel.text = err
+            v.errorLabel.setTextColor(p.text.toArgb())
             v.errorLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12.5f * s).coerceIn(11.5f, 15.5f))
             v.errorLabel.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = gap
             }
 
-            v.errorLogButton.setTextColor(LoftTokens.Ice.toArgb())
+            v.errorLogButton.setTextColor(p.ice.toArgb())
             v.errorLogButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12.5f * s).coerceIn(11.5f, 15f))
             v.errorLogButton.background = roundedRect(
-                fillArgb = LoftTokens.Fill.toArgb(),
-                strokeArgb = LoftTokens.Line.toArgb(),
+                fillArgb = p.fill.toArgb(),
+                strokeArgb = p.hairline.toArgb(),
                 strokePx = strokePx,
                 radiusPx = dp(context, 8f).toFloat(),
             )
@@ -1476,6 +1503,7 @@ class OverlayBarController(
                 marginEnd = dp(context, 4f)
             }
 
+            v.dismissErrorIcon.tintArgb = p.text2.toArgb()
             val closeSize = dp(context, 28f)
             val closePad = dp(context, 6f)
             v.dismissErrorButton.setPadding(closePad, closePad, closePad, closePad)
@@ -1492,25 +1520,26 @@ class OverlayBarController(
                 topMargin = if (state.isVisible) gap else 0
             }
             v.undoBanner.background = roundedRect(
-                fillArgb = LoftTokens.Well.toArgb(),
-                strokeArgb = LoftTokens.HairlineAccent.toArgb(),
+                fillArgb = p.well.toArgb(),
+                strokeArgb = p.hairlineAccent.toArgb(),
                 strokePx = strokePx,
                 radiusPx = dp(context, 12f).toFloat(),
             )
             v.undoBanner.setPadding(dp(context, 10f), dp(context, 7f), dp(context, 8f), dp(context, 7f))
 
             v.undoLabel.text = activeUndo.label
+            v.undoLabel.setTextColor(p.text.toArgb())
             v.undoLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, (13f * s).coerceIn(12f, 15.5f))
             v.undoLabel.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = gap
             }
 
             v.undoActionButton.text = OverlayUiState.formatUndoPillLabel(activeUndo)
-            v.undoActionButton.setTextColor(LoftTokens.OnLight.toArgb())
+            v.undoActionButton.setTextColor(p.onLight.toArgb())
             v.undoActionButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12.5f * s).coerceIn(11.5f, 15f))
             v.undoActionButton.background = roundedRect(
-                fillArgb = LoftTokens.SignalOrange.toArgb(),
-                strokeArgb = LoftTokens.Ice.toArgb(),
+                fillArgb = p.signal.toArgb(),
+                strokeArgb = p.ice.toArgb(),
                 strokePx = strokePx,
                 radiusPx = 999f,
             )
@@ -1522,6 +1551,7 @@ class OverlayBarController(
                 marginEnd = dp(context, 4f)
             }
 
+            v.dismissUndoIcon.tintArgb = p.text2.toArgb()
             val closeSize = dp(context, 28f)
             val closePad = dp(context, 6f)
             v.dismissUndoButton.setPadding(closePad, closePad, closePad, closePad)
@@ -1595,8 +1625,17 @@ class OverlayBarController(
     private class OverlayVectorIcon(
         private val kind: IconKind,
         initialTintArgb: Int,
+        initialAccentArgb: Int = LoftTokens.SignalOrange.toArgb(),
     ) : Drawable() {
         var tintArgb: Int = initialTintArgb
+            set(value) {
+                if (field != value) {
+                    field = value
+                    invalidateSelf()
+                }
+            }
+
+        var accentArgb: Int = initialAccentArgb
             set(value) {
                 if (field != value) {
                     field = value
@@ -1629,38 +1668,36 @@ class OverlayBarController(
 
             when (kind) {
                 IconKind.LOFT_MARK -> {
-                    fun u(x: Float): Float = ox + size * ((x - 29f) / 70f)
-                    fun v(y: Float): Float = oy + size * ((y - 28f) / 70f)
+                    // L4 5x5 Dot-Matrix L: col 0 + row 4 crisp ink, inactive dots subtle grid,
+                    // signal dot at (row 1, col 3) in active theme accent with soft halo.
+                    val margin = size * 0.14f
+                    val step = (size - 2f * margin) / 4f
+                    val dotRadius = (step * 0.36f).coerceAtLeast(1.1f)
+                    val inactiveArgb = (tintArgb and 0x00FFFFFF) or (0x28 shl 24)
+                    val glowArgb = (accentArgb and 0x00FFFFFF) or (0x44 shl 24)
 
-                    // Crisp white architectural L
-                    fillPaint.color = LoftTokens.Text.toArgb()
-                    path.reset()
-                    path.moveTo(u(30f), v(28f))
-                    path.lineTo(u(48f), v(28f))
-                    path.lineTo(u(48f), v(80f))
-                    path.lineTo(u(98f), v(80f))
-                    path.lineTo(u(98f), v(98f))
-                    path.lineTo(u(30f), v(98f))
-                    path.close()
-                    canvas.drawPath(path, fillPaint)
-
-                    // Subtle slate upper-right frame
-                    fillPaint.color = LoftTokens.Text3.toArgb()
-                    path.reset()
-                    path.moveTo(u(58f), v(28f))
-                    path.lineTo(u(98f), v(28f))
-                    path.lineTo(u(98f), v(58f))
-                    path.lineTo(u(86f), v(58f))
-                    path.lineTo(u(86f), v(40f))
-                    path.lineTo(u(58f), v(40f))
-                    path.close()
-                    canvas.drawPath(path, fillPaint)
-
-                    // Braun Safety Orange inner bar (L1 Architectural Corner)
-                    fillPaint.color = LoftTokens.SignalOrange.toArgb()
-                    rect.set(u(58f), v(65f), u(98f), v(74f))
-                    val r = (size * (3f / 70f)).coerceAtLeast(1.5f)
-                    canvas.drawRoundRect(rect, r, r, fillPaint)
+                    for (r in 0..4) {
+                        val cy = oy + margin + r * step
+                        for (c in 0..4) {
+                            val cx = ox + margin + c * step
+                            when {
+                                r == 1 && c == 3 -> {
+                                    fillPaint.color = glowArgb
+                                    canvas.drawCircle(cx, cy, dotRadius * 1.75f, fillPaint)
+                                    fillPaint.color = accentArgb
+                                    canvas.drawCircle(cx, cy, dotRadius * 1.06f, fillPaint)
+                                }
+                                c == 0 || r == 4 -> {
+                                    fillPaint.color = tintArgb
+                                    canvas.drawCircle(cx, cy, dotRadius, fillPaint)
+                                }
+                                else -> {
+                                    fillPaint.color = inactiveArgb
+                                    canvas.drawCircle(cx, cy, dotRadius * 0.92f, fillPaint)
+                                }
+                            }
+                        }
+                    }
                 }
 
                 IconKind.PULSE -> {
@@ -1799,6 +1836,7 @@ class OverlayBarController(
         val root: LinearLayout,
         val mainRow: LinearLayout,
         val brandBadge: ImageView,
+        val brandIcon: OverlayVectorIcon,
         val ownerPill: LinearLayout,
         val ownerDot: View,
         val ownerLabel: TextView,

@@ -6,40 +6,36 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Centered within the 66dp adaptive icon safe zone (matching L1 assets/icon.svg 1:1) -->
-    <group
-        android:scaleX="0.72"
-        android:scaleY="0.72"
-        android:translateX="7.92"
-        android:translateY="8.64">
+    <!-- Subtle Safety Orange ambient glow behind signal dot (row 1, col 3) -->
+    <path android:pathData="M53,44 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="64"
+                android:centerY="44"
+                android:gradientRadius="11"
+                android:type="radial">
+                <item
+                    android:color="#4DFF5A1F"
+                    android:offset="0.0" />
+                <item
+                    android:color="#00FF5A1F"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-        <!-- Warm ivory architectural L -->
-        <path
-            android:fillColor="#FFF4F1EC"
-            android:pathData="M30,28 H48 V80 H98 V98 H30 Z" />
+    <!-- Inactive 5x5 Dot-Matrix grid dots inside 66dp adaptive safe zone -->
+    <path
+        android:fillColor="#24FFFFFF"
+        android:pathData="M40.5,34 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M50.5,34 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M60.5,34 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M70.5,34 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M40.5,44 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M50.5,44 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M70.5,44 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M40.5,54 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M50.5,54 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M60.5,54 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M70.5,54 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M40.5,64 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M50.5,64 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M60.5,64 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M70.5,64 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z" />
 
-        <!-- Anodized aluminum upper-right corner frame -->
-        <path
-            android:fillColor="#FF9A9287"
-            android:pathData="M58,28 H98 V58 H86 V40 H58 Z" />
+    <!-- Active L4 Dot-Matrix L (col 0 + row 4) in warm ivory -->
+    <path
+        android:fillColor="#FFF4F1EC"
+        android:pathData="M30.5,34 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M30.5,44 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M30.5,54 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M30.5,64 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M30.5,74 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M40.5,74 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M50.5,74 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M60.5,74 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z M70.5,74 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z" />
 
-        <!-- Braun Safety Orange rounded bar -->
-        <path android:pathData="M61,65 H95 A3,3 0 0,1 98,68 V71 A3,3 0 0,1 95,74 H61 A3,3 0 0,1 58,71 V68 A3,3 0 0,1 61,65 Z">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:endX="98"
-                    android:endY="69.5"
-                    android:startX="58"
-                    android:startY="69.5"
-                    android:type="linear">
-                    <item
-                        android:color="#FFFF9B6B"
-                        android:offset="0.0" />
-                    <item
-                        android:color="#FFFF5A1F"
-                        android:offset="1.0" />
-                </gradient>
-            </aapt:attr>
-        </path>
-    </group>
+    <!-- Braun Safety Orange signal dot at (row 1, col 3) -->
+    <path
+        android:fillColor="#FFFF5A1F"
+        android:pathData="M60.5,44 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0 z" />
 </vector>

@@ -12,6 +12,7 @@ import app.loft.android.service.OverlayUiState
 import app.loft.android.service.OwnerAccentRole
 import app.loft.android.service.ServiceStatus
 import app.loft.android.service.UndoAction
+import app.loft.android.ui.theme.LoftAppTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -436,5 +437,39 @@ class OverlayStateTest {
         assertFalse(byId.getValue("local-private").requiresGoogleKey)
         assertFalse(byId.getValue("lan-server").requiresGoogleKey)
         assertTrue(byId.getValue("google-ultra-auto").recommended)
+    }
+
+    @Test
+    fun applyThemeNormalizesAllSixSubthemesAndRestoresFromPlacementStore() {
+        val controller = OverlayBarController()
+        assertEquals(LoftAppTheme.A2_BRAUN.id, controller.state.value.themeId)
+
+        controller.applyTheme("a1_emerald")
+        assertEquals("a1_emerald", controller.state.value.themeId)
+
+        controller.applyTheme("A3_COBALT")
+        assertEquals("a3_cobalt", controller.state.value.themeId)
+
+        controller.applyTheme("a4_amber")
+        assertEquals("a4_amber", controller.state.value.themeId)
+
+        controller.applyTheme("a5_nothing")
+        assertEquals("a5_nothing", controller.state.value.themeId)
+
+        controller.applyTheme("a6_polar")
+        assertEquals("a6_polar", controller.state.value.themeId)
+
+        controller.applyTheme("invalid-theme")
+        assertEquals(LoftAppTheme.A2_BRAUN.id, controller.state.value.themeId)
+
+        val themedStore = object : OverlayPlacementStore {
+            override var overlayX: Int? = null
+            override var overlayY: Int? = null
+            override var overlayScale: Float = 1.0f
+            override var overlayVisible: Boolean = true
+            override val appThemeId: String = "a6_polar"
+        }
+        val restored = OverlayBarController(placementStore = themedStore)
+        assertEquals("a6_polar", restored.state.value.themeId)
     }
 }

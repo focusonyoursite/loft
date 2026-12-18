@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
     <linearGradient id="obsidian" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#221f1d" />
+      <stop offset="0" stop-color="#1e1c1b" />
       <stop offset="1" stop-color="#121110" />
     </linearGradient>
-    <linearGradient id="safety-orange" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ff9b6b" />
-      <stop offset="1" stop-color="#ff5a1f" />
-    </linearGradient>
+    <radialGradient id="signal-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff5a1f" stop-opacity="0.34" />
+      <stop offset="1" stop-color="#ff5a1f" stop-opacity="0" />
+    </radialGradient>
   </defs>
   <rect width="128" height="128" rx="28" fill="url(#obsidian)" />
   <rect
@@ -21,13 +21,38 @@
     stroke-opacity="0.12"
     stroke-width="2"
   />
-  <path
-    fill="#f4f1ec"
-    d="M30 28h18v52h50v18H30z"
-  />
-  <path
-    fill="#9a9287"
-    d="M58 28h40v30H86V40H58z"
-  />
-  <rect x="58" y="65" width="40" height="9" rx="3" fill="url(#safety-orange)" />
+  <!-- Subtle ambient glow behind the Safety Orange signal dot -->
+  <circle cx="80" cy="48" r="16" fill="url(#signal-glow)" />
+  <!-- Inactive 5x5 matrix grid dots -->
+  <g fill="#ffffff" fill-opacity="0.14">
+    <circle cx="48" cy="32" r="5.6" />
+    <circle cx="64" cy="32" r="5.6" />
+    <circle cx="80" cy="32" r="5.6" />
+    <circle cx="96" cy="32" r="5.6" />
+    <circle cx="48" cy="48" r="5.6" />
+    <circle cx="64" cy="48" r="5.6" />
+    <circle cx="96" cy="48" r="5.6" />
+    <circle cx="48" cy="64" r="5.6" />
+    <circle cx="64" cy="64" r="5.6" />
+    <circle cx="80" cy="64" r="5.6" />
+    <circle cx="96" cy="64" r="5.6" />
+    <circle cx="48" cy="80" r="5.6" />
+    <circle cx="64" cy="80" r="5.6" />
+    <circle cx="80" cy="80" r="5.6" />
+    <circle cx="96" cy="80" r="5.6" />
+  </g>
+  <!-- Active L4 Dot-Matrix L (col 0 + row 4) in warm ivory -->
+  <g fill="#f4f1ec">
+    <circle cx="32" cy="32" r="5.6" />
+    <circle cx="32" cy="48" r="5.6" />
+    <circle cx="32" cy="64" r="5.6" />
+    <circle cx="32" cy="80" r="5.6" />
+    <circle cx="32" cy="96" r="5.6" />
+    <circle cx="48" cy="96" r="5.6" />
+    <circle cx="64" cy="96" r="5.6" />
+    <circle cx="80" cy="96" r="5.6" />
+    <circle cx="96" cy="96" r="5.6" />
+  </g>
+  <!-- Braun Safety Orange signal dot at (row 1, col 3) -->
+  <circle cx="80" cy="48" r="5.6" fill="#ff5a1f" />
 </svg>

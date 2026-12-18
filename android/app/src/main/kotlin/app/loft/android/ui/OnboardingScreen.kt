@@ -291,7 +291,7 @@ fun OnboardingScreen(
                                 containerColor = LoftTokens.Fill,
                                 labelColor = LoftTokens.Text2,
                                 selectedContainerColor = LoftTokens.Accent,
-                                selectedLabelColor = LoftTokens.Text,
+                                selectedLabelColor = LoftTokens.OnAccent,
                             ),
                         )
                     }

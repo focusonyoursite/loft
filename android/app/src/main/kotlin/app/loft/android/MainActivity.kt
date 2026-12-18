@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,7 +62,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -69,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.loft.android.core.AndroidKeystoreVault
 import app.loft.android.core.LoftLog
 import app.loft.android.core.LoftPrefs
@@ -98,6 +102,8 @@ import app.loft.android.ui.OnboardingChecklistState
 import app.loft.android.ui.OnboardingScreen
 import app.loft.android.ui.ProviderSettingsCatalog
 import app.loft.android.ui.ProviderSettingsSheet
+import app.loft.android.ui.theme.LoftAppTheme
+import app.loft.android.ui.theme.LoftPalettes
 import app.loft.android.ui.theme.LoftTheme
 import app.loft.android.ui.theme.LoftTokens
 import java.io.File
@@ -116,6 +122,7 @@ class MainActivity : ComponentActivity() {
     private val speechServiceNeedingMicState = mutableStateOf<String?>(null)
     private val storedKeyStatusState = mutableStateOf<Map<String, Boolean>>(emptyMap())
     private val selectedProfileIdState = mutableStateOf(ProfileCatalog.DEFAULT_PROFILE_ID)
+    private val appThemeIdState = mutableStateOf(LoftPrefs.APP_THEME_A2_BRAUN)
     private val networkModeOverrideState = mutableStateOf<NetworkMode?>(null)
     private val customLanBaseUrlState = mutableStateOf("")
     private val ttsEngineState = mutableStateOf(LoftPrefs.TTS_ANDROID)
@@ -143,6 +150,7 @@ class MainActivity : ComponentActivity() {
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (!::prefs.isInitialized) return@OnSharedPreferenceChangeListener
         when (key) {
+            "app_theme_id" -> appThemeIdState.value = prefs.appThemeId
             "overlay_visible" -> overlayVisibleState.value = prefs.overlayVisible
             "tts_engine" -> ttsEngineState.value = prefs.ttsEngine
             "custom_lan_base_url" -> customLanBaseUrlState.value = prefs.customLanBaseUrl
@@ -186,6 +194,7 @@ class MainActivity : ComponentActivity() {
         prefs = LoftPrefs(applicationContext)
 
         selectedProfileIdState.value = ProfileCatalog.resolve(prefs.selectedProfileId).id
+        appThemeIdState.value = prefs.appThemeId
         networkModeOverrideState.value = prefs.networkModeOverride
         customLanBaseUrlState.value = prefs.customLanBaseUrl
         ttsEngineState.value = prefs.ttsEngine
@@ -216,7 +225,22 @@ class MainActivity : ComponentActivity() {
             prefs.onboardingCompleted
 
         setContent {
-            LoftTheme {
+            val appThemeId by appThemeIdState
+            val activeAppTheme = LoftAppTheme.fromId(appThemeId)
+            val activePalette = LoftPalettes.forTheme(activeAppTheme)
+
+            SideEffect {
+                try {
+                    window.decorView.setBackgroundColor(activePalette.canvas.toArgb())
+                    val controller = WindowInsetsControllerCompat(window, window.decorView)
+                    controller.isAppearanceLightStatusBars = activeAppTheme.isLight
+                    controller.isAppearanceLightNavigationBars = activeAppTheme.isLight
+                } catch (_: Throwable) {
+                    // Ignore window controller errors on non-standard hosts.
+                }
+            }
+
+            LoftTheme(appTheme = activeAppTheme) {
                 val status by ServiceBridge.status.collectAsState()
                 val speechDiag by SpeechDiagnostics.state.collectAsState()
                 val showDiagnostics by showDiagnosticsState
@@ -248,6 +272,7 @@ class MainActivity : ComponentActivity() {
 
                 if (showDiagnostics) {
                     LoftDashboardScreen(
+                        activeAppTheme = activeAppTheme,
                         activeProfile = activeProfile,
                         effectiveNetworkMode = effectiveNetworkMode,
                         storedKeyCount = storedKeys.values.count { it },
@@ -272,6 +297,12 @@ class MainActivity : ComponentActivity() {
                         externalLogTick = logRefreshTickState.intValue,
                         saveStatusMessage = logSaveFeedbackState.value,
                         onBackToOnboarding = { showDiagnosticsState.value = false },
+                        onAppThemeChange = { nextThemeId ->
+                            prefs.appThemeId = nextThemeId
+                            appThemeIdState.value = prefs.appThemeId
+                            LoftLog.info("theme", "App theme switched to ${prefs.appThemeId}")
+                            logRefreshTickState.intValue++
+                        },
                         onOpenProviderSettings = {
                             refreshStoredKeys()
                             showProviderSettingsState.value = true
@@ -337,6 +368,7 @@ class MainActivity : ComponentActivity() {
 
                     if (showProviderSettings) {
                         ProviderSettingsSheet(
+                            appThemeId = appThemeId,
                             customLanBaseUrl = customLanBaseUrl,
                             ttsEngine = ttsEngine,
                             audioVolumePercent = audioVolumePercent,
@@ -347,6 +379,12 @@ class MainActivity : ComponentActivity() {
                             hapticsEnabled = hapticsEnabled,
                             elevenLabsVoiceId = elevenLabsVoiceId,
                             storedKeyStatus = storedKeys,
+                            onAppThemeChange = { nextThemeId ->
+                                prefs.appThemeId = nextThemeId
+                                appThemeIdState.value = prefs.appThemeId
+                                LoftLog.info("theme", "App theme switched to ${prefs.appThemeId}")
+                                logRefreshTickState.intValue++
+                            },
                             onSaveLanBaseUrl = { url ->
                                 prefs.customLanBaseUrl = url
                                 customLanBaseUrlState.value = prefs.customLanBaseUrl
@@ -538,6 +576,7 @@ class MainActivity : ComponentActivity() {
         refreshStoredKeys()
         if (::prefs.isInitialized) {
             selectedProfileIdState.value = ProfileCatalog.resolve(prefs.selectedProfileId).id
+            appThemeIdState.value = prefs.appThemeId
             networkModeOverrideState.value = prefs.networkModeOverride
             customLanBaseUrlState.value = prefs.customLanBaseUrl
             ttsEngineState.value = prefs.ttsEngine
@@ -770,6 +809,7 @@ private sealed interface UiTreeProbeState {
 
 @Composable
 private fun LoftDashboardScreen(
+    activeAppTheme: LoftAppTheme,
     activeProfile: ProviderProfile,
     effectiveNetworkMode: NetworkMode,
     storedKeyCount: Int,
@@ -794,6 +834,7 @@ private fun LoftDashboardScreen(
     externalLogTick: Int,
     saveStatusMessage: String?,
     onBackToOnboarding: () -> Unit,
+    onAppThemeChange: (String) -> Unit,
     onOpenProviderSettings: () -> Unit,
     onToggleOverlayVisible: () -> Unit,
     onOpenAppInfo: () -> Unit,
@@ -864,6 +905,11 @@ private fun LoftDashboardScreen(
             DashboardHeroHeader(
                 isConnected = accessibilityEnabled,
                 onBackToOnboarding = onBackToOnboarding,
+            )
+
+            ThemeQuickStrip(
+                activeTheme = activeAppTheme,
+                onSelectTheme = { theme -> onAppThemeChange(theme.id) },
             )
 
             HeroStatusControlCard(
@@ -1047,6 +1093,63 @@ private fun DashboardHeroHeader(
                 color = LoftTokens.Ice,
                 fontWeight = FontWeight.SemiBold,
             )
+        }
+    }
+}
+
+@Composable
+private fun ThemeQuickStrip(
+    activeTheme: LoftAppTheme,
+    onSelectTheme: (LoftAppTheme) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LoftAppTheme.entries.forEach { theme ->
+            val selected = theme == activeTheme
+            Surface(
+                onClick = { onSelectTheme(theme) },
+                shape = RoundedCornerShape(999.dp),
+                color = if (selected) LoftTokens.OrangeSoft else LoftTokens.Card,
+                border = BorderStroke(
+                    width = if (selected) 1.25.dp else 1.dp,
+                    color = if (selected) theme.previewAccent else LoftTokens.Hairline,
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(theme.previewBg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(theme.previewAccent),
+                        )
+                    }
+                    Text(
+                        text = "${theme.code} ${theme.label}",
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) LoftTokens.Text else LoftTokens.Text2,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
         }
     }
 }
@@ -1741,7 +1844,7 @@ private fun AiProfilePrivacyCard(
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = LoftTokens.Fill,
                         selectedContainerColor = LoftTokens.Accent,
-                        selectedLabelColor = LoftTokens.Text,
+                        selectedLabelColor = LoftTokens.OnAccent,
                         labelColor = LoftTokens.Text2,
                     ),
                 )
@@ -1779,7 +1882,7 @@ private fun AiProfilePrivacyCard(
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = LoftTokens.Fill,
                         selectedContainerColor = LoftTokens.Accent,
-                        selectedLabelColor = LoftTokens.Text,
+                        selectedLabelColor = LoftTokens.OnAccent,
                         labelColor = LoftTokens.Text2,
                     ),
                 )
