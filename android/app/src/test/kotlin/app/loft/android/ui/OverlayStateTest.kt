@@ -1,9 +1,11 @@
 package app.loft.android.ui
 
 import app.loft.android.core.ActionRisk
+import app.loft.android.core.LoftPrefs
 import app.loft.android.core.LoftStep
 import app.loft.android.core.NetworkMode
 import app.loft.android.service.ControlOwner
+import app.loft.android.service.LoftIconMenuAction
 import app.loft.android.service.OverlayBarCallbacks
 import app.loft.android.service.OverlayBarController
 import app.loft.android.service.OverlayPlacementStore
@@ -471,5 +473,64 @@ class OverlayStateTest {
         }
         val restored = OverlayBarController(placementStore = themedStore)
         assertEquals("a6_polar", restored.state.value.themeId)
+    }
+
+    @Test
+    fun privacyPausedStateOverridesStatusClearsActiveInputsAndUpdatesIconSubmenu() {
+        assertEquals(2_000L, OverlayUiState.ICON_LONG_PRESS_MS)
+        assertEquals("privacy_paused", LoftPrefs.KEY_PRIVACY_PAUSED)
+
+        val activeMenu = OverlayUiState.iconMenuItems(privacyPaused = false)
+        assertEquals(2, activeMenu.size)
+        assertEquals(LoftIconMenuAction.PRIVACY_PAUSE, activeMenu[0].action)
+        assertEquals("Privacy-pauze", activeMenu[0].title)
+        assertEquals("Alles uit", activeMenu[0].subtitle)
+        assertFalse(activeMenu[0].destructive)
+        assertEquals(LoftIconMenuAction.QUIT_LOFT, activeMenu[1].action)
+        assertEquals("Sluit Loft", activeMenu[1].title)
+        assertEquals("Accessibility blijft aan", activeMenu[1].subtitle)
+        assertTrue(activeMenu[1].destructive)
+
+        val pausedMenu = OverlayUiState.iconMenuItems(privacyPaused = true)
+        assertEquals(2, pausedMenu.size)
+        assertEquals(LoftIconMenuAction.RESUME_LOFT, pausedMenu[0].action)
+        assertEquals("Hervat Loft", pausedMenu[0].title)
+        assertFalse(pausedMenu[0].destructive)
+        assertEquals(LoftIconMenuAction.QUIT_LOFT, pausedMenu[1].action)
+        assertEquals("Accessibility blijft aan", pausedMenu[1].subtitle)
+        assertTrue(pausedMenu[1].destructive)
+
+        val controller = OverlayBarController()
+        controller.setWakewordListening(active = true, phrase = "Loft")
+        controller.updateState { it.copy(micActive = true, textInputVisible = true) }
+        assertTrue(controller.state.value.isStopHighlighted)
+
+        controller.setPrivacyPaused(true)
+        val paused = controller.state.value
+        assertTrue(paused.privacyPaused)
+        assertFalse(paused.micActive)
+        assertFalse(paused.wakewordListening)
+        assertFalse(paused.textInputVisible)
+        assertFalse(paused.isStopHighlighted)
+        assertEquals(OverlayUiState.PRIVACY_PAUSED_STATUS_TEXT, paused.displayStatusText)
+        assertEquals("Gepauzeerd · Alles uit", paused.displayStatusText)
+        assertEquals("Uit", paused.ownerBadge.label)
+        assertEquals(OwnerAccentRole.AMBER, paused.ownerBadge.accentRole)
+
+        controller.setPrivacyPaused(false)
+        val resumed = controller.state.value
+        assertFalse(resumed.privacyPaused)
+        assertEquals(OverlayUiState.IDLE_PROMPT_TEXT, resumed.displayStatusText)
+
+        val pausedStore = object : OverlayPlacementStore {
+            override var overlayX: Int? = null
+            override var overlayY: Int? = null
+            override var overlayScale: Float = 1.0f
+            override var overlayVisible: Boolean = true
+            override val privacyPaused: Boolean = true
+        }
+        val restored = OverlayBarController(placementStore = pausedStore)
+        assertTrue(restored.state.value.privacyPaused)
+        assertEquals("Gepauzeerd · Alles uit", restored.state.value.displayStatusText)
     }
 }

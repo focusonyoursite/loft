@@ -27,11 +27,15 @@ import app.loft.android.engine.CommandRouter
 import app.loft.android.engine.ControlSignal
 import app.loft.android.engine.FeedbackEngine
 import app.loft.android.engine.FeedbackKind
+import app.loft.android.engine.LatencyPacer
 import app.loft.android.engine.RouteDecision
 import app.loft.android.engine.SpeechOutputEngine
 import app.loft.android.engine.SpeechWakewordController
 import app.loft.android.engine.VoiceForegroundNotifier
+import app.loft.android.providers.ChatCompletionsClient
+import app.loft.android.providers.ElevenLabsTtsClient
 import app.loft.android.providers.GeminiLiveClient
+import app.loft.android.providers.LoftHttpClient
 import app.loft.android.providers.ProfileCatalog
 import app.loft.android.providers.ProviderKind
 import app.loft.android.providers.ProviderProfile
@@ -109,6 +113,18 @@ class LoftAccessibilityService : AccessibilityService() {
     @Volatile
     private var lastExternalPackage: String = ""
 
+    @Volatile
+    private var isManuallyQuit: Boolean = false
+
+    val isPrivacyPaused: Boolean
+        get() = ::prefs.isInitialized && prefs.privacyPaused
+
+    val isQuitActive: Boolean
+        get() = isManuallyQuit
+
+    private fun isSensorsHardBlocked(): Boolean =
+        isManuallyQuit || (::prefs.isInitialized && prefs.privacyPaused)
+
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         try {
             when (key) {
@@ -169,6 +185,9 @@ class LoftAccessibilityService : AccessibilityService() {
                     }
                     LoftLog.debug("a11y", "Synced overlay bar theme -> $themeId")
                 }
+                LoftPrefs.KEY_PRIVACY_PAUSED -> {
+                    applyPrivacyPauseState(prefs.privacyPaused)
+                }
             }
         } catch (t: Throwable) {
             LoftLog.error("a11y", "Preference sync error ($key): ${t.javaClass.simpleName}: ${t.message}")
@@ -184,6 +203,7 @@ class LoftAccessibilityService : AccessibilityService() {
         prefs = LoftPrefs(applicationContext)
         vault = AndroidKeystoreVault(applicationContext)
         tier2Executor = Tier2Executor(secretStore = vault)
+        warmNetworkConnections()
         speechController = SpeechWakewordController(applicationContext)
         speechOutput = SpeechOutputEngine(applicationContext, vault)
         audioBridge = AudioBridge(applicationContext)
@@ -256,12 +276,24 @@ class LoftAccessibilityService : AccessibilityService() {
                         triggerFeedback(FeedbackKind.UNDO)
                     }
                 },
+                onPrivacyPauseToggle = { paused ->
+                    markUserInteraction()
+                    setPrivacyPaused(paused)
+                },
+                onQuitLoft = {
+                    markUserInteraction()
+                    quitLoft()
+                },
+                onLongPressHaptic = {
+                    triggerHapticOnly(FeedbackKind.APPROVAL)
+                },
             ),
             prefs = prefs,
         )
         try {
             overlayBar.attach(this)
             overlayBar.applyTheme(prefs.appThemeId)
+            overlayBar.setPrivacyPaused(prefs.privacyPaused)
             val initialVisible = prefs.overlayVisible
             overlayBar.setVisible(initialVisible)
             ServiceBridge.updateOverlayVisibility(initialVisible)
@@ -281,7 +313,12 @@ class LoftAccessibilityService : AccessibilityService() {
             ServiceBridge.status.collect { status ->
                 try {
                     overlayBar.updateFromServiceStatus(status)
-                    if (status.owner == ControlOwner.USER_PAUSED) {
+                    if (isSensorsHardBlocked()) {
+                        if (speechController.isWakewordActive) {
+                            speechController.hardMute()
+                        }
+                        overlayBar.setWakewordListening(false, prefs.wakewordPhrase)
+                    } else if (status.owner == ControlOwner.USER_PAUSED) {
                         if (speechController.isWakewordActive) {
                             speechController.stop()
                         }
@@ -295,11 +332,15 @@ class LoftAccessibilityService : AccessibilityService() {
             }
         }
 
-        syncWakewordLoop()
+        if (prefs.privacyPaused) {
+            applyPrivacyPauseState(paused = true, reason = "Privacy-pauze actief bij opstart")
+        } else {
+            syncWakewordLoop()
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
+        if (event == null || isSensorsHardBlocked()) return
         try {
             val status = ServiceBridge.status.value
 
@@ -440,7 +481,180 @@ class LoftAccessibilityService : AccessibilityService() {
         }
     }
 
+    fun setPrivacyPaused(paused: Boolean) {
+        if (::prefs.isInitialized && prefs.privacyPaused != paused) {
+            prefs.privacyPaused = paused
+        }
+        applyPrivacyPauseState(paused)
+    }
+
+    fun quitLoft() {
+        isManuallyQuit = true
+        teardownAllSensorsAndJobs(reason = "Loft gesloten", latchMute = true)
+        if (::overlayBar.isInitialized) {
+            try {
+                overlayBar.dismissIconSubmenu()
+                overlayBar.setVisible(false)
+                overlayBar.detach()
+            } catch (t: Throwable) {
+                LoftLog.warn("a11y", "overlayBar detach during quitLoft failed: ${t.javaClass.simpleName}")
+            }
+        }
+        ServiceBridge.updateOverlayVisibility(false)
+        ServiceBridge.stopActiveSession("Loft gesloten")
+        // Notify MainActivity (if open) to finish cleanly without calling disableSelf().
+        try {
+            val quitIntent = Intent(MainActivity.ACTION_LOFT_QUIT).apply {
+                setPackage(packageName)
+            }
+            sendBroadcast(quitIntent)
+        } catch (t: Throwable) {
+            LoftLog.warn("a11y", "Failed to broadcast quit intent: ${t.javaClass.simpleName}")
+        }
+        LoftLog.info("privacy", "Loft cleanly quit without disableSelf(); AccessibilityService stays enabled")
+    }
+
+    fun onUserReopenedApp() {
+        restoreFromManualQuit("App geopend")
+    }
+
+    private fun restoreFromManualQuit(source: String): Boolean {
+        if (!isManuallyQuit) return false
+        isManuallyQuit = false
+        val privacyStillPaused = ::prefs.isInitialized && prefs.privacyPaused
+        if (::overlayBar.isInitialized) {
+            try {
+                overlayBar.attach(this)
+                if (::prefs.isInitialized) {
+                    overlayBar.applyTheme(prefs.appThemeId)
+                    prefs.overlayVisible = true
+                }
+                overlayBar.setPrivacyPaused(privacyStillPaused)
+                overlayBar.setVisible(true)
+            } catch (t: Throwable) {
+                LoftLog.error("a11y", "Failed to re-attach overlay bar after quit: ${t.javaClass.simpleName}")
+            }
+        }
+        ServiceBridge.updateOverlayVisibility(true)
+        if (privacyStillPaused) {
+            applyPrivacyPauseState(paused = true, reason = "Privacy-pauze actief")
+        } else {
+            unlockAllEngines()
+            ServiceBridge.clearPause()
+            syncWakewordLoop()
+        }
+        LoftLog.info("privacy", "Loft restored from manual quit via $source (privacyPaused=$privacyStillPaused)")
+        return true
+    }
+
+    private fun applyPrivacyPauseState(
+        paused: Boolean,
+        reason: String = if (paused) "Privacy-pauze" else "Hervat",
+    ) {
+        if (paused) {
+            teardownAllSensorsAndJobs(reason = reason, latchMute = true)
+            if (::overlayBar.isInitialized) {
+                overlayBar.setPrivacyPaused(true)
+            }
+            ServiceBridge.stopActiveSession("Privacy-pauze · Alles uit")
+            LoftLog.info("privacy", "Privacy pause ENABLED: all sensors, mic, speech, live, and screen capture hard-muted")
+        } else {
+            if (!isManuallyQuit) {
+                unlockAllEngines()
+            }
+            if (::overlayBar.isInitialized) {
+                overlayBar.setPrivacyPaused(false)
+            }
+            if (!isManuallyQuit) {
+                ServiceBridge.clearPause()
+                syncWakewordLoop()
+            }
+            LoftLog.info("privacy", "Privacy pause DISABLED: sensors unlocked (manuallyQuit=$isManuallyQuit)")
+        }
+    }
+
+    private fun teardownAllSensorsAndJobs(reason: String, latchMute: Boolean) {
+        commandInFlight = false
+        ttsSpeaking = false
+        manualMicActive = false
+        liveSessionActive = false
+        lastConversationActivityMs = 0L
+
+        directAudioFallbackJob?.cancel()
+        directAudioFallbackJob = null
+        silentVadCommandJob?.cancel()
+        silentVadCommandJob = null
+        liveFrameJob?.cancel()
+        liveFrameJob = null
+        focusIdleJob?.cancel()
+        focusIdleJob = null
+        ttsJob?.cancel()
+        ttsJob = null
+        undoExpiryJob?.cancel()
+        undoExpiryJob = null
+
+        approvalOverlay.dismiss(reason)
+        ServiceBridge.clearUndo()
+
+        if (latchMute) {
+            geminiLiveClient.hardMute(reason)
+            if (::audioBridge.isInitialized) audioBridge.hardMute()
+            if (::speechController.isInitialized) speechController.hardMute()
+            if (::speechOutput.isInitialized) speechOutput.hardMute()
+            voiceForegroundNotifier.hardMute(this)
+            FocusModeBridge.setMuted(true)
+        } else {
+            geminiLiveClient.stopAll(reason)
+            if (::audioBridge.isInitialized) audioBridge.stopAll()
+            if (::speechController.isInitialized) speechController.stopAll()
+            if (::speechOutput.isInitialized) speechOutput.stopAll()
+            voiceForegroundNotifier.stopAll(this)
+            FocusModeBridge.dismiss(reason)
+        }
+    }
+
+    private fun unlockAllEngines() {
+        geminiLiveClient.setMuted(false)
+        if (::audioBridge.isInitialized) audioBridge.setMuted(false)
+        if (::speechController.isInitialized) speechController.setMuted(false)
+        if (::speechOutput.isInitialized) speechOutput.setMuted(false)
+        voiceForegroundNotifier.setMuted(false)
+        FocusModeBridge.setMuted(false)
+        warmNetworkConnections()
+    }
+
+    private fun warmNetworkConnections() {
+        if (!::prefs.isInitialized || isSensorsHardBlocked()) return
+        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val effectiveNetworkMode = prefs.networkModeOverride ?: profile.networkMode
+        if (effectiveNetworkMode == NetworkMode.AIR_GAPPED || effectiveNetworkMode == NetworkMode.LOCAL_ONLY) return
+        val customBaseUrl = prefs.customLanBaseUrl.ifBlank { null }
+        val endpoint = ChatCompletionsClient.resolveEndpoint(profile, customBaseUrl)
+        LoftHttpClient.preconnect(endpoint, effectiveNetworkMode)
+        if (LoftPrefs.normalizeTtsEngine(prefs.ttsEngine) == LoftPrefs.TTS_ELEVENLABS) {
+            LoftHttpClient.preconnect(
+                "${ElevenLabsTtsClient.ELEVENLABS_BASE}/voices",
+                effectiveNetworkMode,
+                allowElevenLabs = true,
+            )
+        }
+    }
+
+    private fun triggerHapticOnly(kind: FeedbackKind) {
+        if (!::feedbackEngine.isInitialized || !::prefs.isInitialized) return
+        try {
+            feedbackEngine.trigger(
+                kind = kind,
+                earconsEnabled = false,
+                hapticsEnabled = prefs.hapticsEnabled,
+            )
+        } catch (t: Throwable) {
+            LoftLog.debug("feedback", "Haptic-only trigger ($kind) failed: ${t.javaClass.simpleName}")
+        }
+    }
+
     private fun triggerFeedback(kind: FeedbackKind) {
+        if (isSensorsHardBlocked()) return
         if (!::feedbackEngine.isInitialized || !::prefs.isInitialized) return
         try {
             feedbackEngine.trigger(
@@ -516,6 +730,9 @@ class LoftAccessibilityService : AccessibilityService() {
         try {
             val callback = object : AccessibilityButtonController.AccessibilityButtonCallback() {
                 override fun onClicked(controller: AccessibilityButtonController?) {
+                    if (restoreFromManualQuit("Accessibility-knop")) {
+                        return
+                    }
                     LoftLog.info("a11y", "Accessibility button clicked -> toggling floating bar")
                     toggleOverlayVisibility()
                 }
@@ -555,6 +772,10 @@ class LoftAccessibilityService : AccessibilityService() {
                         syncWakewordLoop()
                     }
                     Intent.ACTION_SCREEN_ON -> {
+                        if (isSensorsHardBlocked()) {
+                            LoftLog.debug("a11y", "Screen ON ignored while privacyPaused/manuallyQuit")
+                            return
+                        }
                         LoftLog.debug("a11y", "Screen ON -> syncing wakeword loop")
                         syncWakewordLoop()
                     }
@@ -613,6 +834,10 @@ class LoftAccessibilityService : AccessibilityService() {
     }
 
     fun speakTestPhrase(text: String = ServiceBridge.DEFAULT_TEST_PHRASE) {
+        if (isSensorsHardBlocked()) {
+            LoftLog.debug("tts", "Blocked speakTestPhrase while privacyPaused/manuallyQuit")
+            return
+        }
         if (!::prefs.isInitialized || !::speechOutput.isInitialized) return
         syncAudioPreferences()
         val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
@@ -655,7 +880,7 @@ class LoftAccessibilityService : AccessibilityService() {
     }
 
     private fun scheduleAutoFocusCheck() {
-        if (!::prefs.isInitialized) return
+        if (isSensorsHardBlocked() || !::prefs.isInitialized) return
         val idleSec = prefs.focusIdleSec
         if (idleSec <= 0 || FocusModeBridge.state.value.isActive) return
         if (focusIdleJob?.isActive == true) return
@@ -714,7 +939,7 @@ class LoftAccessibilityService : AccessibilityService() {
         networkMode: NetworkMode,
         engineOverride: String? = null,
     ) {
-        if (liveSessionActive || !::speechOutput.isInitialized || !::prefs.isInitialized) return
+        if (isSensorsHardBlocked() || liveSessionActive || !::speechOutput.isInitialized || !::prefs.isInitialized) return
         val clean = text.trim()
         if (clean.isEmpty()) return
         val engine = engineOverride ?: prefs.ttsEngine
@@ -743,6 +968,10 @@ class LoftAccessibilityService : AccessibilityService() {
     }
 
     suspend fun handleCommand(input: String): StepExecutionResult {
+        if (isSensorsHardBlocked()) {
+            LoftLog.debug("privacy", "Blocked handleCommand while privacyPaused/manuallyQuit")
+            return StepExecutionResult.Failed("Loft staat in Privacy-pauze. Hervat eerst Loft.")
+        }
         val cleanInput = input.trim()
         if (cleanInput.isEmpty()) {
             return StepExecutionResult.Failed("Lege opdracht.")
@@ -750,6 +979,8 @@ class LoftAccessibilityService : AccessibilityService() {
 
         commandInFlight = true
         markConversationActivity()
+        // 0ms perceived acknowledgement: instant tactile pulse + immediate listening/looking state.
+        triggerHapticOnly(FeedbackKind.WAKE)
         if (::audioBridge.isInitialized && audioBridge.isSilentWakewordActive) {
             audioBridge.stopSilentWakewordLoop()
         }
@@ -758,6 +989,7 @@ class LoftAccessibilityService : AccessibilityService() {
         }
         if (::overlayBar.isInitialized && ::prefs.isInitialized) {
             overlayBar.setWakewordListening(false, prefs.wakewordPhrase)
+            overlayBar.updateState { it.copy(hudText = LatencyPacer.phaseLabel(0L)) }
         }
         FocusModeBridge.updateConversation(
             speaker = FocusSpeaker.USER,
@@ -841,6 +1073,10 @@ class LoftAccessibilityService : AccessibilityService() {
         snapshot: UiSnapshot,
         audioBase64Wav: String? = null,
     ): StepExecutionResult {
+        if (isSensorsHardBlocked()) {
+            LoftLog.debug("privacy", "Blocked executeTier2Command while privacyPaused/manuallyQuit")
+            return StepExecutionResult.Failed("Loft staat in Privacy-pauze.")
+        }
         if (!::prefs.isInitialized || !::tier2Executor.isInitialized) {
             return StepExecutionResult.Failed("Tier 2 engine is nog niet klaar.")
         }
@@ -892,11 +1128,12 @@ class LoftAccessibilityService : AccessibilityService() {
             )
             scheduleAutoFocusCheck()
 
+            val captureEdge = LatencyPacer.captureMaxEdge(isDeep)
             val screenshotBase64 = if (effectiveNetworkMode != NetworkMode.AIR_GAPPED &&
                 !currentSnapshot.isSecure &&
                 profile.supportsVision
             ) {
-                when (val frame = captureFrame(maxEdge = 1024)) {
+                when (val frame = captureFrame(maxEdge = captureEdge)) {
                     is CaptureResult.Success -> Base64.getEncoder().encodeToString(frame.jpegBytes)
                     else -> null
                 }
@@ -905,15 +1142,57 @@ class LoftAccessibilityService : AccessibilityService() {
             }
 
             val epochBeforeRequest = ServiceBridge.status.value.epoch
-            val result = tier2Executor.execute(
-                prompt = currentPrompt,
-                profile = profile,
-                networkMode = effectiveNetworkMode,
-                snapshot = currentSnapshot,
-                screenshotBase64Jpeg = screenshotBase64,
-                audioBase64Wav = currentAudio,
-                customBaseUrl = customBaseUrl,
-            )
+            val roundStartMs = System.currentTimeMillis()
+            val pacerSeed = roundStartMs.toInt()
+            var fillerSpoken = false
+            val pacerJob = serviceScope.launch {
+                while (isActive && !isSensorsHardBlocked()) {
+                    delay(LatencyPacer.PHASE_TICK_MS)
+                    val elapsed = System.currentTimeMillis() - roundStartMs
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.updateState {
+                            it.copy(hudText = LatencyPacer.phaseLabel(elapsed, round, MAX_TIER2_ROUNDS))
+                        }
+                    }
+                    FocusModeBridge.updateConversation(
+                        speaker = FocusSpeaker.THINKING,
+                        liveText = LatencyPacer.focusLabel(elapsed, round, MAX_TIER2_ROUNDS),
+                        userSubtitle = currentPrompt,
+                        modelName = selectedModel,
+                    )
+                    if (LatencyPacer.shouldSpeakFiller(
+                            elapsedMs = elapsed,
+                            alreadySpoken = fillerSpoken,
+                            isMuted = isSensorsHardBlocked() ||
+                                LoftPrefs.normalizeTtsEngine(prefs.ttsEngine) == LoftPrefs.TTS_OFF,
+                            round = round,
+                        )
+                    ) {
+                        fillerSpoken = true
+                        val filler = LatencyPacer.pickFiller(pacerSeed)
+                        LoftLog.debug("latency", "Speaking micro-filler after ${elapsed}ms: $filler")
+                        if (::speechOutput.isInitialized) {
+                            speechOutput.speak(filler, LoftPrefs.TTS_ANDROID, effectiveNetworkMode)
+                        }
+                    }
+                }
+            }
+            val result = try {
+                tier2Executor.execute(
+                    prompt = currentPrompt,
+                    profile = profile,
+                    networkMode = effectiveNetworkMode,
+                    snapshot = currentSnapshot,
+                    screenshotBase64Jpeg = screenshotBase64,
+                    audioBase64Wav = currentAudio,
+                    customBaseUrl = customBaseUrl,
+                )
+            } finally {
+                pacerJob.cancel()
+                if (fillerSpoken && ::speechOutput.isInitialized) {
+                    speechOutput.stop()
+                }
+            }
 
             // Abort immediately if Stop or a new session changed epoch while the model was thinking.
             if (!coroutineContext.isActive || ServiceBridge.status.value.epoch != epochBeforeRequest) {
@@ -1023,6 +1302,14 @@ class LoftAccessibilityService : AccessibilityService() {
 
     private fun handleMicToggle(active: Boolean) {
         if (!::speechController.isInitialized || !::audioBridge.isInitialized) return
+        if (active && isSensorsHardBlocked()) {
+            manualMicActive = false
+            if (::overlayBar.isInitialized) {
+                overlayBar.updateState { it.copy(micActive = false) }
+            }
+            LoftLog.debug("privacy", "Blocked manual mic activation while privacyPaused/manuallyQuit")
+            return
+        }
 
         if (!active) {
             if (audioBridge.isRecordingUtterance) {
@@ -1081,6 +1368,7 @@ class LoftAccessibilityService : AccessibilityService() {
     }
 
     private fun startOneShotVoiceCapture() {
+        if (isSensorsHardBlocked()) return
         manualMicActive = true
         markConversationActivity()
         voiceForegroundNotifier.start(this, "Luisteren naar spraakopdracht")
@@ -1130,6 +1418,7 @@ class LoftAccessibilityService : AccessibilityService() {
         reason: String,
         speechServicePkg: String?,
     ) {
+        if (isSensorsHardBlocked()) return
         if (!::prefs.isInitialized || !::audioBridge.isInitialized) {
             manualMicActive = false
             syncWakewordLoop()
@@ -1212,6 +1501,7 @@ class LoftAccessibilityService : AccessibilityService() {
     }
 
     private fun handleSilentVadUtterance(wavBytes: ByteArray) {
+        if (isSensorsHardBlocked()) return
         if (wavBytes.isEmpty() || commandInFlight || manualMicActive || liveSessionActive) return
         if (!::prefs.isInitialized || !::audioBridge.isInitialized) return
 
@@ -1274,6 +1564,7 @@ class LoftAccessibilityService : AccessibilityService() {
         model: String,
         networkMode: NetworkMode,
     ) {
+        if (isSensorsHardBlocked()) return
         liveSessionActive = true
         manualMicActive = true
         markConversationActivity()
@@ -1475,6 +1766,13 @@ class LoftAccessibilityService : AccessibilityService() {
             val status = ServiceBridge.status.value
             val phrase = prefs.wakewordPhrase
             val wakeMode = prefs.wakewordMode
+            if (isSensorsHardBlocked()) {
+                audioBridge.hardMute()
+                speechController.hardMute()
+                overlayBar.setWakewordListening(false, phrase)
+                voiceForegroundNotifier.hardMute(this)
+                return
+            }
             val canListenInBackground = wakeMode != LoftPrefs.WAKEWORD_OFF &&
                 isScreenInteractive() &&
                 speechController.hasRecordPermission() &&
@@ -1625,6 +1923,15 @@ class LoftAccessibilityService : AccessibilityService() {
     }
 
     fun snapshotUiTree(): UiSnapshot {
+        if (isSensorsHardBlocked()) {
+            LoftLog.debug("privacy", "Blocked snapshotUiTree while privacyPaused/manuallyQuit")
+            return UiSnapshot(
+                packageName = "",
+                isSecure = false,
+                nodes = emptyList(),
+                capturedAtMs = System.currentTimeMillis(),
+            )
+        }
         val root = try {
             rootInActiveWindow
         } catch (_: Throwable) {
@@ -1652,6 +1959,10 @@ class LoftAccessibilityService : AccessibilityService() {
     }
 
     suspend fun captureFrame(maxEdge: Int = 1024): CaptureResult {
+        if (isSensorsHardBlocked()) {
+            LoftLog.debug("privacy", "Blocked captureFrame while privacyPaused/manuallyQuit")
+            return CaptureResult.Failed("Schermopname geblokkeerd door Privacy-pauze.")
+        }
         val isSecure = detectSecureWindow(
             try {
                 rootInActiveWindow
@@ -1667,6 +1978,10 @@ class LoftAccessibilityService : AccessibilityService() {
         expectedPackage: String? = null,
         targetLabels: List<String> = emptyList(),
     ): StepExecutionResult {
+        if (isSensorsHardBlocked()) {
+            LoftLog.debug("privacy", "Blocked executeValidatedBatch while privacyPaused/manuallyQuit")
+            return StepExecutionResult.Failed("Loft staat in Privacy-pauze.")
+        }
         val initial = ServiceBridge.status.value.toSessionState()
         val batchCheck = ActionGuard.validateBatch(steps, initial)
         if (batchCheck is GuardOutcome.Rejected) {

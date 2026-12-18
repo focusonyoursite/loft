@@ -25,11 +25,23 @@ class FocusModeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (FocusModeBridge.isMuted) {
+            LoftLog.debug("focus", "FocusModeActivity blocked: muted/privacy-paused")
+            finish()
+            return
+        }
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         applyImmersiveSystemBars()
 
         prefs = LoftPrefs(applicationContext)
+        FocusModeBridge.registerDismissHandler {
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    finish()
+                }
+            }
+        }
         FocusModeBridge.applyPreferences(
             themeId = prefs.focusTheme,
             visualizerId = prefs.focusVisualizer,
@@ -93,6 +105,7 @@ class FocusModeActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        FocusModeBridge.registerDismissHandler(null)
         FocusModeBridge.setActive(false)
         super.onDestroy()
     }

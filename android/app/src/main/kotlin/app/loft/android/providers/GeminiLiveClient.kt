@@ -9,6 +9,8 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -40,13 +42,67 @@ class GeminiLiveClient(
     }
 
     private val lock = Any()
+    private val mutedFlag = AtomicBoolean(false)
+    private val sessionGeneration = AtomicLong(0L)
+
     @Volatile
     private var activeSocket: WebSocket? = null
+
+    val isMuted: Boolean
+        get() = mutedFlag.get()
 
     fun isConnected(): Boolean = activeSocket != null
 
     /**
-     * Opens a Gemini Live WebSocket session after verifying NetworkGate approval.
+     * Latches or clears the privacy hard-mute guard. When muted, immediately closes and cancels
+     * any active Gemini Live WebSocket and suppresses all listener callbacks.
+     */
+    fun setMuted(muted: Boolean) {
+        if (muted) {
+            hardMute()
+        } else {
+            val wasMuted = mutedFlag.getAndSet(false)
+            if (wasMuted) {
+                LoftLog.debug(TAG, "GeminiLiveClient unmuted")
+            }
+        }
+    }
+
+    /**
+     * Idempotent hard-mute safe from any thread: latches mute, invalidates session callbacks,
+     * and closes + cancels any active WebSocket immediately.
+     */
+    fun hardMute(reason: String = "Privacy-pauze") {
+        mutedFlag.set(true)
+        stopAll(reason)
+        LoftLog.debug(TAG, "GeminiLiveClient hard-muted: ${LoftLog.sanitize(reason)}")
+    }
+
+    /**
+     * Closes and cancels any active WebSocket and invalidates pending callbacks without latching mute.
+     */
+    fun stopAll(reason: String = "Stopped") {
+        sessionGeneration.incrementAndGet()
+        synchronized(lock) {
+            val socket = activeSocket
+            activeSocket = null
+            if (socket != null) {
+                try {
+                    socket.close(NORMAL_CLOSURE_CODE, reason)
+                } catch (_: Throwable) {
+                    // Ignore close errors during teardown.
+                }
+                try {
+                    socket.cancel()
+                } catch (_: Throwable) {
+                    // Ignore cancel errors during teardown.
+                }
+            }
+        }
+    }
+
+    /**
+     * Opens a Gemini Live WebSocket session after verifying mute guard and NetworkGate approval.
      * Throws SecurityException if the active NetworkMode blocks Google endpoints.
      */
     fun connect(
@@ -57,6 +113,10 @@ class GeminiLiveClient(
         systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
         resumptionHandle: String? = null,
     ) {
+        if (mutedFlag.get()) {
+            LoftLog.debug(TAG, "GeminiLiveClient.connect rejected: muted")
+            return
+        }
         val cleanKey = apiKey.trim()
         val url = if (cleanKey.isNotEmpty()) buildWebSocketUrl(cleanKey) else GOOGLE_LIVE_WS_BASE
         val decision = NetworkGate.evaluate(url, networkMode)
@@ -70,6 +130,11 @@ class GeminiLiveClient(
         val setupPayload = buildSetupPayload(normalizedModel, systemPrompt, resumptionHandle)
 
         synchronized(lock) {
+            if (mutedFlag.get()) {
+                LoftLog.debug(TAG, "GeminiLiveClient.connect aborted under lock: muted")
+                return
+            }
+            val gen = sessionGeneration.incrementAndGet()
             activeSocket?.close(NORMAL_CLOSURE_CODE, "Reconnecting")
             activeSocket = null
 
@@ -81,17 +146,29 @@ class GeminiLiveClient(
             activeSocket = httpClient.newWebSocket(
                 request,
                 object : WebSocketListener() {
+                    private fun isStale(): Boolean = mutedFlag.get() || sessionGeneration.get() != gen
+
                     override fun onOpen(webSocket: WebSocket, response: Response) {
+                        if (isStale()) {
+                            try {
+                                webSocket.cancel()
+                            } catch (_: Throwable) {
+                                // Ignore cancel errors on stale socket.
+                            }
+                            return
+                        }
                         LoftLog.info(TAG, "Gemini Live socket open (HTTP ${response.code})")
                         listener.onConnected()
                         webSocket.send(setupPayload)
                     }
 
                     override fun onMessage(webSocket: WebSocket, text: String) {
+                        if (isStale()) return
                         handleServerFrame(text, listener)
                     }
 
                     override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                        if (isStale()) return
                         handleServerFrame(bytes.utf8(), listener)
                     }
 
@@ -105,6 +182,7 @@ class GeminiLiveClient(
                                 activeSocket = null
                             }
                         }
+                        if (isStale()) return
                         val safeReason = LoftLog.sanitize(reason)
                         LoftLog.info(TAG, "Gemini Live socket closed ($code): $safeReason")
                         listener.onClosed(code, safeReason)
@@ -116,6 +194,7 @@ class GeminiLiveClient(
                                 activeSocket = null
                             }
                         }
+                        if (isStale()) return
                         val safeMessage = LoftLog.sanitize(
                             t.message ?: response?.message ?: t.javaClass.simpleName,
                         )
@@ -128,18 +207,19 @@ class GeminiLiveClient(
     }
 
     fun sendAudioChunkPcm16(bytes: ByteArray): Boolean {
-        if (bytes.isEmpty()) return false
+        if (mutedFlag.get() || bytes.isEmpty()) return false
         val socket = activeSocket ?: return false
         return socket.send(buildAudioPayload(bytes))
     }
 
     fun sendScreenFrameJpeg(bytes: ByteArray): Boolean {
-        if (bytes.isEmpty()) return false
+        if (mutedFlag.get() || bytes.isEmpty()) return false
         val socket = activeSocket ?: return false
         return socket.send(buildScreenFramePayload(bytes))
     }
 
     fun sendTextTurn(text: String, jpegBytes: ByteArray? = null): Boolean {
+        if (mutedFlag.get()) return false
         val clean = text.trim()
         if (clean.isEmpty()) return false
         val socket = activeSocket ?: return false
@@ -153,11 +233,13 @@ class GeminiLiveClient(
         jpegBytes: ByteArray? = null,
         silent: Boolean = false,
     ): Boolean {
+        if (mutedFlag.get()) return false
         val socket = activeSocket ?: return false
         return socket.send(buildToolResponsePayload(callId, output, name, jpegBytes, silent))
     }
 
     fun close(reason: String = "Client closed") {
+        sessionGeneration.incrementAndGet()
         synchronized(lock) {
             val socket = activeSocket
             activeSocket = null

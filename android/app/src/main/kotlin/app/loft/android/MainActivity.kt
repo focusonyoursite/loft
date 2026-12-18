@@ -2,10 +2,12 @@ package app.loft.android
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -117,6 +119,7 @@ class MainActivity : ComponentActivity() {
     private val showProviderSettingsState = mutableStateOf(false)
     private val accessibilityEnabledInSystemState = mutableStateOf(false)
     private val overlayVisibleState = mutableStateOf(true)
+    private val privacyPausedState = mutableStateOf(false)
     private val batteryUnrestrictedState = mutableStateOf(false)
     private val microphoneGrantedState = mutableStateOf(false)
     private val speechServiceNeedingMicState = mutableStateOf<String?>(null)
@@ -144,6 +147,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var vault: AndroidKeystoreVault
     private lateinit var prefs: LoftPrefs
     private var rawPrefs: SharedPreferences? = null
+    private var quitReceiver: BroadcastReceiver? = null
     private var pendingExportPayload: String = ""
     private var pendingExportFilename: String = "loft-android.log"
 
@@ -152,6 +156,7 @@ class MainActivity : ComponentActivity() {
         when (key) {
             "app_theme_id" -> appThemeIdState.value = prefs.appThemeId
             "overlay_visible" -> overlayVisibleState.value = prefs.overlayVisible
+            LoftPrefs.KEY_PRIVACY_PAUSED -> privacyPausedState.value = prefs.privacyPaused
             "tts_engine" -> ttsEngineState.value = prefs.ttsEngine
             "custom_lan_base_url" -> customLanBaseUrlState.value = prefs.customLanBaseUrl
             "audio_volume_percent" -> audioVolumePercentState.intValue = prefs.audioVolumePercent
@@ -211,10 +216,13 @@ class MainActivity : ComponentActivity() {
         focusIdleSecState.intValue = prefs.focusIdleSec
         logVerbosityState.value = prefs.logVerbosity
         overlayVisibleState.value = prefs.overlayVisible
+        privacyPausedState.value = prefs.privacyPaused
 
         rawPrefs = applicationContext.getSharedPreferences(LoftPrefs.PREFS_NAME, Context.MODE_PRIVATE).also {
             it.registerOnSharedPreferenceChangeListener(prefsListener)
         }
+        registerQuitReceiver()
+        ServiceBridge.currentService()?.onUserReopenedApp()
 
         refreshDeviceStates()
 
@@ -247,6 +255,7 @@ class MainActivity : ComponentActivity() {
                 val showProviderSettings by showProviderSettingsState
                 val accessibilityEnabled = status.connected || accessibilityEnabledInSystemState.value
                 val overlayVisible by overlayVisibleState
+                val privacyPaused by privacyPausedState
                 val selectedProfileId by selectedProfileIdState
                 val networkModeOverride by networkModeOverrideState
                 val customLanBaseUrl by customLanBaseUrlState
@@ -285,6 +294,7 @@ class MainActivity : ComponentActivity() {
                         audioReverbPreset = audioReverbPreset,
                         accessibilityEnabled = accessibilityEnabled,
                         overlayVisible = overlayVisible,
+                        privacyPaused = privacyPaused,
                         batteryUnrestricted = batteryUnrestrictedState.value,
                         microphoneGranted = microphoneGrantedState.value,
                         speechServiceNeedingMic = effectiveSpeechServiceNeedingMic,
@@ -313,6 +323,22 @@ class MainActivity : ComponentActivity() {
                             overlayVisibleState.value = next
                             LoftLog.info("overlay", "Dashboard toggled overlayVisible=$next")
                             logRefreshTickState.intValue++
+                        },
+                        onPrivacyPauseToggle = { paused ->
+                            prefs.privacyPaused = paused
+                            privacyPausedState.value = paused
+                            ServiceBridge.currentService()?.setPrivacyPaused(paused)
+                            LoftLog.info("privacy", "Dashboard set privacyPaused=$paused")
+                            logRefreshTickState.intValue++
+                        },
+                        onQuitLoft = {
+                            LoftLog.info("privacy", "Dashboard requested clean Loft quit (Accessibility stays ON)")
+                            val svc = ServiceBridge.currentService()
+                            if (svc != null) {
+                                svc.quitLoft()
+                            } else {
+                                finishLoftTask()
+                            }
                         },
                         onOpenAppInfo = ::openAppInfoSettings,
                         onOpenAccessibility = ::openAccessibilitySettings,
@@ -543,13 +569,55 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        ServiceBridge.currentService()?.onUserReopenedApp()
         refreshDeviceStates()
     }
 
     override fun onDestroy() {
+        unregisterQuitReceiver()
         rawPrefs?.unregisterOnSharedPreferenceChangeListener(prefsListener)
         rawPrefs = null
         super.onDestroy()
+    }
+
+    private fun registerQuitReceiver() {
+        if (quitReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == ACTION_LOFT_QUIT) {
+                    finishLoftTask()
+                }
+            }
+        }
+        try {
+            ContextCompat.registerReceiver(
+                this,
+                receiver,
+                IntentFilter(ACTION_LOFT_QUIT),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            quitReceiver = receiver
+        } catch (t: Throwable) {
+            LoftLog.warn("main", "Could not register quit receiver: ${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun unregisterQuitReceiver() {
+        val receiver = quitReceiver ?: return
+        quitReceiver = null
+        try {
+            unregisterReceiver(receiver)
+        } catch (_: Throwable) {
+            // Receiver may already be unregistered.
+        }
+    }
+
+    private fun finishLoftTask() {
+        try {
+            finishAndRemoveTask()
+        } catch (_: Throwable) {
+            finishAffinity()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -593,6 +661,7 @@ class MainActivity : ComponentActivity() {
             focusIdleSecState.intValue = prefs.focusIdleSec
             logVerbosityState.value = prefs.logVerbosity
             overlayVisibleState.value = prefs.overlayVisible
+            privacyPausedState.value = prefs.privacyPaused
         }
     }
 
@@ -788,6 +857,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_DIAGNOSTICS = "app.loft.android.OPEN_DIAGNOSTICS"
+        const val ACTION_LOFT_QUIT = "app.loft.android.ACTION_QUIT_APP"
         private const val TEST_VOICE_PHRASE =
             "Loft klinkt nu zo. Volume, bas, treble en galm staan ingesteld."
     }
@@ -822,6 +892,7 @@ private fun LoftDashboardScreen(
     audioReverbPreset: Int,
     accessibilityEnabled: Boolean,
     overlayVisible: Boolean,
+    privacyPaused: Boolean,
     batteryUnrestricted: Boolean,
     microphoneGranted: Boolean,
     speechServiceNeedingMic: String?,
@@ -837,6 +908,8 @@ private fun LoftDashboardScreen(
     onAppThemeChange: (String) -> Unit,
     onOpenProviderSettings: () -> Unit,
     onToggleOverlayVisible: () -> Unit,
+    onPrivacyPauseToggle: (Boolean) -> Unit,
+    onQuitLoft: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenBattery: () -> Unit,
@@ -904,6 +977,7 @@ private fun LoftDashboardScreen(
         ) {
             DashboardHeroHeader(
                 isConnected = accessibilityEnabled,
+                privacyPaused = privacyPaused,
                 onBackToOnboarding = onBackToOnboarding,
             )
 
@@ -912,14 +986,23 @@ private fun LoftDashboardScreen(
                 onSelectTheme = { theme -> onAppThemeChange(theme.id) },
             )
 
+            if (privacyPaused) {
+                PrivacyPausedBannerCard(
+                    onResumeLoft = { onPrivacyPauseToggle(false) },
+                )
+            }
+
             HeroStatusControlCard(
                 status = status,
                 activeProfile = activeProfile,
                 effectiveNetworkMode = effectiveNetworkMode,
                 accessibilityEnabled = accessibilityEnabled,
                 overlayVisible = overlayVisible,
+                privacyPaused = privacyPaused,
                 probeState = probeState,
                 onToggleOverlayVisible = onToggleOverlayVisible,
+                onPrivacyPauseToggle = onPrivacyPauseToggle,
+                onQuitLoft = onQuitLoft,
                 onRefreshTree = {
                     if (probeState is UiTreeProbeState.Loading) return@HeroStatusControlCard
                     probeState = UiTreeProbeState.Loading
@@ -1047,6 +1130,7 @@ private fun LoftDashboardScreen(
 @Composable
 private fun DashboardHeroHeader(
     isConnected: Boolean,
+    privacyPaused: Boolean,
     onBackToOnboarding: () -> Unit,
 ) {
     Row(
@@ -1079,12 +1163,32 @@ private fun DashboardHeroHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        val pillLabel = when {
+            privacyPaused -> "Gepauzeerd"
+            isConnected -> "Actief"
+            else -> "Uit"
+        }
+        val pillDot = when {
+            privacyPaused -> LoftTokens.Warn
+            isConnected -> LoftTokens.Ok
+            else -> LoftTokens.Warn
+        }
+        val pillBorder = when {
+            privacyPaused -> LoftTokens.Warn
+            isConnected -> LoftTokens.OkHairline
+            else -> LoftTokens.Hairline
+        }
+        val pillFill = when {
+            privacyPaused -> LoftTokens.WarnSoft
+            isConnected -> LoftTokens.OkSoft
+            else -> LoftTokens.Fill
+        }
         LoftStatusPill(
-            label = if (isConnected) "Actief" else "Uit",
-            dotColor = if (isConnected) LoftTokens.Ok else LoftTokens.Warn,
-            pulsing = isConnected,
-            borderColor = if (isConnected) LoftTokens.OkHairline else LoftTokens.Hairline,
-            fillColor = if (isConnected) LoftTokens.OkSoft else LoftTokens.Fill,
+            label = pillLabel,
+            dotColor = pillDot,
+            pulsing = isConnected && !privacyPaused,
+            borderColor = pillBorder,
+            fillColor = pillFill,
         )
         TextButton(onClick = onBackToOnboarding) {
             Text(
@@ -1092,6 +1196,53 @@ private fun DashboardHeroHeader(
                 style = MaterialTheme.typography.labelMedium,
                 color = LoftTokens.Ice,
                 fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrivacyPausedBannerCard(
+    onResumeLoft: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = LoftTokens.WarnSoft,
+        border = BorderStroke(1.25.dp, LoftTokens.Warn),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(LoftTokens.Warn),
+                )
+                Text(
+                    text = "Privacy-pauze actief · Alle sensoren uit",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = LoftTokens.Text,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Text(
+                text = "Microfoon, wakeword, spraakuitvoer, schermopname en UI-lezen staan volledig geblokkeerd totdat je Loft hervat.",
+                style = MaterialTheme.typography.bodySmall,
+                color = LoftTokens.Text2,
+            )
+            LoftPrimaryButton(
+                text = "Hervat Loft",
+                onClick = onResumeLoft,
+                useEmerald = true,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -1161,8 +1312,11 @@ private fun HeroStatusControlCard(
     effectiveNetworkMode: NetworkMode,
     accessibilityEnabled: Boolean,
     overlayVisible: Boolean,
+    privacyPaused: Boolean,
     probeState: UiTreeProbeState,
     onToggleOverlayVisible: () -> Unit,
+    onPrivacyPauseToggle: (Boolean) -> Unit,
+    onQuitLoft: () -> Unit,
     onRefreshTree: () -> Unit,
 ) {
     var traceExpanded by rememberSaveable { mutableStateOf(false) }
@@ -1317,6 +1471,7 @@ private fun HeroStatusControlCard(
             LoftPrimaryButton(
                 text = if (probeState is UiTreeProbeState.Loading) "Lezen…" else "Test UI-tree",
                 onClick = onRefreshTree,
+                enabled = !privacyPaused,
                 loading = probeState is UiTreeProbeState.Loading,
                 useEmerald = true,
                 modifier = Modifier.weight(1f),
@@ -1326,6 +1481,23 @@ private fun HeroStatusControlCard(
                 onClick = onToggleOverlayVisible,
                 enabled = accessibilityEnabled,
                 accent = accessibilityEnabled && !overlayVisible,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            LoftSecondaryButton(
+                text = if (privacyPaused) "Hervat Loft" else "Privacy-pauze",
+                onClick = { onPrivacyPauseToggle(!privacyPaused) },
+                accent = privacyPaused,
+                modifier = Modifier.weight(1f),
+            )
+            LoftSecondaryButton(
+                text = "Sluit Loft",
+                onClick = onQuitLoft,
                 modifier = Modifier.weight(1f),
             )
         }

@@ -9,3 +9,4 @@
 
 - [2026-12-18] | Adopt `branding-next` Braun / Industrial Orange identity (`A2` Matte Obsidian & Safety Orange `#FF5A1F`, `L1` Architectural Corner mark, `T1` industrial sans/mono hierarchy, `V5`/`V6` LED Grid & Kinetic Halo, `TX4` Subtitles + Intent Chips) | Differentiate Loft with a tactile hardware-inspired visual system across Desktop and Android while preserving `#34D399` for safe/connected semantics.
 - [2026-12-18] | Adopt `L4` 5×5 Dot-Matrix `L` brand mark + live-switchable `A1–A6` subthemes (default `A2` Braun, including `A6` Nordic Polar Daylight Light Mode) | Unify the Desktop/Android logo with the V5 LED Grid aesthetic while giving users 1-tap theme switching across dark and daylight palettes.
+- [2026-12-19] | Desktop physical mouse/keyboard takeover auto-pause removed; speech/Stop/Esc/Privacy Pause control pausing while focus/target checks stay active | Explicit user request overriding AGENTS.md desktop-control takeover default.

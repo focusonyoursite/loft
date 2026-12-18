@@ -8,12 +8,15 @@ const scopeBtn = $("scope-btn");
 const procToggle = $("proc-toggle");
 const processStrip = $("process-strip");
 const scopeSheet = $("scope-sheet");
+const iconMenu = $("icon-menu");
+const barIcon = $("bar-icon") || document.querySelector("#command img");
 const scaleHandle = $("scale-handle");
 const wave = new Wave($("wave"));
 palette.hidden = true;
 statusPill.hidden = true;
 processStrip.hidden = true;
 scopeSheet.hidden = true;
+if (iconMenu) iconMenu.hidden = true;
 $("gear").append(draw("gear"));
 $("go").append(draw("mic"));
 $("stop").append(draw("stop"));
@@ -38,15 +41,20 @@ let prefs,
   audioTimer,
   doneTimer,
   recordTimer,
+  latencyTimer,
+  latencyStartedAt = 0,
   recorder,
   display,
   opening,
   displayVersion = 0,
   version = 0,
   scopeOpen = false,
+  iconMenuOpen = false,
+  privacyPaused = false,
   telemetry = {
     owner: "user",
     phase: "idle",
+    privacyPaused: false,
     dualMode: false,
     scope: { kind: "desktop", badge: "Desktop", detail: "All screens" },
     ai: "",
@@ -68,6 +76,8 @@ function wantedWidth() {
   if (!palette.hidden) return 520;
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
   if (!scopeSheet.hidden) return 460;
+  if (iconMenu && !iconMenu.hidden)
+    return Math.max(280, !processStrip.hidden ? 430 : 280);
   const hudFloor = !processStrip.hidden ? 430 : 240;
   if (mode === "idle" && (!hint || input.value))
     return over || input.value ? Math.max(430, hudFloor) : hudFloor;
@@ -117,23 +127,28 @@ function refresh() {
   panel.classList.toggle("wide", idle && (over || typed));
   panel.classList.toggle("listening", mode === "listening");
   panel.classList.toggle("heard", mode === "listening" && !!said);
-  panel.classList.toggle("paused", mode === "paused");
+  panel.classList.toggle("paused", mode === "paused" || privacyPaused);
+  panel.classList.toggle("privacy-paused", privacyPaused);
   panel.classList.toggle("working", ["working", "waiting"].includes(mode));
   panel.classList.toggle(
     "words-clickable",
     mode === "paused" || mode === "done",
   );
-  input.hidden = !idle;
+  input.hidden = !idle || privacyPaused;
   input.placeholder =
     !$("sheet").hidden && $("sheet").dataset.kind === "reply"
       ? tr("Ask a follow-up…")
       : hint || tr("Ask Loft…");
-  $("words").hidden = idle || (mode === "listening" && !said);
-  $("words").textContent = said;
+  $("words").hidden =
+    !privacyPaused && (idle || (mode === "listening" && !said));
+  $("words").textContent = privacyPaused
+    ? tr("Privacy pause · All sensors off")
+    : said;
   $("rec").hidden = !recording;
   $("wave").hidden = mode !== "listening";
-  $("gear").hidden = !idle || !!prefs?.wayland;
-  $("carry").hidden = mode !== "paused";
+  $("gear").hidden = (!idle && !privacyPaused) || !!prefs?.wayland;
+  $("carry").hidden = mode !== "paused" && !privacyPaused;
+  $("carry").textContent = privacyPaused ? tr("Resume Loft") : tr("Carry on");
   const showStatusPill =
     idle &&
     !prefs?.wayland &&
@@ -147,9 +162,9 @@ function refresh() {
   $("mark").className = "st " + (mode === "done" ? "ok" : "go");
   $("stop").hidden = !(running || recording);
   // Typing works without a microphone. The button then sends what's written.
-  const voiceOff = prefs?.wayland || prefs?.voice === false;
+  const voiceOff = prefs?.wayland || prefs?.voice === false || privacyPaused;
   $("go").hidden =
-    running || recording || ["paused", "done"].includes(mode)
+    privacyPaused || running || recording || ["paused", "done"].includes(mode)
       ? true
       : voiceOff && !typed;
   $("go").classList.toggle("mic", !typed);
@@ -191,7 +206,8 @@ function renderTelemetry() {
     scopeSheet.hidden = true;
     return;
   }
-  const pausedState = mode === "paused" || telemetry.phase === "paused";
+  const pausedState =
+    privacyPaused || mode === "paused" || telemetry.phase === "paused";
   const sys =
     !pausedState &&
     (telemetry.owner === "system" ||
@@ -200,11 +216,21 @@ function renderTelemetry() {
       ["listening", "working", "waiting"].includes(mode));
   ownerBadge.className =
     "owner-pill " + (sys ? "system" : pausedState ? "paused" : "user");
-  const ownerLabel = sys ? "Loft" : tr("You");
+  const ownerLabel = privacyPaused
+    ? tr("Muted")
+    : sys
+      ? "Loft"
+      : pausedState
+        ? tr("Paused")
+        : tr("Ready");
   ownerBadge.replaceChildren(h("span.owner-dot"), h("span", null, ownerLabel));
-  ownerBadge.title = sys
-    ? tr("Loft is active. Click to take over.")
-    : tr("You are active. Click to let Loft listen.");
+  ownerBadge.title = privacyPaused
+    ? tr("Privacy pause · All sensors off")
+    : sys
+      ? tr("Loft is active. Click to pause.")
+      : pausedState
+        ? tr("Loft is paused. Click to resume.")
+        : tr("Loft is ready.");
   ownerBadge.setAttribute("aria-label", ownerBadge.title);
 
   const scopeLabel = telemetry.scope?.badge || tr("Desktop");
@@ -524,11 +550,39 @@ function loadPalette(query = "") {
 function show(next, text = "") {
   clearTimeout(doneTimer);
   clearInterval(recordTimer);
+  clearInterval(latencyTimer);
+  latencyTimer = undefined;
   mode = next;
   said = text;
   hint = "";
+  if (
+    next === "working" &&
+    !privacyPaused &&
+    typeof latencyPhaseKey === "function"
+  ) {
+    const isGenericWait = !text || text === tr("Working") || text === "Working";
+    if (isGenericWait) {
+      latencyStartedAt = Date.now();
+      said = tr(latencyPhaseKey(0));
+      latencyTimer = setInterval(
+        () => {
+          if (mode !== "working" || privacyPaused) {
+            clearInterval(latencyTimer);
+            latencyTimer = undefined;
+            return;
+          }
+          const nextCue = tr(latencyPhaseKey(Date.now() - latencyStartedAt));
+          if (said !== nextCue) {
+            said = nextCue;
+            $("words").textContent = said;
+          }
+        },
+        typeof PHASE_TICK_MS === "number" ? PHASE_TICK_MS : 320,
+      );
+    }
+  }
   if (!["idle", "listening"].includes(next)) closeSheet();
-  announce(next === "listening" ? tr("Listening") : text);
+  announce(next === "listening" ? tr("Listening") : said);
   refresh();
 }
 function closeSheet() {
@@ -845,6 +899,11 @@ async function startVoice(automatic) {
 $("command").onsubmit = async (e) => {
   e.preventDefault();
   closePalette();
+  closeIconMenu();
+  if (privacyPaused) {
+    announce(tr("Privacy pause · All sensors off"));
+    return;
+  }
   if (input.value.trim()) {
     clearTimeout(startErrorTimer);
     closeSheet();
@@ -862,6 +921,7 @@ let starting;
 // request may replace that error.
 let startErrorTimer;
 async function beginVoice(automatic = false) {
+  if (privacyPaused) return;
   if (starting === version) return;
   clearTimeout(startErrorTimer);
   if ($("sheet").dataset.kind === "offer") closeSheet();
@@ -883,14 +943,131 @@ $("stop").onclick = () => {
   stopAudio();
   sky.send("stop");
 };
-$("carry").onclick = () => sky.send("next", "carry");
+$("carry").onclick = () => {
+  if (privacyPaused) {
+    sky.invoke("control", "privacyResume").catch(fail);
+    return;
+  }
+  sky.send("next", "carry");
+};
 ownerBadge.onclick = () => {
-  if (telemetry.owner === "system" || voice || busy) {
+  if (privacyPaused) {
+    sky.invoke("control", "privacyResume").catch(fail);
+  } else if (telemetry.owner === "system" || voice || busy) {
     sky.invoke("control", "takeover").catch(fail);
-  } else {
+  } else if (mode === "paused" || telemetry.phase === "paused") {
     sky.invoke("control", "handback").catch(fail);
+  } else {
+    openIconMenu();
   }
 };
+function closeIconMenu() {
+  if (!iconMenu || !iconMenuOpen) return;
+  iconMenuOpen = false;
+  iconMenu.hidden = true;
+  iconMenu.replaceChildren();
+  fit();
+}
+function openIconMenu() {
+  if (!iconMenu) return;
+  closePalette();
+  if (scopeOpen) closeScopeSheet();
+  iconMenuOpen = true;
+  iconMenu.hidden = false;
+  iconMenu.replaceChildren(
+    h(
+      "button.icon-menu-item" + (privacyPaused ? ".resume" : ""),
+      {
+        type: "button",
+        role: "menuitem",
+        onclick: () => {
+          closeIconMenu();
+          sky
+            .invoke("control", privacyPaused ? "privacyResume" : "privacyPause")
+            .catch(fail);
+        },
+      },
+      h(
+        "span",
+        null,
+        privacyPaused ? tr("Resume Loft") : tr("Privacy pause (mute all)"),
+      ),
+      h(
+        "span.icon-menu-hint",
+        null,
+        privacyPaused ? tr("Unlock") : tr("All off"),
+      ),
+    ),
+    h(
+      "button.icon-menu-item.danger",
+      {
+        type: "button",
+        role: "menuitem",
+        onclick: () => {
+          closeIconMenu();
+          sky.send("quit");
+        },
+      },
+      h("span", null, tr("Quit Loft")),
+    ),
+  );
+  fit();
+}
+if (barIcon) {
+  barIcon.draggable = false;
+  barIcon.oncontextmenu = (e) => {
+    e.preventDefault();
+    if (iconMenuOpen) closeIconMenu();
+    else openIconMenu();
+  };
+  barIcon.onpointerdown = (e) => {
+    if (e.button === 2) return;
+    e.preventDefault();
+    const startX = e.screenX;
+    const startY = e.screenY;
+    let lastX = startX;
+    let lastY = startY;
+    let dragged = false;
+    let longPressed = false;
+    const holdTimer = setTimeout(() => {
+      if (dragged) return;
+      longPressed = true;
+      openIconMenu();
+    }, 2000);
+    const onMove = (ev) => {
+      if (longPressed) return;
+      const dist = Math.hypot(ev.screenX - startX, ev.screenY - startY);
+      if (!dragged && dist > 6) {
+        dragged = true;
+        clearTimeout(holdTimer);
+        closeIconMenu();
+      }
+      if (dragged) {
+        const dx = ev.screenX - lastX;
+        const dy = ev.screenY - lastY;
+        lastX = ev.screenX;
+        lastY = ev.screenY;
+        if (dx || dy) sky.send("drag", dx, dy);
+      }
+    };
+    const cleanupDrag = () => {
+      clearTimeout(holdTimer);
+      window.removeEventListener?.("pointermove", onMove);
+      window.removeEventListener?.("pointerup", cleanupDrag);
+      window.removeEventListener?.("pointercancel", cleanupDrag);
+    };
+    window.addEventListener?.("pointermove", onMove);
+    window.addEventListener?.("pointerup", cleanupDrag);
+    window.addEventListener?.("pointercancel", cleanupDrag);
+  };
+}
+if (typeof document !== "undefined") {
+  document.addEventListener?.("pointerdown", (e) => {
+    if (!iconMenuOpen || !iconMenu) return;
+    if (iconMenu.contains(e.target) || barIcon?.contains(e.target)) return;
+    closeIconMenu();
+  });
+}
 scopeBtn.onclick = () => {
   void openScopeSheet();
 };
@@ -953,6 +1130,10 @@ document.onkeydown = (e) => {
     return;
   }
   if (e.key !== "Escape") return;
+  if (iconMenuOpen) {
+    closeIconMenu();
+    return;
+  }
   if (scopeOpen) {
     closeScopeSheet();
     return;
@@ -974,6 +1155,8 @@ document.onkeydown = (e) => {
   } else sky.send("hide");
 };
 function capture() {
+  if (privacyPaused)
+    return Promise.reject(Error(tr("Privacy pause · All sensors off")));
   if (opening) return opening;
   const v = displayVersion;
   opening = (async () => {
@@ -1168,8 +1351,24 @@ sky.on("ui", async (name, data) => {
     case "telemetry":
       if (data && typeof data === "object") {
         telemetry = { ...telemetry, ...data };
+        if (typeof data.privacyPaused === "boolean")
+          privacyPaused = data.privacyPaused;
         refresh();
       }
+      break;
+    case "privacyPause":
+      privacyPaused = Boolean(data);
+      if (privacyPaused) {
+        closeIconMenu();
+        reset();
+        mode = "paused";
+        said = tr("Privacy pause · All sensors off");
+        announce(said);
+      } else {
+        said = "";
+        show("idle");
+      }
+      refresh();
       break;
     case "displayChanged":
       releaseDisplay();

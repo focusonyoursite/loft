@@ -5,11 +5,20 @@ import app.loft.android.core.LoftLog
 import app.loft.android.core.LoftStep
 import app.loft.android.core.NetworkMode
 import app.loft.android.core.SecretStore
+import app.loft.android.engine.AudioBridge
+import app.loft.android.engine.SpeechOutputEngine
+import app.loft.android.engine.SpeechWakewordController
+import app.loft.android.engine.TtsRouteAction
+import app.loft.android.engine.VoiceForegroundNotifier
 import app.loft.android.service.NormalizedBounds
 import app.loft.android.service.UiNode
 import app.loft.android.service.UiSnapshot
 import java.io.IOException
 import java.net.ConnectException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -980,5 +989,116 @@ class ProvidersContractTest {
             endpoint = ProfileCatalog.GOOGLE_OPENAI_ENDPOINT,
         )
         assertEquals("length", truncated.finishReason)
+    }
+
+    // --- Hard-Mute & Privacy Pause Contracts ---
+
+    @Test
+    fun geminiLiveHardMuteBlocksConnectAndSendsCleanlyWithoutExceptions() {
+        LoftLog.clear()
+        val client = GeminiLiveClient()
+        val noopListener = object : GeminiLiveClient.Listener {}
+
+        assertFalse(client.isMuted)
+        client.hardMute("Privacy-pauze")
+        assertTrue(client.isMuted)
+
+        // While muted, connect must return cleanly without throwing or opening a socket.
+        client.connect(
+            apiKey = "AIzaSyMutedTestKey1234567890",
+            model = "gemini-4-live",
+            networkMode = NetworkMode.GOOGLE_ULTRA,
+            listener = noopListener,
+        )
+        assertFalse(client.isConnected())
+        assertFalse(client.sendAudioChunkPcm16(byteArrayOf(1, 2, 3, 4)))
+        assertFalse(client.sendScreenFrameJpeg(byteArrayOf(5, 6, 7)))
+        assertFalse(client.sendTextTurn("Hallo"))
+        assertFalse(client.sendToolResponse("call-1", "ok"))
+
+        // Idempotent second hardMute + clean unmute
+        client.hardMute()
+        assertTrue(client.isMuted)
+        client.setMuted(false)
+        assertFalse(client.isMuted)
+    }
+
+    @Test
+    fun audioBridgeAndSpeechEnginesEnforceHardMuteGuards() = runBlocking {
+        // 1. AudioBridge hard-mute rejects capture, silent VAD, utterance WAV, and playback cleanly
+        val bridge = AudioBridge(context = null)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            var captureLevel = -1f
+            var playbackLevel = -1f
+            bridge.onCaptureAudioLevel = { captureLevel = it }
+            bridge.onPlaybackAudioLevel = { playbackLevel = it }
+
+            bridge.hardMute()
+            assertTrue(bridge.isMuted)
+            assertEquals(0f, captureLevel, 0.001f)
+            assertEquals(0f, playbackLevel, 0.001f)
+            assertFalse(bridge.startCapture(scope) {})
+            assertFalse(bridge.startSilentWakewordLoop(scope, onSpeechDetected = {}))
+            assertEquals(null, bridge.recordUtteranceWav())
+            assertFalse(bridge.playPcm24k(byteArrayOf(1, 2, 3, 4)))
+
+            bridge.setMuted(false)
+            assertFalse(bridge.isMuted)
+        } finally {
+            bridge.release()
+            scope.cancel()
+        }
+
+        // 2. SpeechWakewordController pure-JVM mute guards block starts and backoff restarts
+        assertFalse(SpeechWakewordController.shouldAllowStart(muted = true, released = false))
+        assertFalse(SpeechWakewordController.shouldAllowStart(muted = false, released = true))
+        assertTrue(SpeechWakewordController.shouldAllowStart(muted = false, released = false))
+        assertFalse(
+            SpeechWakewordController.shouldScheduleRestart(
+                muted = true,
+                released = false,
+                isWakewordMode = true,
+                permissionBlocked = false,
+            ),
+        )
+        assertTrue(
+            SpeechWakewordController.shouldScheduleRestart(
+                muted = false,
+                released = false,
+                isWakewordMode = true,
+                permissionBlocked = false,
+            ),
+        )
+
+        // 3. SpeechOutputEngine muted routing skips both Android TTS and ElevenLabs
+        assertEquals(
+            TtsRouteAction.SKIP_OFF,
+            SpeechOutputEngine.resolveRoute(
+                text = "Ik open WhatsApp.",
+                engine = "android",
+                networkMode = NetworkMode.GOOGLE_ULTRA,
+                hasElevenLabsKey = true,
+                muted = true,
+            ),
+        )
+        assertEquals(
+            TtsRouteAction.SKIP_OFF,
+            SpeechOutputEngine.resolveRoute(
+                text = "Ik open WhatsApp.",
+                engine = "elevenlabs",
+                networkMode = NetworkMode.GOOGLE_ULTRA,
+                hasElevenLabsKey = true,
+                muted = true,
+            ),
+        )
+
+        // 4. VoiceForegroundNotifier mute latch state transitions
+        val notifier = VoiceForegroundNotifier()
+        assertFalse(notifier.isMuted)
+        notifier.setMuted(true)
+        assertTrue(notifier.isMuted)
+        notifier.setMuted(false)
+        assertFalse(notifier.isMuted)
     }
 }

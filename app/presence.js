@@ -15,7 +15,16 @@ const width = 250;
 
 // The entries that make sense right now, in the order people look for them:
 // what needs fixing, Stop, then everything else.
-function entries({ tr, busy, listening, fix, keys, updates, settings }) {
+function entries({
+  tr,
+  busy,
+  listening,
+  privacyPaused,
+  fix,
+  keys,
+  updates,
+  settings,
+}) {
   const list = [];
   if (fix) list.push({ ...fix, fix: true });
   if (busy) list.push({ id: "stop", label: tr("Stop") });
@@ -24,11 +33,17 @@ function entries({ tr, busy, listening, fix, keys, updates, settings }) {
     label: tr("Ask Loft"),
     hint: keys.join(mac ? " " : " + "),
   });
-  if (!busy && listening !== undefined)
+  if (!busy && !privacyPaused && listening !== undefined)
     list.push(
       listening
         ? { id: "stop", label: tr("Stop listening") }
         : { id: "listen", label: tr("Start listening") },
+    );
+  if (typeof privacyPaused === "boolean")
+    list.push(
+      privacyPaused
+        ? { id: "resumePrivacy", label: tr("Resume Loft") }
+        : { id: "privacyPause", label: tr("Privacy pause (mute all)") },
     );
   list.push({ line: true });
   if (settings)

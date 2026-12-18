@@ -24,6 +24,7 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -78,6 +79,19 @@ data class OverlayBarLayoutMetrics(
     val cornerRadiusPx: Float,
 )
 
+enum class LoftIconMenuAction {
+    PRIVACY_PAUSE,
+    RESUME_LOFT,
+    QUIT_LOFT,
+}
+
+data class LoftIconMenuItem(
+    val action: LoftIconMenuAction,
+    val title: String,
+    val subtitle: String,
+    val destructive: Boolean = false,
+)
+
 data class OverlayUiState(
     val owner: ControlOwner = ControlOwner.IDLE,
     val micActive: Boolean = false,
@@ -86,6 +100,7 @@ data class OverlayUiState(
     val textInputVisible: Boolean = false,
     val hudExpanded: Boolean = false,
     val isVisible: Boolean = true,
+    val privacyPaused: Boolean = false,
     val hudText: String = IDLE_PROMPT_TEXT,
     val activePackage: String = "",
     val pendingUndo: UndoAction? = null,
@@ -96,13 +111,23 @@ data class OverlayUiState(
     val themeId: String = LoftAppTheme.DEFAULT.id,
 ) {
     val ownerBadge: OwnerBadgeSpec
-        get() = ownerBadgeSpec(owner)
+        get() = if (privacyPaused) {
+            OwnerBadgeSpec(
+                owner = ControlOwner.USER_PAUSED,
+                label = "Uit",
+                isActive = false,
+                accentRole = OwnerAccentRole.AMBER,
+            )
+        } else {
+            ownerBadgeSpec(owner)
+        }
 
     val isStopHighlighted: Boolean
-        get() = micActive || owner == ControlOwner.LOFT
+        get() = !privacyPaused && (micActive || owner == ControlOwner.LOFT)
 
     val displayStatusText: String
         get() {
+            if (privacyPaused) return PRIVACY_PAUSED_STATUS_TEXT
             if (owner == ControlOwner.IDLE &&
                 wakewordListening &&
                 !micActive &&
@@ -175,6 +200,38 @@ data class OverlayUiState(
         const val DEFAULT_MARGIN_PX = 16
         const val VIEWPORT_HORIZONTAL_MARGIN_DP = 24f
         const val IDLE_PROMPT_TEXT = "Vraag Loft…"
+        const val PRIVACY_PAUSED_STATUS_TEXT = "Gepauzeerd · Alles uit"
+        const val ICON_LONG_PRESS_MS = 2_000L
+
+        fun iconMenuItems(privacyPaused: Boolean): List<LoftIconMenuItem> = if (privacyPaused) {
+            listOf(
+                LoftIconMenuItem(
+                    action = LoftIconMenuAction.RESUME_LOFT,
+                    title = "Hervat Loft",
+                    subtitle = "Schakel sensoren weer in",
+                ),
+                LoftIconMenuItem(
+                    action = LoftIconMenuAction.QUIT_LOFT,
+                    title = "Sluit Loft",
+                    subtitle = "Accessibility blijft aan",
+                    destructive = true,
+                ),
+            )
+        } else {
+            listOf(
+                LoftIconMenuItem(
+                    action = LoftIconMenuAction.PRIVACY_PAUSE,
+                    title = "Privacy-pauze",
+                    subtitle = "Alles uit",
+                ),
+                LoftIconMenuItem(
+                    action = LoftIconMenuAction.QUIT_LOFT,
+                    title = "Sluit Loft",
+                    subtitle = "Accessibility blijft aan",
+                    destructive = true,
+                ),
+            )
+        }
 
         fun clampScale(scale: Float): Float {
             if (scale.isNaN()) return DEFAULT_SCALE
@@ -313,6 +370,9 @@ data class OverlayBarCallbacks(
     val onUndoClick: () -> Unit = {},
     val onScaleChanged: (Float) -> Unit = {},
     val onOwnerBadgeClick: (ControlOwner) -> Unit = {},
+    val onPrivacyPauseToggle: (Boolean) -> Unit = {},
+    val onQuitLoft: () -> Unit = {},
+    val onLongPressHaptic: () -> Unit = {},
 )
 
 /**
@@ -325,6 +385,8 @@ interface OverlayPlacementStore {
     var overlayVisible: Boolean
     val appThemeId: String
         get() = LoftAppTheme.DEFAULT.id
+    val privacyPaused: Boolean
+        get() = false
 }
 
 class LoftPrefsPlacementStore(
@@ -356,6 +418,9 @@ class LoftPrefsPlacementStore(
 
     override val appThemeId: String
         get() = prefs.appThemeId
+
+    override val privacyPaused: Boolean
+        get() = prefs.privacyPaused
 }
 
 /**
@@ -379,6 +444,7 @@ class OverlayBarController(
     private var layoutParams: WindowManager.LayoutParams? = null
     private var mainHandler: Handler? = null
     private var views: BarViews? = null
+    private var submenuRoot: View? = null
 
     fun attach(service: AccessibilityService) {
         val current = serviceRef?.get()
@@ -390,7 +456,7 @@ class OverlayBarController(
             detach()
         }
 
-        // Re-hydrate persisted placement, visibility, and active subtheme on attach.
+        // Re-hydrate persisted placement, visibility, active subtheme, and privacy pause on attach.
         placementStore?.let { store ->
             _state.update { existing ->
                 existing.copy(
@@ -400,6 +466,7 @@ class OverlayBarController(
                         yPx = store.overlayY ?: existing.position.yPx,
                     ),
                     isVisible = store.overlayVisible,
+                    privacyPaused = store.privacyPaused,
                     themeId = LoftAppTheme.fromId(store.appThemeId).id,
                 )
             }
@@ -474,6 +541,7 @@ class OverlayBarController(
 
         runOnMainThread(handler) {
             handler.removeCallbacksAndMessages(null)
+            dismissIconSubmenuImmediate()
             val wm = windowManager
             val root = views?.root
             if (wm != null && root != null) {
@@ -521,6 +589,38 @@ class OverlayBarController(
         val normalized = LoftAppTheme.fromId(themeId).id
         _state.update { it.copy(themeId = normalized) }
         renderIfAttached()
+    }
+
+    fun setPrivacyPaused(paused: Boolean) {
+        dismissIconSubmenu()
+        _state.update { current ->
+            if (paused) {
+                current.copy(
+                    privacyPaused = true,
+                    micActive = false,
+                    wakewordListening = false,
+                    textInputVisible = false,
+                    hudText = OverlayUiState.PRIVACY_PAUSED_STATUS_TEXT,
+                )
+            } else {
+                current.copy(
+                    privacyPaused = false,
+                    hudText = if (current.hudText == OverlayUiState.PRIVACY_PAUSED_STATUS_TEXT) {
+                        OverlayUiState.IDLE_PROMPT_TEXT
+                    } else {
+                        current.hudText
+                    },
+                )
+            }
+        }
+        renderIfAttached()
+    }
+
+    fun dismissIconSubmenu() {
+        val handler = mainHandler ?: return
+        runOnMainThread(handler) {
+            dismissIconSubmenuImmediate()
+        }
     }
 
     fun updateFromServiceStatus(status: ServiceStatus) {
@@ -582,6 +682,9 @@ class OverlayBarController(
     }
 
     fun setVisible(visible: Boolean): Boolean {
+        if (!visible) {
+            dismissIconSubmenu()
+        }
         updateState { current ->
             if (visible) {
                 current.copy(isVisible = true)
@@ -635,6 +738,7 @@ class OverlayBarController(
             scale = restoredScale,
             position = restoredPos,
             isVisible = store.overlayVisible,
+            privacyPaused = store.privacyPaused,
             themeId = LoftAppTheme.fromId(store.appThemeId).id,
         )
     }
@@ -650,6 +754,7 @@ class OverlayBarController(
     }
 
     private fun clearViewReferences() {
+        submenuRoot = null
         views = null
         layoutParams = null
         windowManager = null
@@ -705,7 +810,7 @@ class OverlayBarController(
         val brandBadge = ImageView(context).apply {
             setImageDrawable(brandIcon)
             scaleType = ImageView.ScaleType.FIT_XY
-            contentDescription = "Loft-balk verslepen"
+            contentDescription = "Loft-balk verslepen · 2s ingedrukt voor menu"
         }
 
         val ownerPill = LinearLayout(context).apply {
@@ -755,6 +860,10 @@ class OverlayBarController(
             isFocusable = true
             contentDescription = "Microfoon aan of uit"
             setOnClickListener {
+                if (_state.value.privacyPaused) {
+                    showIconSubmenu(context)
+                    return@setOnClickListener
+                }
                 val nextActive = !_state.value.micActive
                 updateState { it.copy(micActive = nextActive) }
                 callbacks.onMicToggle(nextActive)
@@ -1018,10 +1127,31 @@ class OverlayBarController(
         root.addView(errorBanner)
         root.addView(undoBanner)
 
-        // Drag on emblem or background; tap-or-drag on inline status text (tap opens typing)
+        // Drag on emblem or background; 2s long-press on L4 emblem opens Privacy/Quit submenu;
+        // tap-or-drag on inline status text (tap opens typing, or submenu if privacy-paused).
+        val dragWithMenu = createDragTouchListener(
+            context = context,
+            wm = wm,
+            params = params,
+            root = root,
+            onTap = null,
+            onLongPress = { showIconSubmenu(context) },
+        )
         val dragOnly = createDragTouchListener(context, wm, params, root, onTap = null)
-        val dragOrType = createDragTouchListener(context, wm, params, root) { toggleTextInput() }
-        brandBadge.setOnTouchListener(dragOnly)
+        val dragOrType = createDragTouchListener(
+            context = context,
+            wm = wm,
+            params = params,
+            root = root,
+            onTap = {
+                if (_state.value.privacyPaused) {
+                    showIconSubmenu(context)
+                } else {
+                    toggleTextInput()
+                }
+            },
+        )
+        brandBadge.setOnTouchListener(dragWithMenu)
         statusText.setOnTouchListener(dragOrType)
         root.setOnTouchListener(dragOnly)
 
@@ -1075,6 +1205,8 @@ class OverlayBarController(
         params: WindowManager.LayoutParams,
         root: View,
         onTap: (() -> Unit)?,
+        onLongPress: (() -> Unit)? = null,
+        longPressMs: Long = OverlayUiState.ICON_LONG_PRESS_MS,
     ): View.OnTouchListener {
         val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
         var startX = 0
@@ -1082,6 +1214,14 @@ class OverlayBarController(
         var touchStartX = 0f
         var touchStartY = 0f
         var dragging = false
+        var longPressFired = false
+        val longPressRunnable = Runnable {
+            if (!dragging && onLongPress != null) {
+                longPressFired = true
+                callbacks.onLongPressHaptic()
+                onLongPress.invoke()
+            }
+        }
 
         return View.OnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -1091,14 +1231,21 @@ class OverlayBarController(
                     touchStartX = event.rawX
                     touchStartY = event.rawY
                     dragging = false
+                    longPressFired = false
+                    if (onLongPress != null) {
+                        root.removeCallbacks(longPressRunnable)
+                        root.postDelayed(longPressRunnable, longPressMs)
+                    }
                     true
                 }
 
                 MotionEvent.ACTION_MOVE -> {
+                    if (longPressFired) return@OnTouchListener true
                     val dx = (event.rawX - touchStartX).roundToInt()
                     val dy = (event.rawY - touchStartY).roundToInt()
                     if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
                         dragging = true
+                        root.removeCallbacks(longPressRunnable)
                     }
                     if (dragging) {
                         val bounds = wm.currentWindowMetrics.bounds
@@ -1126,9 +1273,14 @@ class OverlayBarController(
                 }
 
                 MotionEvent.ACTION_UP -> {
+                    root.removeCallbacks(longPressRunnable)
+                    val wasLongPress = longPressFired
                     val wasDragging = dragging
                     dragging = false
-                    if (wasDragging) {
+                    longPressFired = false
+                    if (wasLongPress) {
+                        true
+                    } else if (wasDragging) {
                         persistPlacement(OverlayPosition(params.x, params.y), _state.value.scale)
                         true
                     } else if (onTap != null) {
@@ -1140,11 +1292,177 @@ class OverlayBarController(
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
+                    root.removeCallbacks(longPressRunnable)
                     dragging = false
+                    longPressFired = false
                     false
                 }
 
                 else -> false
+            }
+        }
+    }
+
+    private fun showIconSubmenu(context: Context) {
+        val wm = windowManager ?: return
+        val barParams = layoutParams ?: return
+        val barRoot = views?.root ?: return
+        dismissIconSubmenuImmediate()
+
+        val currentState = _state.value
+        val p = LoftPalettes.forId(currentState.themeId)
+        val strokePx = dp(context, 1f)
+        val bounds = wm.currentWindowMetrics.bounds
+        val screenW = bounds.width()
+        val screenH = bounds.height()
+        val menuWidthPx = min(dp(context, 248f), (screenW - dp(context, 24f)).coerceAtLeast(dp(context, 180f)))
+        val estMenuHeightPx = dp(context, 168f)
+        val marginPx = dp(context, 12f)
+        val barHeight = barRoot.height.takeIf { it > 0 } ?: dp(context, 56f)
+
+        val preferredY = barParams.y + barHeight + dp(context, 8f)
+        val clampedY = if (preferredY + estMenuHeightPx + marginPx <= screenH) {
+            preferredY
+        } else {
+            (barParams.y - estMenuHeightPx - dp(context, 8f)).coerceAtLeast(marginPx)
+        }
+        val clampedX = barParams.x.coerceIn(
+            marginPx,
+            (screenW - menuWidthPx - marginPx).coerceAtLeast(marginPx),
+        )
+
+        val scrim = FrameLayout(context).apply {
+            isClickable = true
+            isFocusable = true
+            setBackgroundColor(0x33000000)
+            setOnClickListener { dismissIconSubmenuImmediate() }
+        }
+
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            elevation = dp(context, 14f).toFloat()
+            isClickable = true
+            background = roundedRect(
+                fillArgb = p.surfaceTop.toArgb(),
+                strokeArgb = if (currentState.privacyPaused) p.warn.toArgb() else p.hairlineAccent.toArgb(),
+                strokePx = strokePx,
+                radiusPx = dp(context, 16f).toFloat(),
+            )
+            val pad = dp(context, 10f)
+            setPadding(pad, dp(context, 10f), pad, dp(context, 10f))
+        }
+
+        val headerRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(context, 6f), dp(context, 2f), dp(context, 6f), dp(context, 8f))
+        }
+        val headerTitle = TextView(context).apply {
+            text = if (currentState.privacyPaused) "Loft · Gepauzeerd" else "Loft · Snelle opties"
+            setTypeface(Typeface.DEFAULT_BOLD)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(if (currentState.privacyPaused) p.warn.toArgb() else p.text3.toArgb())
+        }
+        headerRow.addView(headerTitle)
+        card.addView(headerRow)
+
+        val items = OverlayUiState.iconMenuItems(currentState.privacyPaused)
+        items.forEachIndexed { idx, item ->
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                isClickable = true
+                isFocusable = true
+                val accentBorder = when {
+                    item.destructive -> p.stop.toArgb()
+                    item.action == LoftIconMenuAction.RESUME_LOFT -> p.ok.toArgb()
+                    else -> p.hairline.toArgb()
+                }
+                background = roundedRect(
+                    fillArgb = if (item.destructive) p.stopSoft.toArgb() else p.fill.toArgb(),
+                    strokeArgb = accentBorder,
+                    strokePx = strokePx,
+                    radiusPx = dp(context, 11f).toFloat(),
+                )
+                setPadding(dp(context, 12f), dp(context, 9f), dp(context, 12f), dp(context, 9f))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    if (idx > 0) topMargin = dp(context, 7f)
+                }
+                setOnClickListener {
+                    dismissIconSubmenuImmediate()
+                    when (item.action) {
+                        LoftIconMenuAction.PRIVACY_PAUSE -> callbacks.onPrivacyPauseToggle(true)
+                        LoftIconMenuAction.RESUME_LOFT -> callbacks.onPrivacyPauseToggle(false)
+                        LoftIconMenuAction.QUIT_LOFT -> callbacks.onQuitLoft()
+                    }
+                }
+            }
+
+            val titleView = TextView(context).apply {
+                text = item.title
+                setTypeface(Typeface.DEFAULT_BOLD)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextColor(
+                    when {
+                        item.destructive -> p.stop.toArgb()
+                        item.action == LoftIconMenuAction.RESUME_LOFT -> p.ok.toArgb()
+                        else -> p.text.toArgb()
+                    },
+                )
+            }
+            val subView = TextView(context).apply {
+                text = item.subtitle
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTextColor(p.text2.toArgb())
+                setPadding(0, dp(context, 2f), 0, 0)
+            }
+            row.addView(titleView)
+            row.addView(subView)
+            card.addView(row)
+        }
+
+        val cardParams = FrameLayout.LayoutParams(
+            menuWidthPx,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            leftMargin = clampedX
+            topMargin = clampedY
+        }
+        scrim.addView(card, cardParams)
+
+        val overlayParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+        }
+
+        try {
+            wm.addView(scrim, overlayParams)
+            submenuRoot = scrim
+            LoftLog.info("overlay", "Opened L4 long-press submenu (privacyPaused=${currentState.privacyPaused})")
+        } catch (t: Throwable) {
+            LoftLog.warn("overlay", "Failed to show L4 submenu: ${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun dismissIconSubmenuImmediate() {
+        val existing = submenuRoot ?: return
+        submenuRoot = null
+        val wm = windowManager ?: return
+        try {
+            wm.removeViewImmediate(existing)
+        } catch (_: Throwable) {
+            try {
+                wm.removeView(existing)
+            } catch (_: Throwable) {
+                // Ignore transient detach race.
             }
         }
     }
@@ -1170,14 +1488,16 @@ class OverlayBarController(
         val p = LoftPalettes.forId(state.themeId)
         val activeUndo = state.pendingUndo
         val rootShouldBeVisible = state.isVisible || activeUndo != null
-        val isSignalActive = state.micActive ||
-            state.owner == ControlOwner.LOFT ||
-            activeUndo != null ||
-            (state.owner == ControlOwner.IDLE && state.wakewordListening)
-        val rootStrokeColor = if (isSignalActive) {
-            p.hairlineAccent.toArgb()
-        } else {
-            p.hairline.toArgb()
+        val isSignalActive = !state.privacyPaused && (
+            state.micActive ||
+                state.owner == ControlOwner.LOFT ||
+                activeUndo != null ||
+                (state.owner == ControlOwner.IDLE && state.wakewordListening)
+            )
+        val rootStrokeColor = when {
+            state.privacyPaused -> p.warn.toArgb()
+            isSignalActive -> p.hairlineAccent.toArgb()
+            else -> p.hairline.toArgb()
         }
 
         v.root.visibility = if (rootShouldBeVisible) View.VISIBLE else View.GONE
@@ -1190,16 +1510,17 @@ class OverlayBarController(
         )
         v.root.setPadding(m.horizontalPaddingPx, m.verticalPaddingPx, m.horizontalPaddingPx, m.verticalPaddingPx)
 
-        // 1. Loft L4 Dot-Matrix L brand mark drag handle
+        // 1. Loft L4 Dot-Matrix L brand mark drag handle (+ 2s long-press menu)
         v.brandIcon.tintArgb = p.text.toArgb()
-        v.brandIcon.accentArgb = p.signal.toArgb()
+        v.brandIcon.accentArgb = if (state.privacyPaused) p.warn.toArgb() else p.signal.toArgb()
+        v.brandIcon.muted = state.privacyPaused
         val badgePad = (m.badgeSizePx * 0.18f).roundToInt().coerceAtLeast(dp(context, 4f))
         v.brandBadge.layoutParams = LinearLayout.LayoutParams(m.badgeSizePx, m.badgeSizePx).apply {
             marginEnd = gap
         }
         v.brandBadge.background = roundedRect(
-            fillArgb = p.well.toArgb(),
-            strokeArgb = p.hairline.toArgb(),
+            fillArgb = if (state.privacyPaused) p.warnSoft.toArgb() else p.well.toArgb(),
+            strokeArgb = if (state.privacyPaused) p.warn.toArgb() else p.hairline.toArgb(),
             strokePx = strokePx,
             radiusPx = (m.badgeSizePx * 0.28f),
         )
@@ -1253,7 +1574,11 @@ class OverlayBarController(
         // 3. Flexible inline status text (takes all remaining width, no bulky outer pill)
         v.statusText.text = state.displayStatusText
         v.statusText.setTextColor(
-            if (idleWakewordActive) p.ice.toArgb() else p.text2.toArgb(),
+            when {
+                state.privacyPaused -> p.warn.toArgb()
+                idleWakewordActive -> p.ice.toArgb()
+                else -> p.text2.toArgb()
+            },
         )
         v.statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, m.statusTextSp)
         v.statusText.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -1281,15 +1606,16 @@ class OverlayBarController(
             marginEnd = gap
         }
 
-        // 4b. Mic toggle icon button
-        v.micIcon.tintArgb = if (state.micActive) {
-            p.onLight.toArgb()
-        } else {
-            p.text.toArgb()
+        // 4b. Mic toggle icon button (dimmed & blocked while privacyPaused)
+        v.micButton.alpha = if (state.privacyPaused) 0.40f else 1.0f
+        v.micIcon.tintArgb = when {
+            state.privacyPaused -> p.text3.toArgb()
+            state.micActive -> p.onLight.toArgb()
+            else -> p.text.toArgb()
         }
         v.micButton.background = roundedRect(
-            fillArgb = if (state.micActive) p.signal.toArgb() else p.fill.toArgb(),
-            strokeArgb = if (state.micActive) p.ice.toArgb() else p.hairline.toArgb(),
+            fillArgb = if (!state.privacyPaused && state.micActive) p.signal.toArgb() else p.fill.toArgb(),
+            strokeArgb = if (!state.privacyPaused && state.micActive) p.ice.toArgb() else p.hairline.toArgb(),
             strokePx = strokePx,
             radiusPx = iconBtnRadius,
         )
@@ -1643,6 +1969,14 @@ class OverlayBarController(
                 }
             }
 
+        var muted: Boolean = false
+            set(value) {
+                if (field != value) {
+                    field = value
+                    invalidateSelf()
+                }
+            }
+
         private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
@@ -1670,11 +2004,22 @@ class OverlayBarController(
                 IconKind.LOFT_MARK -> {
                     // L4 5x5 Dot-Matrix L: col 0 + row 4 crisp ink, inactive dots subtle grid,
                     // signal dot at (row 1, col 3) in active theme accent with soft halo.
+                    // When privacy-paused (`muted`), dots dim cleanly and a muted slash marks sensors off.
                     val margin = size * 0.14f
                     val step = (size - 2f * margin) / 4f
                     val dotRadius = (step * 0.36f).coerceAtLeast(1.1f)
-                    val inactiveArgb = (tintArgb and 0x00FFFFFF) or (0x28 shl 24)
-                    val glowArgb = (accentArgb and 0x00FFFFFF) or (0x44 shl 24)
+                    val activeLArgb = if (muted) {
+                        (tintArgb and 0x00FFFFFF) or (0x66 shl 24)
+                    } else {
+                        tintArgb
+                    }
+                    val inactiveArgb = if (muted) {
+                        (tintArgb and 0x00FFFFFF) or (0x18 shl 24)
+                    } else {
+                        (tintArgb and 0x00FFFFFF) or (0x28 shl 24)
+                    }
+                    val glowAlpha = if (muted) 0x26 else 0x44
+                    val glowArgb = (accentArgb and 0x00FFFFFF) or (glowAlpha shl 24)
 
                     for (r in 0..4) {
                         val cy = oy + margin + r * step
@@ -1688,7 +2033,7 @@ class OverlayBarController(
                                     canvas.drawCircle(cx, cy, dotRadius * 1.06f, fillPaint)
                                 }
                                 c == 0 || r == 4 -> {
-                                    fillPaint.color = tintArgb
+                                    fillPaint.color = activeLArgb
                                     canvas.drawCircle(cx, cy, dotRadius, fillPaint)
                                 }
                                 else -> {
@@ -1697,6 +2042,17 @@ class OverlayBarController(
                                 }
                             }
                         }
+                    }
+                    if (muted) {
+                        strokePaint.color = accentArgb
+                        strokePaint.strokeWidth = (size * 0.10f).coerceAtLeast(1.8f)
+                        canvas.drawLine(
+                            ox + size * 0.14f,
+                            oy + size * 0.86f,
+                            ox + size * 0.86f,
+                            oy + size * 0.14f,
+                            strokePaint,
+                        )
                     }
                 }
 

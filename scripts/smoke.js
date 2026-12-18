@@ -373,14 +373,11 @@ app
     await check('prefs.reviewMode === "matters"');
     await open("more");
     assert.equal(
-      (await prefs()).pointerMode,
-      process.platform === "win32" ? "standard" : "sensitive",
+      await run(
+        '$("settings").innerText.includes("Pause when I move the mouse")',
+      ),
+      false,
     );
-    await run(
-      '[...$("settings").querySelectorAll(".seg button")].find((b) => b.textContent === "Less").click()',
-    );
-    await check('prefs.pointerMode === "controller"');
-    assert.equal(saved().pointerMode, "controller");
     // A value the app doesn't offer is refused, and nothing changes.
     for (const [name, value] of [
       ["reviewMode", "sometimes"],
@@ -753,7 +750,6 @@ app
     );
     await run('sky.invoke("set", "language", "ar")');
     await check('input.lang === "ar" && prefs.language === "ar"');
-    assert.equal((await prefs()).pointerMode, "controller");
 
     // The renderer and the frameless native window must agree on the size.
     // An invisible larger window could still intercept desktop clicks.
@@ -950,15 +946,17 @@ app
             assert(target.isFocused());
 
             // Hold transcription open while the user returns to the bar.
+            // Bar focus alone must not auto-pause; explicit Stop still halts cleanly.
             driver.typing = () => false;
             screen.getCursorScreenPoint = () => ({ x: 1, y: 1 });
             speak();
             await check('said === "Working"');
             secondLaunch([], false);
             assert(bar.isFocused());
-            await check(
-              'mode === "paused" && said === "Paused. You took over."',
-            );
+            await new Promise((resolve) => setTimeout(resolve, 120));
+            assert.equal(await run('mode === "paused"'), false);
+            await run('sky.send("stop")');
+            await check('!voice && !busy && mode === "idle"');
           } finally {
             bar.blur = blur;
             driver.press = press;
@@ -1044,10 +1042,23 @@ app
       offset = 17;
       items = null;
       await send("screenshot");
-      await check('mode==="paused" && said==="Paused. You took over."');
+      await check('said==="Screenshot copied"');
+      assert(Array.isArray(items) && items.length === 1);
+      console.log("Pointer movement alone no longer auto-pauses input");
+      // Privacy Pause hard-blocks commands/capture until explicit Resume (no mic auto-start).
+      await run('sky.invoke("control", "privacyPause")');
+      await check(
+        'privacyPaused === true && $("words").textContent.includes("Privacy pause") && !voice',
+      );
+      items = null;
+      await send("screenshot");
+      await new Promise((resolve) => setTimeout(resolve, 80));
       assert.equal(items, null);
+      assert.equal(await run("privacyPaused === true && !voice"), true);
+      await run('sky.invoke("control", "privacyResume")');
+      await check('privacyPaused === false && mode === "idle" && !voice');
       console.log(
-        "Controller drift accepted and deliberate takeover stopped input",
+        "Privacy pause blocks sensors and resumes cleanly without auto-mic",
       );
       await require("./smoke-workflows")({ bar, driver, send, check });
     } finally {

@@ -212,7 +212,7 @@ async function synthesize(
   const startedAt = Date.now();
   const postSpeech = (modelId) =>
     request(
-      `${ELEVENLABS_BASE}/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,
+      `${ELEVENLABS_BASE}/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128&optimize_streaming_latency=3`,
       {
         method: "POST",
         headers: {

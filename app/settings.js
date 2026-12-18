@@ -1002,20 +1002,6 @@ const pages = {
         tr("Instructions"),
         tr("How Loft should work with you"),
       ),
-      row(
-        tr("Pause when I move the mouse"),
-        "",
-        segments(
-          tr("Pause when I move the mouse"),
-          [
-            ["sensitive", tr("Easily")],
-            ["standard", tr("Normal")],
-            ["controller", tr("Less")],
-          ],
-          prefs.pointerMode,
-          attempt((mode) => set("pointerMode", mode)),
-        ),
-      ),
       toggles(
         tr("Slower mouse"),
         tr("So you can follow along"),

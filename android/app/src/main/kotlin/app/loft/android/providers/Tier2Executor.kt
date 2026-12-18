@@ -127,7 +127,12 @@ class Tier2Executor(
             selectedModel.contains("carbon", ignoreCase = true)
         val routingTier = if (isDeep) "deep" else "fast"
         val maxTokens = if (isDeep) DEEP_MAX_TOKENS else FAST_MAX_TOKENS
-        LoftLog.debug(TAG, "Tier 2 routing=$routingTier model=$selectedModel maxTokens=$maxTokens profile=${profile.id}")
+        val reasoningEffort = when {
+            isDeep -> null
+            profile.provider == ProviderKind.GOOGLE -> "low"
+            else -> null
+        }
+        LoftLog.debug(TAG, "Tier 2 routing=$routingTier model=$selectedModel maxTokens=$maxTokens reasoningEffort=${reasoningEffort ?: "default"} profile=${profile.id}")
 
         val request = ChatRequest(
             profile = profile,
@@ -147,6 +152,7 @@ class Tier2Executor(
             preferDeepModel = useDeepModel,
             temperature = 0.15,
             maxTokens = maxTokens,
+            reasoningEffort = reasoningEffort,
         )
 
         return try {

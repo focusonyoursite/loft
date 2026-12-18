@@ -31,6 +31,7 @@ data class ChatRequest(
     val preferDeepModel: Boolean = false,
     val temperature: Double = 0.2,
     val maxTokens: Int = 1024,
+    val reasoningEffort: String? = null,
 )
 
 data class ChatResponse(
@@ -61,13 +62,7 @@ fun interface ProviderHttpTransport {
 }
 
 internal class OkHttpProviderTransport(
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
-        .followRedirects(false)
-        .followSslRedirects(false)
-        .build(),
+    private val client: OkHttpClient = LoftHttpClient.shared,
 ) : ProviderHttpTransport {
     override fun execute(request: HttpExchangeRequest): HttpExchangeResponse {
         val builder = Request.Builder().url(request.url)
@@ -185,6 +180,7 @@ class ChatCompletionsClient(
             messages = request.messages,
             temperature = request.temperature,
             maxTokens = request.maxTokens,
+            reasoningEffort = request.reasoningEffort,
         )
 
         val headers = LinkedHashMap<String, String>()
@@ -287,6 +283,7 @@ class ChatCompletionsClient(
             messages: List<ChatMessage>,
             temperature: Double = 0.2,
             maxTokens: Int = 1024,
+            reasoningEffort: String? = null,
         ): String {
             val encodedMessages = messages.map { msg ->
                 val base64Jpeg = msg.imageBase64Jpeg?.trim()?.takeIf { it.isNotEmpty() }
@@ -340,6 +337,9 @@ class ChatCompletionsClient(
                 "temperature" to temperature,
                 "max_tokens" to maxTokens,
             )
+            if (!reasoningEffort.isNullOrBlank()) {
+                body["reasoning_effort"] = reasoningEffort.trim()
+            }
             return ProviderJson.stringify(body)
         }
 

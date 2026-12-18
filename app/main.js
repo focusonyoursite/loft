@@ -157,6 +157,11 @@ const {
   alignWindowsPointer,
   typeWindowsText,
 } = require("./input-guard");
+const {
+  PRIVACY_PAUSE_MESSAGE,
+  evaluatePhysicalTakeover,
+  PrivacyPauseController,
+} = require("./privacy-pause");
 const { language, translate } = require("./i18n");
 const {
   NetworkGate,
@@ -206,6 +211,65 @@ let hardware = hardwareProfile(hardwareInfo);
 let auditLog = null;
 const macroRecorder = new MacroRecorder();
 let recentCommands = [];
+const privacyPause = new PrivacyPauseController();
+function quitLoft() {
+  stop();
+  cleanup();
+  presence?.quit?.();
+  app.quit();
+}
+function enterPrivacyPause() {
+  if (privacyPause.active) {
+    ui("privacyPause", true);
+    emitTelemetry();
+    presence?.refresh();
+    return;
+  }
+  privacyPause.enter();
+  turnLog.info("Privacy pause enabled — muting all inputs and sensors");
+  for (const [id, resolveReq] of [...requests.entries()]) {
+    requests.delete(id);
+    resolveReq(null, tr(PRIVACY_PAUSE_MESSAGE));
+  }
+  stop();
+  whisper?.close();
+  ui("privacyPause", true);
+  presence?.setToolTip(tr("Loft · Privacy pause"));
+  presence?.refresh();
+  emitTelemetry();
+}
+function resumePrivacyPause() {
+  if (!privacyPause.active) return;
+  privacyPause.resume();
+  turnLog.info("Privacy pause cleared — ready for explicit user input");
+  ui("privacyPause", false);
+  presence?.setToolTip("Loft");
+  presence?.refresh();
+  emitTelemetry();
+  preconnectActiveProvider();
+}
+function preconnectActiveProvider() {
+  if (privacyPause.active) return;
+  try {
+    const mode = networkGate.status?.().mode;
+    if (mode === "air-gapped" || mode === "local-only") return;
+    const p = provider();
+    const url =
+      p === "google" || p === "gemini"
+        ? "https://generativelanguage.googleapis.com"
+        : p === "openrouter"
+          ? "https://openrouter.ai"
+          : p === "openai"
+            ? "https://api.openai.com"
+            : null;
+    if (!url) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    fetch(url, { method: "HEAD", signal: controller.signal })
+      .catch(() => {})
+      .finally(() => clearTimeout(timer));
+  } catch {}
+}
 const effectiveConfig = () => applyPolicyToConfig(config, policy);
 function syncGate() {
   networkGate.update(effectiveConfig(), policy);
@@ -1918,29 +1982,64 @@ handle("scope", async (action, payload = {}) => {
   throw Error("Unsupported scope action.");
 });
 handle("control", async (action) => {
+  if (action === "privacyPause") {
+    enterPrivacyPause();
+    return {
+      ...sessionControl.snapshot({
+        dualMode: !!config.dualMode,
+        scope: activeScope,
+        tr,
+      }),
+      privacyPaused: privacyPause.active,
+    };
+  }
+  if (action === "privacyResume") {
+    resumePrivacyPause();
+    return {
+      ...sessionControl.snapshot({
+        dualMode: !!config.dualMode,
+        scope: activeScope,
+        tr,
+      }),
+      privacyPaused: privacyPause.active,
+    };
+  }
   if (action === "takeover") {
     await handleSessionCommand({ type: "takeover" });
-    return sessionControl.snapshot({
-      dualMode: !!config.dualMode,
-      scope: activeScope,
-      tr,
-    });
+    return {
+      ...sessionControl.snapshot({
+        dualMode: !!config.dualMode,
+        scope: activeScope,
+        tr,
+      }),
+      privacyPaused: privacyPause.active,
+    };
   }
   if (action === "handback") {
-    await handleSessionCommand({ type: "handback" });
-    return sessionControl.snapshot({
-      dualMode: !!config.dualMode,
-      scope: activeScope,
-      tr,
-    });
+    if (privacyPause.active) {
+      resumePrivacyPause();
+    } else {
+      await handleSessionCommand({ type: "handback" });
+    }
+    return {
+      ...sessionControl.snapshot({
+        dualMode: !!config.dualMode,
+        scope: activeScope,
+        tr,
+      }),
+      privacyPaused: privacyPause.active,
+    };
   }
   if (action === "status") {
     syncOwnerState();
-    return sessionControl.snapshot({
-      dualMode: !!config.dualMode,
-      scope: activeScope,
-      tr,
-    });
+    return {
+      ...sessionControl.snapshot({
+        dualMode: !!config.dualMode,
+        scope: activeScope,
+        tr,
+      }),
+      privacyPaused: privacyPause.active,
+    };
   }
   throw Error("Unsupported control action.");
 });
@@ -2095,10 +2194,13 @@ function applyBarScale(scale = barScale(), logical = lastLogicalBarSize) {
 }
 function syncOwnerState() {
   const rev = reviewing();
-  const owner = !paused && (busy || rev || voice) ? "system" : "user";
+  const owner =
+    !privacyPause.active && !paused && (busy || rev || voice)
+      ? "system"
+      : "user";
   const phase = rev
     ? "reviewing"
-    : paused
+    : privacyPause.active || paused
       ? "paused"
       : busy
         ? "working"
@@ -2137,16 +2239,19 @@ function emitTelemetry(scaleOverride) {
     stt = tr("Live audio (in/out)");
     tts = "";
   }
-  const snap = sessionControl.snapshot({
-    dualMode: !!config.dualMode,
-    scope: activeScope,
-    ai: modelName(activeModel()) || serviceName(provider()),
-    stt,
-    tts,
-    step: doingNow || "",
-    scale: scaleOverride ?? barScale(),
-    tr,
-  });
+  const snap = {
+    ...sessionControl.snapshot({
+      dualMode: !!config.dualMode,
+      scope: activeScope,
+      ai: modelName(activeModel()) || serviceName(provider()),
+      stt,
+      tts,
+      step: doingNow || "",
+      scale: scaleOverride ?? barScale(),
+      tr,
+    }),
+    privacyPaused: privacyPause.active,
+  };
   ui("telemetry", snap);
 }
 function applyScope(nextScope) {
@@ -2167,6 +2272,7 @@ function resetSupervisorSpeech() {
 }
 function ensureSupervisorSpeech(mode) {
   if (
+    privacyPause.active ||
     waylandOnly ||
     config.voice === false ||
     !whisperLanguage(config.language)
@@ -2214,6 +2320,7 @@ function ensureSupervisorSpeech(mode) {
 }
 async function handleSessionCommand(cmd) {
   if (!cmd) return false;
+  if (privacyPause.active) return false;
   if (cmd.type === "takeover") {
     stopSpeech();
     live?.interrupt?.();
@@ -2309,7 +2416,11 @@ function presenceState() {
     tr,
     keys: labels(shortcut),
     busy: busy || reviewing(),
-    listening: waylandOnly || config.voice === false ? undefined : voice,
+    listening:
+      waylandOnly || config.voice === false || privacyPause.active
+        ? undefined
+        : voice,
+    privacyPaused: privacyPause.active,
     updates: !waylandOnly,
     settings: !waylandOnly,
     text: tr("Ready"),
@@ -2320,6 +2431,8 @@ function presenceState() {
   const { mic, input, screen } = permissionState();
   if (reviewing())
     Object.assign(state, { kind: "warn", text: tr("Waiting for you") });
+  else if (privacyPause.active)
+    Object.assign(state, { kind: "warn", text: tr(PRIVACY_PAUSE_MESSAGE) });
   else if (busy)
     Object.assign(state, { kind: "busy", text: doingNow || tr("Working") });
   else if (voice) Object.assign(state, { kind: "busy", text: tr("Listening") });
@@ -2337,14 +2450,16 @@ function applyPresence() {
 }
 function choose(id) {
   if (id === "stop") return stop();
-  if (id === "quit") return app.quit();
+  if (id === "privacyPause") return enterPrivacyPause();
+  if (id === "resumePrivacy") return resumePrivacyPause();
+  if (id === "quit") return quitLoft();
   if (id === "updates") return checkForUpdates();
   if (id === "setup") return open();
   if (id === "access") return setup.open("access");
   if (id === "mic") return openMicrophone();
   if (id === "show") return open();
   show();
-  if (id === "listen") ui("listen");
+  if (id === "listen" && !privacyPause.active) ui("listen");
   if (id === "settings") ui("open", "main");
 }
 async function show() {
@@ -2518,7 +2633,12 @@ function activeSpeechOutput() {
   return elevenAllowed ? "elevenlabs" : hasGemini ? "gemini" : "off";
 }
 async function speakWithElevenLabs(text) {
-  if (activeSpeechOutput() !== "elevenlabs" || !shouldSpeak(text)) return;
+  if (
+    privacyPause.active ||
+    activeSpeechOutput() !== "elevenlabs" ||
+    !shouldSpeak(text)
+  )
+    return;
   const apiKey = readElevenLabsKey(config, keyStore, providerEnv);
   if (!apiKey || !config.elevenLabsVoiceId) return;
   ttsController?.abort();
@@ -2605,98 +2725,21 @@ function disarm() {
   clearInterval(monitor);
   monitor = null;
 }
-function isTakeoverBlocked(isMoved, current) {
-  const dual = !!config.dualMode;
-  const typingNow = driver.typing?.() ?? false;
-  const focused = Boolean(bar && !bar.isDestroyed?.() && bar.isFocused?.());
-  if (!dual) {
-    return {
-      takeover: isMoved || typingNow || focused,
-      moved: isMoved,
-      typing: typingNow,
-      barFocused: focused,
-    };
-  }
-  const disp = targetDisplay();
-  const sessionDisp = displayById(sessionDisplayId) || disp;
-  const inPointerScope = isPointInScope(current, {
-    scope: activeScope,
-    dualMode: true,
-    displayBounds: disp?.bounds,
-    windowRect: boundWindowDipRect(),
-    sessionDisplayBounds: sessionDisp?.bounds,
-  });
-  let inTypingScope = false;
-  if (typingNow) {
-    const activePtr = driver.active?.();
-    const activeHwnd = driver.hwndToken?.(activePtr) || "";
-    const activeWinRect =
-      activeHwnd && driver.windowInfo?.(activeHwnd)?.rect
-        ? process.platform === "win32" && screen?.screenToDipRect
-          ? screen.screenToDipRect(null, driver.windowInfo(activeHwnd).rect)
-          : driver.windowInfo(activeHwnd).rect
-        : null;
-    const activeDisplay =
-      activeWinRect && screen?.getDisplayMatching
-        ? screen.getDisplayMatching(activeWinRect)
-        : screen?.getDisplayNearestPoint?.(current);
-    inTypingScope = isTypingInScope({
-      activeHwnd,
-      activeDisplayId:
-        activeDisplay?.id != null ? String(activeDisplay.id) : null,
-      scope: activeScope,
-      dualMode: true,
-      sessionDisplayId:
-        sessionDisplayId != null ? String(sessionDisplayId) : null,
-    });
-  }
-  return {
-    takeover: (isMoved && inPointerScope) || inTypingScope,
-    moved: isMoved && inPointerScope,
-    typing: inTypingScope,
-    barFocused: false,
-  };
+function isTakeoverBlocked() {
+  // Explicit user decision: physical mouse/keyboard/bar focus never auto-pause Loft.
+  // Only spoken stop/pause, Stop button, Esc, and Privacy Pause pause Loft;
+  // focus and target window checks remain enforced before every action.
+  return evaluatePhysicalTakeover();
 }
 function arm() {
   disarm();
   sessionDisplayId = targetDisplay().id;
-  const moved = watchMovement(config.pointerMode);
-  let reading = false;
-  const id = (monitor = setInterval(
-    async () => {
-      if (reading) return;
-      reading = true;
-      let current;
-      try {
-        current = await cursor();
-      } catch (e) {
-        if (id === monitor) stop(e.message);
-        return;
-      } finally {
-        reading = false;
-      }
-      if (id !== monitor) return;
-      if (!bar || bar.isDestroyed?.()) return disarm();
-      const isMoved = moved(current);
-      const state = isTakeoverBlocked(isMoved, current);
-      if (state.takeover) {
-        turnLog.info("Takeover detected", {
-          moved: state.moved,
-          typing: state.typing,
-          barFocused: state.barFocused,
-        });
-        stopSpeech();
-        live?.interrupt();
-        finish(tr("Paused. You took over."), "paused");
-      }
-    },
-    driver.hypr ? 140 : 45,
-  ));
 }
 let requestId = 0;
 const requests = new Map();
 ipcMain.on("result", (_, id, value, error) => requests.get(id)?.(value, error));
 async function capture() {
+  privacyPause.assertAllowed(tr);
   const output = await driver.monitor();
   const shot = await driver.screenshot(output.name);
   const img = driver.gnome
@@ -2709,6 +2752,7 @@ async function capture() {
   return img;
 }
 async function media(kind, arg) {
+  privacyPause.assertAllowed(tr);
   const isLocalModel = ["here", "ollama", "studio", "minicpm"].includes(
     provider(),
   );
@@ -2879,9 +2923,11 @@ async function execute(steps, localOnly, resolveStep) {
     result = "";
   const check = async (reviewed = false) => {
     if (token !== epoch) throw Error("Cancelled");
+    privacyPause.assertAllowed(tr);
     const current = await cursor();
     if (reviewed) last = current;
     if (token !== epoch) throw Error("Cancelled");
+    privacyPause.assertAllowed(tr);
     const moved = movedDuringAction(mode, last, current);
     const state = isTakeoverBlocked(moved, current);
     if (state.takeover) throw Error("Paused · You took control");
@@ -3195,6 +3241,7 @@ function configured() {
   return Boolean(config.provider || availableKey(config, providerEnv));
 }
 function connect() {
+  privacyPause.assertAllowed(tr);
   if (waylandOnly) throw Error(tr(localOnlyMessage));
   if (!configured())
     throw Error(
@@ -3269,6 +3316,7 @@ function connect() {
   }
   return (live = new Client(key, {
     prepare,
+    canReconnect: () => privacyPause.canReconnectLive(),
     tr: trace,
     provider: mode,
     model: modelSettings(eff, providerEnv)[mode],
@@ -3374,6 +3422,29 @@ ipcMain.on("resize", (event, width, height) => {
   lastLogicalBarSize = { width, height };
   position(lastLogicalBarSize);
 });
+ipcMain.on("drag", (event, dx, dy) => {
+  if (
+    !bar ||
+    bar.isDestroyed() ||
+    event.sender !== bar.webContents ||
+    !Number.isFinite(dx) ||
+    !Number.isFinite(dy)
+  )
+    return;
+  const stepX = Math.max(-400, Math.min(400, Math.round(dx)));
+  const stepY = Math.max(-400, Math.min(400, Math.round(dy)));
+  if (!stepX && !stepY) return;
+  const bounds = bar.getBounds();
+  const next = layout.fit(
+    screen,
+    { ...bounds, x: bounds.x + stepX, y: bounds.y + stepY },
+    undefined,
+    barBoundsOptions(),
+  );
+  if (Object.keys(next).some((key) => next[key] !== bounds[key]))
+    bar.setBounds(next);
+  if (mac) bar.invalidateShadow();
+});
 ipcMain.on("setScale", (event, value) => {
   if (
     !bar ||
@@ -3391,13 +3462,14 @@ ipcMain.on("stop", (event, reason) => {
   stop();
 });
 ipcMain.on("quit", (event) => {
-  if (event.sender === bar?.webContents) app.quit();
+  if (event.sender === bar?.webContents) quitLoft();
 });
 ipcMain.on("hide", () => {
   stop();
   if (!bar.isDestroyed()) bar.hide();
 });
 ipcMain.on("audio", (_, bytes) => {
+  if (privacyPause.active) return;
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
   // While a question is open, nothing said reaches the AI.
@@ -3436,6 +3508,7 @@ ipcMain.handle("voice", async (event, automatic = false) => {
   }
 });
 async function startListening(requested, automatic) {
+  privacyPause.assertAllowed(tr);
   if (waylandOnly) throw Error(localOnlyMessage);
   if (config.voice === false) return;
   if (!configured()) {
@@ -3518,6 +3591,7 @@ async function startListening(requested, automatic) {
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
 ipcMain.on("warm", () => {
   if (
+    privacyPause.active ||
     waylandOnly ||
     !configured() ||
     provider() !== "chatgpt" ||
@@ -3599,26 +3673,24 @@ async function waylandCommand(event, input) {
   }
 }
 async function waitInputRelease(token) {
-  const origin = screen.getCursorScreenPoint();
   const window = driver.active?.();
   await driver.waitForEnterRelease({
     signal: guard.signal,
     interrupted: () =>
       token !== epoch ||
+      privacyPause.active ||
       bar?.isDestroyed() ||
-      bar?.isFocused() ||
       !window ||
-      driver.active?.() !== window ||
-      movedDuringAction(
-        config.pointerMode,
-        origin,
-        screen.getCursorScreenPoint(),
-      ),
+      driver.active?.() !== window,
   });
 }
 ipcMain.on("command", (event, input) => {
   if (event.sender !== bar?.webContents || typeof input !== "string") return;
   if (!input.trim()) return;
+  if (privacyPause.active) {
+    end("paused", tr(PRIVACY_PAUSE_MESSAGE));
+    return;
+  }
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
   return run(input);
@@ -3640,10 +3712,18 @@ ipcMain.on("next", async (event, act) => {
   }
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") {
+    if (privacyPause.active) {
+      end("paused", tr(PRIVACY_PAUSE_MESSAGE));
+      return;
+    }
     paused = false;
     return ui("listen");
   }
   if (act !== "retry" && act !== "carry") return;
+  if (privacyPause.active) {
+    end("paused", tr(PRIVACY_PAUSE_MESSAGE));
+    return;
+  }
   paused = false;
   // A live conversation has no words to repeat.
   if (!request) {
@@ -3711,6 +3791,10 @@ ipcMain.on("clearRecent", (event) => {
   recentCommands = [];
 });
 async function run(input) {
+  if (privacyPause.active) {
+    end("paused", tr(PRIVACY_PAUSE_MESSAGE));
+    return;
+  }
   const startedAt = performance.now();
   acted = false;
   paused = false;

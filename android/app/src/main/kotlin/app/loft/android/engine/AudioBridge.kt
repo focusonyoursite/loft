@@ -48,9 +48,13 @@ class AudioBridge(
     private val recordingUtterance = AtomicBoolean(false)
     private val stopUtteranceEarlyFlag = AtomicBoolean(false)
     private val playbackCancelled = AtomicBoolean(false)
+    private val mutedFlag = AtomicBoolean(false)
 
     @Volatile
     private var audioRecord: AudioRecord? = null
+
+    @Volatile
+    private var utteranceRecord: AudioRecord? = null
 
     @Volatile
     private var captureJob: Job? = null
@@ -96,6 +100,50 @@ class AudioBridge(
 
     val isRecordingUtterance: Boolean
         get() = recordingUtterance.get()
+
+    val isMuted: Boolean
+        get() = mutedFlag.get()
+
+    /**
+     * Latches or clears the privacy hard-mute guard. Enabling mute immediately tears down
+     * all active audio capture, silent VAD, utterance recording, playback, and audio FX.
+     * Disabling mute unlocks future calls without auto-starting anything.
+     */
+    fun setMuted(muted: Boolean) {
+        if (muted) {
+            hardMute()
+        } else {
+            val wasMuted = mutedFlag.getAndSet(false)
+            if (wasMuted) {
+                LoftLog.debug(TAG, "AudioBridge unmuted")
+            }
+        }
+    }
+
+    /**
+     * Idempotent hard-mute safe from any thread: latches the mute guard, cancels all capture/VAD
+     * coroutines, stops and releases every AudioRecord, AudioTrack, and hardware AudioEffect,
+     * and resets live audio level callbacks to 0.
+     */
+    fun hardMute() {
+        mutedFlag.set(true)
+        stopAll()
+        LoftLog.debug(TAG, "AudioBridge hard-muted (all capture, playback and FX stopped)")
+    }
+
+    /**
+     * Stops and releases all active capture, silent VAD, utterance recording, playback, and
+     * hardware audio FX without modifying the mute latch.
+     */
+    fun stopAll() {
+        stopCapture()
+        stopPlayback()
+        synchronized(playbackLock) {
+            releaseHardwareAudioFx()
+        }
+        safeEmitLevel(onCaptureAudioLevel, 0f)
+        safeEmitLevel(onPlaybackAudioLevel, 0f)
+    }
 
     internal val isStopUtteranceEarlyRequested: Boolean
         get() = stopUtteranceEarlyFlag.get()
@@ -152,6 +200,10 @@ class AudioBridge(
         onAudioLevel: ((Float) -> Unit)?,
         onChunk: (ByteArray) -> Unit,
     ): Boolean {
+        if (mutedFlag.get()) {
+            LoftLog.debug(TAG, "AudioBridge.startCapture rejected: muted")
+            return false
+        }
         if (context != null && !hasRecordPermission()) {
             LoftLog.warn(TAG, "Cannot start audio capture: RECORD_AUDIO permission not granted")
             return false
@@ -188,7 +240,7 @@ class AudioBridge(
                 val sampleBuffer = ShortArray(CAPTURE_CHUNK_SAMPLES)
                 var lastLevelEmitMs = 0L
                 try {
-                    while (isActive && capturing.get()) {
+                    while (isActive && capturing.get() && !mutedFlag.get()) {
                         val readSamples = try {
                             recorder.read(
                                 sampleBuffer,
@@ -252,12 +304,16 @@ class AudioBridge(
     fun startSilentWakewordLoop(
         scope: CoroutineScope,
         vadThreshold: Float = DEFAULT_VAD_RMS_THRESHOLD.toFloat(),
-        minSpeechMs: Long = 380L,
-        silenceStopMs: Long = 950L,
-        cooldownMs: Long = 2_200L,
+        minSpeechMs: Long = DEFAULT_SILENT_MIN_SPEECH_MS,
+        silenceStopMs: Long = DEFAULT_SILENT_STOP_MS,
+        cooldownMs: Long = DEFAULT_SILENT_COOLDOWN_MS,
         onSpeechDetected: (ByteArray) -> Unit,
         onAudioLevel: ((Float) -> Unit)? = null,
     ): Boolean {
+        if (mutedFlag.get()) {
+            LoftLog.debug(TAG, "AudioBridge.startSilentWakewordLoop rejected: muted")
+            return false
+        }
         if (context != null && !hasRecordPermission()) {
             LoftLog.warn(TAG, "Cannot start silent VAD wakeword: RECORD_AUDIO permission missing")
             return false
@@ -305,7 +361,7 @@ class AudioBridge(
                 var lastLevelEmitMs = 0L
 
                 try {
-                    while (isActive && silentWakewordActive.get()) {
+                    while (isActive && silentWakewordActive.get() && !mutedFlag.get()) {
                         val readSamples = try {
                             recorder.read(
                                 sampleBuffer,
@@ -452,11 +508,15 @@ class AudioBridge(
     @SuppressLint("MissingPermission")
     suspend fun recordUtteranceWav(
         maxDurationMs: Long = 7_000L,
-        silenceStopMs: Long = 1_100L,
-        minSpeechMs: Long = 220L,
+        silenceStopMs: Long = DEFAULT_UTTERANCE_SILENCE_STOP_MS,
+        minSpeechMs: Long = DEFAULT_UTTERANCE_MIN_SPEECH_MS,
         vadThreshold: Double = DEFAULT_VAD_RMS_THRESHOLD,
         onAudioLevel: ((Float) -> Unit)? = null,
     ): ByteArray? = withContext(Dispatchers.IO) {
+        if (mutedFlag.get()) {
+            LoftLog.debug(TAG, "AudioBridge.recordUtteranceWav rejected: muted")
+            return@withContext null
+        }
         stopUtteranceEarlyFlag.set(false)
         stopSilentWakewordLoop()
         if (context != null && !hasRecordPermission()) {
@@ -467,6 +527,13 @@ class AudioBridge(
         val minBuffer = queryCaptureMinBuffer() ?: return@withContext null
         val recorder = createAudioRecord(maxOf(minBuffer, CAPTURE_CHUNK_BYTES * 4))
             ?: return@withContext null
+        synchronized(captureLock) {
+            if (mutedFlag.get()) {
+                safeReleaseRecorder(recorder)
+                return@withContext null
+            }
+            utteranceRecord = recorder
+        }
 
         val pcmOut = ByteArrayOutputStream(CAPTURE_CHUNK_BYTES * 100)
         val sampleBuffer = ShortArray(CAPTURE_CHUNK_SAMPLES)
@@ -483,7 +550,7 @@ class AudioBridge(
             LoftLog.info(TAG, "Direct AudioRecord utterance capture started (max=${maxDurationMs}ms)")
 
             val ctx = currentCoroutineContext()
-            while (ctx.isActive && capturing.get() && !stopUtteranceEarlyFlag.get() && elapsedMs < maxDurationMs) {
+            while (ctx.isActive && capturing.get() && !mutedFlag.get() && !stopUtteranceEarlyFlag.get() && elapsedMs < maxDurationMs) {
                 val readSamples = try {
                     recorder.read(
                         sampleBuffer,
@@ -543,7 +610,16 @@ class AudioBridge(
             recordingUtterance.set(false)
             capturing.set(false)
             safeEmitLevel(onAudioLevel ?: onCaptureAudioLevel, 0f)
-            safeReleaseRecorder(recorder)
+            synchronized(captureLock) {
+                if (utteranceRecord === recorder) {
+                    utteranceRecord = null
+                }
+                safeReleaseRecorder(recorder)
+            }
+        }
+
+        if (mutedFlag.get()) {
+            return@withContext null
         }
 
         if (!shouldAcceptUtterance(speechDetectedMs, minSpeechMs, elapsedMs, stoppedEarly)) {
@@ -573,6 +649,11 @@ class AudioBridge(
             if (recorder != null) {
                 safeReleaseRecorder(recorder)
             }
+            val activeUtterance = utteranceRecord
+            utteranceRecord = null
+            if (activeUtterance != null) {
+                safeReleaseRecorder(activeUtterance)
+            }
         }
     }
 
@@ -593,6 +674,10 @@ class AudioBridge(
         onAudioLevel: ((Float) -> Unit)?,
         onProgress: ((Float) -> Unit)? = null,
     ): Boolean {
+        if (mutedFlag.get()) {
+            LoftLog.debug(TAG, "AudioBridge.playPcm24k rejected: muted")
+            return false
+        }
         if (bytes.isEmpty()) return true
         val activeFx = fxSettings.clamped()
         val processedBytes = AudioFxProcessor.processPcm16(
@@ -611,7 +696,7 @@ class AudioBridge(
                 var offset = 0
                 var lastLevelEmitMs = 0L
                 val totalBytes = processedBytes.size.toFloat()
-                while (offset < processedBytes.size && !playbackCancelled.get()) {
+                while (offset < processedBytes.size && !playbackCancelled.get() && !mutedFlag.get()) {
                     val sliceLen = minOf(PLAYBACK_LEVEL_SLICE_BYTES, processedBytes.size - offset)
                     if (levelListener != null) {
                         val nowMs = System.currentTimeMillis()
@@ -656,6 +741,8 @@ class AudioBridge(
             audioTrack = null
             if (track != null) {
                 safeReleaseTrack(track)
+            } else {
+                releaseHardwareAudioFx()
             }
         }
         safeEmitLevel(onPlaybackAudioLevel, 0f)
@@ -897,6 +984,11 @@ class AudioBridge(
 
         const val AUDIO_LEVEL_INTERVAL_MS = 40L
         const val DEFAULT_VAD_RMS_THRESHOLD = 450.0
+        const val DEFAULT_SILENT_MIN_SPEECH_MS = 240L
+        const val DEFAULT_SILENT_STOP_MS = 520L
+        const val DEFAULT_SILENT_COOLDOWN_MS = 1_200L
+        const val DEFAULT_UTTERANCE_SILENCE_STOP_MS = 560L
+        const val DEFAULT_UTTERANCE_MIN_SPEECH_MS = 180L
         const val WAV_HEADER_BYTES = 44
         const val MIN_EARLY_STOP_PCM_MS = 100L
 

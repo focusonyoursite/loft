@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import app.loft.android.core.LoftLog
 import app.loft.android.core.LoftPrefs
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,6 +89,8 @@ class SpeechWakewordController(
     @Volatile
     private var released: Boolean = false
 
+    private val mutedFlag = AtomicBoolean(false)
+
     @Volatile
     private var permissionBlocked: Boolean = false
 
@@ -122,6 +125,9 @@ class SpeechWakewordController(
     val isPermissionBlocked: Boolean
         get() = permissionBlocked
 
+    val isMuted: Boolean
+        get() = mutedFlag.get()
+
     val activeBackend: SpeechBackend
         get() = currentBackend
 
@@ -153,6 +159,60 @@ class SpeechWakewordController(
     }
 
     /**
+     * Latches or clears the privacy hard-mute guard. When muted, immediately cancels all
+     * pending Handler callbacks/backoffs and destroys any active SpeechRecognizer.
+     */
+    fun setMuted(muted: Boolean) {
+        if (muted) {
+            hardMute()
+        } else {
+            val wasMuted = mutedFlag.getAndSet(false)
+            if (wasMuted) {
+                LoftLog.debug(TAG, "SpeechWakewordController unmuted")
+            }
+        }
+    }
+
+    /**
+     * Idempotent hard-mute safe from main or background thread: immediately sets the mute latch,
+     * removes all queued Handler callbacks/backoff timers, destroys the SpeechRecognizer, and
+     * clears pending callbacks so nothing restarts silently in the background.
+     */
+    fun hardMute() {
+        mutedFlag.set(true)
+        stopAllInternal(logMessage = "SpeechWakewordController hard-muted")
+    }
+
+    /**
+     * Stops and destroys the active SpeechRecognizer and cancels all pending Handler restart
+     * callbacks without modifying the mute latch.
+     */
+    fun stopAll() {
+        stopAllInternal(logMessage = "SpeechWakewordController stopped all sessions")
+    }
+
+    private fun stopAllInternal(logMessage: String) {
+        mode = Mode.IDLE
+        consecutiveErrors = 0
+        try {
+            mainHandler.removeCallbacksAndMessages(null)
+        } catch (_: Throwable) {
+            // Safe fallback on JVM test stubs.
+        }
+        pendingRestart = null
+        runOnMain {
+            cancelPendingRestart()
+            mode = Mode.IDLE
+            consecutiveErrors = 0
+            clearOnceCallbacks()
+            destroyRecognizer()
+            currentBackend = SpeechBackend.NONE
+            SpeechDiagnostics.reset()
+            LoftLog.debug(TAG, logMessage)
+        }
+    }
+
+    /**
      * Starts continuous hands-free listening for [wakeword] on the main thread with safe backoff.
      * Respects [isPermissionBlocked] so repeated service status events never cause `error=9` spam.
      */
@@ -163,8 +223,12 @@ class SpeechWakewordController(
         onStatus: (String) -> Unit,
     ) {
         runOnMain {
-            if (released) {
-                onStatus("Spraakcontroller is gesloten")
+            if (!shouldAllowStart(muted = mutedFlag.get(), released = released)) {
+                if (mutedFlag.get()) {
+                    LoftLog.debug(TAG, "startWakewordLoop rejected: muted")
+                } else {
+                    onStatus("Spraakcontroller is gesloten")
+                }
                 return@runOnMain
             }
             if (!hasRecordPermission()) {
@@ -226,8 +290,12 @@ class SpeechWakewordController(
         onError: (String) -> Unit,
     ) {
         runOnMain {
-            if (released) {
-                onError("Spraakcontroller is gesloten")
+            if (!shouldAllowStart(muted = mutedFlag.get(), released = released)) {
+                if (mutedFlag.get()) {
+                    LoftLog.debug(TAG, "listenOnce rejected: muted")
+                } else {
+                    onError("Spraakcontroller is gesloten")
+                }
                 return@runOnMain
             }
             if (!hasRecordPermission()) {
@@ -290,7 +358,12 @@ class SpeechWakewordController(
     }
 
     private fun startRecognizerSession(recreate: Boolean) {
-        if (released || mode == Mode.IDLE) return
+        if (!shouldAllowStart(muted = mutedFlag.get(), released = released) || mode == Mode.IDLE) {
+            if (mutedFlag.get()) {
+                LoftLog.debug(TAG, "startRecognizerSession skipped: muted")
+            }
+            return
+        }
         if (recreate) {
             destroyRecognizer()
         }
@@ -477,7 +550,7 @@ class SpeechWakewordController(
         }
 
         override fun onError(error: Int) {
-            if (released) return
+            if (released || mutedFlag.get()) return
             LoftLog.trace(
                 TAG,
                 "SpeechRecognizer error=$error (${describeErrorCode(error)}) in ${mode.name} on ${currentBackend.name}",
@@ -537,7 +610,7 @@ class SpeechWakewordController(
         }
 
         override fun onResults(results: Bundle?) {
-            if (released) return
+            if (released || mutedFlag.get()) return
             val candidates = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.map { it.trim() }
@@ -737,10 +810,15 @@ class SpeechWakewordController(
 
     private fun scheduleWakewordRestart(delayMs: Long, recreate: Boolean) {
         cancelPendingRestart()
-        if (released || mode != Mode.WAKEWORD_LOOP || permissionBlocked) return
+        if (!shouldScheduleRestart(mutedFlag.get(), released, mode == Mode.WAKEWORD_LOOP, permissionBlocked)) {
+            if (mutedFlag.get()) {
+                LoftLog.debug(TAG, "scheduleWakewordRestart suppressed: muted")
+            }
+            return
+        }
         val task = Runnable {
             pendingRestart = null
-            if (!released && mode == Mode.WAKEWORD_LOOP && !permissionBlocked) {
+            if (shouldScheduleRestart(mutedFlag.get(), released, mode == Mode.WAKEWORD_LOOP, permissionBlocked)) {
                 startRecognizerSession(recreate = recreate)
             }
         }
@@ -813,6 +891,25 @@ class SpeechWakewordController(
          */
         fun shouldContinueWakewordAfterEmptyError(consecutiveErrors: Int): Boolean {
             return consecutiveErrors < MAX_CONSECUTIVE_EMPTY_RESTARTS
+        }
+
+        /**
+         * Pure JVM guard helper ensuring muted or released controllers reject all starts cleanly.
+         */
+        fun shouldAllowStart(muted: Boolean, released: Boolean): Boolean {
+            return !muted && !released
+        }
+
+        /**
+         * Pure JVM guard helper ensuring muted controllers never schedule backoff restarts.
+         */
+        fun shouldScheduleRestart(
+            muted: Boolean,
+            released: Boolean,
+            isWakewordMode: Boolean,
+            permissionBlocked: Boolean,
+        ): Boolean {
+            return !muted && !released && isWakewordMode && !permissionBlocked
         }
 
         /**

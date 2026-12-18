@@ -14,7 +14,13 @@
   <body>
     <main id="bar" class="surface">
       <form id="command">
-        <img src="../assets/icon.svg" alt="" title="Drag to move Loft" />
+        <img
+          id="bar-icon"
+          src="../assets/icon.svg"
+          alt=""
+          draggable="false"
+          title="Drag to move Loft"
+        />
         <button
           id="owner-badge"
           type="button"
@@ -82,6 +88,13 @@
         ></button>
       </form>
       <section
+        id="icon-menu"
+        class="icon-menu"
+        role="menu"
+        aria-label="Loft"
+        hidden
+      ></section>
+      <section
         id="process-strip"
         class="proc-strip"
         aria-label="Active processes"
@@ -110,6 +123,7 @@
     </main>
     <div id="live" class="sr" role="status"></div>
     <script src="i18n.js"></script>
+    <script src="latency-pacer.js"></script>
     <script src="ai.js"></script>
     <script src="ui.js"></script>
     <script src="wave.js"></script>

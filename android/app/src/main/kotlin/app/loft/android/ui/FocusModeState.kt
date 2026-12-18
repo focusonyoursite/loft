@@ -1,6 +1,7 @@
 package app.loft.android.ui
 
 import app.loft.android.core.LoftLog
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,6 +69,65 @@ data class FocusModeUiState(
 object FocusModeBridge {
     private val _state = MutableStateFlow(FocusModeUiState())
     val state: StateFlow<FocusModeUiState> = _state.asStateFlow()
+
+    private val mutedFlag = AtomicBoolean(false)
+
+    @Volatile
+    private var dismissHandler: (() -> Unit)? = null
+
+    val isMuted: Boolean
+        get() = mutedFlag.get()
+
+    internal fun registerDismissHandler(handler: (() -> Unit)?) {
+        dismissHandler = handler
+    }
+
+    /**
+     * Latches or clears the privacy hard-mute guard for FocusMode.
+     * Enabling mute immediately dismisses any open FocusMode activity and clears live state.
+     */
+    fun setMuted(muted: Boolean) {
+        if (muted) {
+            mutedFlag.set(true)
+            dismissForPrivacyOrQuit("Privacy-pauze")
+        } else {
+            val wasMuted = mutedFlag.getAndSet(false)
+            if (wasMuted) {
+                LoftLog.debug("focus", "FocusModeBridge unmuted")
+            }
+        }
+    }
+
+    /**
+     * Cleanly resets FocusMode live state to IDLE, marks it inactive, and triggers any attached
+     * [FocusModeActivity] to finish immediately (safe from main or background threads).
+     */
+    fun dismiss(reason: String = "Dismissed") {
+        LoftLog.debug("focus", "FocusMode dismissed: ${LoftLog.sanitize(reason)}")
+        _state.update { current ->
+            current.copy(
+                isActive = false,
+                speaker = FocusSpeaker.IDLE,
+                liveText = FocusModeUiState.DEFAULT_IDLE_TEXT,
+                userSubtitle = "",
+                intentChips = emptyList(),
+                audioLevel = 0f,
+                activeWordIndex = -1,
+            )
+        }
+        try {
+            dismissHandler?.invoke()
+        } catch (_: Throwable) {
+            // Ignore activity finish callback errors during teardown.
+        }
+    }
+
+    /**
+     * Alias for [dismiss] invoked when entering Privacy Pause or quitting Loft.
+     */
+    fun dismissForPrivacyOrQuit(reason: String = "Privacy-pauze") {
+        dismiss(reason)
+    }
 
     private val knownAppChips: List<Pair<Regex, String>> = listOf(
         Regex("""\bgmail\b|\bmail\b""", RegexOption.IGNORE_CASE) to "Mail",
@@ -171,6 +231,10 @@ object FocusModeBridge {
     }
 
     fun setActive(active: Boolean) {
+        if (active && mutedFlag.get()) {
+            LoftLog.debug("focus", "FocusModeBridge.setActive(true) rejected: muted")
+            return
+        }
         _state.update { current ->
             if (current.isActive == active) {
                 current
@@ -200,6 +264,8 @@ object FocusModeBridge {
     }
 
     fun resetForTest() {
+        mutedFlag.set(false)
+        dismissHandler = null
         _state.value = FocusModeUiState()
     }
 
@@ -297,7 +363,9 @@ object FocusModeBridge {
         idleSec: Int,
         nowMs: Long,
         lastUserInteractionMs: Long,
+        isMuted: Boolean = false,
     ): Boolean {
+        if (isMuted) return false
         val normalizedIdle = normalizeIdleSec(idleSec)
         if (!isConversationActive || isFocusAlreadyActive || normalizedIdle <= 0) return false
         val elapsedMs = nowMs - lastUserInteractionMs

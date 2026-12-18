@@ -223,6 +223,12 @@ class LoftPrefs(context: Context) {
             prefs.edit().putString(KEY_APP_THEME_ID, normalizeAppThemeId(value)).apply()
         }
 
+    var privacyPaused: Boolean
+        get() = prefs.getBoolean(KEY_PRIVACY_PAUSED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_PRIVACY_PAUSED, value).apply()
+        }
+
     companion object {
         const val PREFS_NAME = "loft_ui_prefs"
         const val DEFAULT_WAKEWORD = "Loft"
@@ -295,6 +301,7 @@ class LoftPrefs(context: Context) {
         private const val KEY_ELEVENLABS_VOICE_ID = "elevenlabs_voice_id"
         private const val KEY_EARCONS_ENABLED = "earcons_enabled"
         private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
+        const val KEY_PRIVACY_PAUSED = "privacy_paused"
         private const val KEY_APP_THEME_ID = "app_theme_id"
 
         fun normalizeAppThemeId(raw: String?): String {

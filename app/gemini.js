@@ -25,11 +25,12 @@ function isRecoverableToolError(err) {
   return RECOVERABLE_TOOL_ERROR_RE.test(msg);
 }
 
-function shouldAutoReconnect(message, attempts, maxAttempts = 3) {
+function shouldAutoReconnect(message, attempts, maxAttempts = 3, options = {}) {
+  if (options?.privacyPaused) return false;
   if (attempts >= maxAttempts) return false;
   const msg = String(message || "");
   if (
-    /api key|unauthorized|forbidden|quota|billing|stopped|you took|invalid|unsupported model/i.test(
+    /api key|unauthorized|forbidden|quota|billing|stopped|you took|invalid|unsupported model|privacy\s*pause/i.test(
       msg,
     )
   )
@@ -818,10 +819,15 @@ class Gemini {
       reconnectAttempts: this.reconnectAttempts,
       context: this.contextSummary(),
     });
+    const allowReconnect =
+      typeof this.canReconnect === "function" ? this.canReconnect() : true;
     if (
+      allowReconnect &&
       this.streaming &&
       this.ready &&
-      shouldAutoReconnect(message, this.reconnectAttempts)
+      shouldAutoReconnect(message, this.reconnectAttempts, 3, {
+        privacyPaused: !allowReconnect,
+      })
     ) {
       const attempt = ++this.reconnectAttempts;
       const backoffMs = [600, 1500, 3000][attempt - 1] || 3000;
@@ -834,6 +840,8 @@ class Gemini {
       this.disconnect();
       setTimeout(() => {
         if (this.closed) return;
+        if (typeof this.canReconnect === "function" && !this.canReconnect())
+          return;
         this.connect()
           .then(() => {
             this.reconnectAttempts = 0;

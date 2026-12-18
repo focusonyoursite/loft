@@ -133,6 +133,7 @@ class ElevenLabsTtsClient(
         const val DEFAULT_MODEL = "eleven_v4_turbo"
         const val FALLBACK_MODEL = "eleven_flash_v2_5"
         const val DEFAULT_OUTPUT_FORMAT = "pcm_24000"
+        const val DEFAULT_OPTIMIZE_STREAMING_LATENCY = 3
         const val MAX_SPEECH_CHARS = 1500
 
         val ALLOWED_MODELS: Set<String> = setOf(
@@ -175,10 +176,12 @@ class ElevenLabsTtsClient(
         fun buildSynthesizeUrl(
             voiceId: String,
             outputFormat: String = DEFAULT_OUTPUT_FORMAT,
+            optimizeStreamingLatency: Int = DEFAULT_OPTIMIZE_STREAMING_LATENCY,
         ): String {
             val encodedVoice = URLEncoder.encode(voiceId, StandardCharsets.UTF_8.name())
             val encodedFormat = URLEncoder.encode(outputFormat, StandardCharsets.UTF_8.name())
-            return "$ELEVENLABS_BASE/text-to-speech/$encodedVoice?output_format=$encodedFormat"
+            val latencyParam = optimizeStreamingLatency.coerceIn(0, 4)
+            return "$ELEVENLABS_BASE/text-to-speech/$encodedVoice?output_format=$encodedFormat&optimize_streaming_latency=$latencyParam"
         }
 
         fun buildSynthesizePayload(text: String, modelId: String): String {

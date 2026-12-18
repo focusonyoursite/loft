@@ -261,4 +261,55 @@ class FocusModeStateTest {
         assertFalse(LoftTokens.IsLight)
         assertEquals(LoftPalettes.A2Braun.signal, LoftTokens.SignalOrange)
     }
+
+    @Test
+    fun dismissAndMuteGuardResetFocusStateInvokeHandlerAndBlockReactivation() {
+        var dismissedCount = 0
+        FocusModeBridge.registerDismissHandler { dismissedCount++ }
+        FocusModeBridge.setActive(true)
+        FocusModeBridge.updateConversation(
+            speaker = FocusSpeaker.LOFT,
+            liveText = "Ik open Spotify voor je.",
+            userSubtitle = "Open Spotify",
+            modelName = "gemini-4-neon",
+        )
+        FocusModeBridge.setAudioLevel(0.75f)
+        assertTrue(FocusModeBridge.state.value.isActive)
+
+        // Hard mute dismisses immediately and triggers Activity finish callback
+        FocusModeBridge.setMuted(true)
+        assertTrue(FocusModeBridge.isMuted)
+        assertEquals(1, dismissedCount)
+        val afterMute = FocusModeBridge.state.value
+        assertFalse(afterMute.isActive)
+        assertEquals(FocusSpeaker.IDLE, afterMute.speaker)
+        assertEquals(0f, afterMute.audioLevel, 0.001f)
+        assertEquals(FocusModeUiState.DEFAULT_IDLE_TEXT, afterMute.liveText)
+
+        // Reactivation and auto-launch are blocked while muted
+        FocusModeBridge.setActive(true)
+        assertFalse(FocusModeBridge.state.value.isActive)
+        assertFalse(
+            FocusModeBridge.shouldAutoLaunchFocus(
+                isConversationActive = true,
+                isFocusAlreadyActive = false,
+                idleSec = 5,
+                nowMs = 20_000L,
+                lastUserInteractionMs = 1_000L,
+                isMuted = true,
+            ),
+        )
+
+        // Unmuting unlocks activation cleanly without auto-activating
+        FocusModeBridge.setMuted(false)
+        assertFalse(FocusModeBridge.isMuted)
+        assertFalse(FocusModeBridge.state.value.isActive)
+        FocusModeBridge.setActive(true)
+        assertTrue(FocusModeBridge.state.value.isActive)
+
+        // Direct dismissForPrivacyOrQuit also resets and invokes handler
+        FocusModeBridge.dismissForPrivacyOrQuit("Sluit Loft")
+        assertFalse(FocusModeBridge.state.value.isActive)
+        assertEquals(2, dismissedCount)
+    }
 }

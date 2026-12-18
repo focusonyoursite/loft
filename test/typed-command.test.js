@@ -92,7 +92,7 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   assert.deepEqual(errors, ["current", "current after restart"]);
 });
 
-test("only a held Enter waits and takeover prevents dispatch", async (t) => {
+test("only a held Enter waits; focus change prevents dispatch while pointer movement alone does not", async (t) => {
   const attempts = [];
   class Client {
     constructor(_, callbacks) {
@@ -115,24 +115,26 @@ test("only a held Enter waits and takeover prevents dispatch", async (t) => {
       change();
       const paused = interrupted();
       checks.push(paused);
-      if (paused) throw Error("Paused · You took control");
+      if (paused) throw Error("Paused · The target changed. Ask again.");
     },
   };
   const command = loadCommand(t, Client, driver, () => ({ x, y: 0 }));
   change = () => (active = "replacement-window");
   await command({}, "Describe the first picture");
+  // Physical pointer movement alone must not auto-pause while the target window is unchanged.
   change = () => (x += 80);
   await command({}, "Describe the second picture");
-  assert.deepEqual(checks, [false, true, false, true]);
-  assert.deepEqual(attempts, []);
+  assert.deepEqual(checks, [false, true, false, false]);
+  assert.deepEqual(attempts, ["Describe the second picture"]);
 
   change = () => (held = false);
   await command({}, "Describe the third picture");
   // A button submit may have no foreground window as the bar blurs.
   active = null;
   await command({}, "Describe the fourth picture");
-  assert.deepEqual(checks, [false, true, false, true, false, false]);
+  assert.deepEqual(checks, [false, true, false, false, false, false]);
   assert.deepEqual(attempts, [
+    "Describe the second picture",
     "Describe the third picture",
     "Describe the fourth picture",
   ]);

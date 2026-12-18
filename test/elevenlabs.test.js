@@ -133,7 +133,7 @@ test("synthesize encodes MP3 via NetworkGate and blocks under Air-Gapped lock", 
       requests.push({ url, opts });
       assert.equal(
         url,
-        "https://api.elevenlabs.io/v1/text-to-speech/cloned123456?output_format=mp3_44100_128",
+        "https://api.elevenlabs.io/v1/text-to-speech/cloned123456?output_format=mp3_44100_128&optimize_streaming_latency=3",
       );
       const body = JSON.parse(opts.body);
       assert.equal(body.model_id, DEFAULT_MODEL);

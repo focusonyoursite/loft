@@ -49,6 +49,49 @@ class SpeechOutputEngine(
     private val ttsLock = Any()
     private val released = AtomicBoolean(false)
     private val speaking = AtomicBoolean(false)
+    private val mutedFlag = AtomicBoolean(false)
+
+    val isMuted: Boolean
+        get() = mutedFlag.get()
+
+    /**
+     * Latches or clears the privacy hard-mute guard across Android TTS and the internal ElevenLabs
+     * AudioBridge. Enabling mute immediately stops all playback and releases hardware audio FX.
+     */
+    fun setMuted(muted: Boolean) {
+        if (muted) {
+            hardMute()
+        } else {
+            val wasMuted = mutedFlag.getAndSet(false)
+            audioBridge.setMuted(false)
+            if (wasMuted) {
+                LoftLog.debug(TAG, "SpeechOutputEngine unmuted")
+            }
+        }
+    }
+
+    /**
+     * Idempotent hard-mute safe from any thread: latches mute, stops Android TTS, stops and
+     * releases ElevenLabs AudioTrack + FX, and zeroes live speaking/audio callbacks.
+     */
+    fun hardMute() {
+        mutedFlag.set(true)
+        stopAll()
+        audioBridge.hardMute()
+        LoftLog.debug(TAG, "SpeechOutputEngine hard-muted")
+    }
+
+    /**
+     * Stops active Android TTS and ElevenLabs AudioBridge playback without latching mute.
+     */
+    fun stopAll() {
+        stop()
+        try {
+            audioBridge.stopAll()
+        } catch (_: Throwable) {
+            // Ignore AudioBridge teardown errors.
+        }
+    }
 
     @Volatile
     private var textToSpeech: TextToSpeech? = null
@@ -91,6 +134,10 @@ class SpeechOutputEngine(
         networkMode: NetworkMode,
     ) {
         if (released.get()) return
+        if (mutedFlag.get()) {
+            LoftLog.debug(TAG, "SpeechOutputEngine.speak rejected: muted")
+            return
+        }
         val normalizedEngine = LoftPrefs.normalizeTtsEngine(engine)
         val cleanText = prepareSpokenText(text)
         val elevenLabsKey = if (normalizedEngine == LoftPrefs.TTS_ELEVENLABS) {
@@ -99,7 +146,7 @@ class SpeechOutputEngine(
             ""
         }
 
-        when (resolveRoute(cleanText, normalizedEngine, networkMode, elevenLabsKey.isNotEmpty())) {
+        when (resolveRoute(cleanText, normalizedEngine, networkMode, elevenLabsKey.isNotEmpty(), muted = mutedFlag.get())) {
             TtsRouteAction.SKIP_OFF,
             TtsRouteAction.SKIP_TRIVIAL_OR_EMPTY,
             -> return
@@ -173,7 +220,7 @@ class SpeechOutputEngine(
 
     private suspend fun speakWithAndroidTts(text: String) {
         val ready = ensureAndroidTtsReady()
-        if (!ready || released.get()) return
+        if (!ready || released.get() || mutedFlag.get()) return
         val tts = textToSpeech ?: return
         try {
             activeSpokenText = text
@@ -302,7 +349,7 @@ class SpeechOutputEngine(
         apiKey: String,
         networkMode: NetworkMode,
     ) {
-        if (released.get()) return
+        if (released.get() || mutedFlag.get()) return
         try {
             val resolvedVoiceId = resolveVoiceId(elevenLabsVoiceId)
             audioBridge.updateFxSettings(fxSettings)
@@ -315,7 +362,7 @@ class SpeechOutputEngine(
                 outputFormat = ElevenLabsTtsClient.DEFAULT_OUTPUT_FORMAT,
                 allowElevenLabs = true,
             )
-            if (released.get()) return
+            if (released.get() || mutedFlag.get()) return
             LoftLog.debug(
                 TAG,
                 "ElevenLabs synthesized ${audio.audioBytes.size} B (${audio.modelUsed}, ${audio.durationMs}ms)",
@@ -420,7 +467,11 @@ class SpeechOutputEngine(
             engine: String,
             networkMode: NetworkMode,
             hasElevenLabsKey: Boolean,
+            muted: Boolean = false,
         ): TtsRouteAction {
+            if (muted) {
+                return TtsRouteAction.SKIP_OFF
+            }
             val normalized = LoftPrefs.normalizeTtsEngine(engine)
             if (normalized == LoftPrefs.TTS_OFF) {
                 return TtsRouteAction.SKIP_OFF
