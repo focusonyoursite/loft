@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Loft</string>
+    <string name="accessibility_service_description">Loft leest scherminhoud uit, toont een zwevende spraakbalk en voert alleen door jou gevraagde tikken en veegbewegingen uit. Schermbeelden en tikken stoppen zodra jij het scherm aanraakt.</string>
+</resources>

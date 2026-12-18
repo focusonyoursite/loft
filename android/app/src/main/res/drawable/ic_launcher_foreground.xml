@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Centered within the 66dp adaptive icon safe zone (matching assets/icon.svg 1:1) -->
+    <group
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="7.92"
+        android:translateY="8.64">
+
+        <!-- Bold crisp white architectural L -->
+        <path
+            android:fillColor="#FFF5F6F8"
+            android:pathData="M30,28 H48 V80 H98 V98 H30 Z" />
+
+        <!-- Architectural slate upper-right frame -->
+        <path
+            android:fillColor="#FF9CA3AF"
+            android:pathData="M58,28 H98 V58 H86 V40 H58 Z" />
+
+        <!-- Signal Emerald rounded bar -->
+        <path android:pathData="M61,65 H95 A3,3 0 0,1 98,68 V71 A3,3 0 0,1 95,74 H61 A3,3 0 0,1 58,71 V68 A3,3 0 0,1 61,65 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="98"
+                    android:endY="69.5"
+                    android:startX="58"
+                    android:startY="69.5"
+                    android:type="linear">
+                    <item
+                        android:color="#FF34D399"
+                        android:offset="0.0" />
+                    <item
+                        android:color="#FF10B981"
+                        android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

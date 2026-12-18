@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+
+    <!-- Rounded Graphite tile (rx=28) -->
+    <path android:pathData="M28,0 H100 A28,28 0 0,1 128,28 V100 A28,28 0 0,1 100,128 H28 A28,28 0 0,1 0,100 V28 A28,28 0 0,1 28,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="102.4"
+                android:endY="128"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="#FF22262E"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF16191D"
+                    android:offset="0.48" />
+                <item
+                    android:color="#FF111317"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle architectural inner hairline -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28,2 H100 A26,26 0 0,1 126,28 V100 A26,26 0 0,1 100,126 H28 A26,26 0 0,1 2,100 V28 A26,26 0 0,1 28,2 Z"
+        android:strokeColor="#1FFFFFFF"
+        android:strokeWidth="2" />
+
+    <!-- Bold white L -->
+    <path
+        android:fillColor="#FFF5F6F8"
+        android:pathData="M30,28 H48 V80 H98 V98 H30 Z" />
+
+    <!-- Slate upper-right architectural frame -->
+    <path
+        android:fillColor="#FF9CA3AF"
+        android:pathData="M58,28 H98 V58 H86 V40 H58 Z" />
+
+    <!-- Signal Emerald inner bar -->
+    <path android:pathData="M61,65 H95 A3,3 0 0,1 98,68 V71 A3,3 0 0,1 95,74 H61 A3,3 0 0,1 58,71 V68 A3,3 0 0,1 61,65 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="98"
+                android:endY="69.5"
+                android:startX="58"
+                android:startY="69.5"
+                android:type="linear">
+                <item
+                    android:color="#FF34D399"
+                    android:offset="0.0" />
+                <item
+                    android:color="#FF10B981"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

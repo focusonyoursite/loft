@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Pure-white monochrome status-bar icon for the microphone foreground service -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,3 H8.2 V16.2 H20 V20.5 H4 Z" />
+
+    <path
+        android:fillAlpha="0.68"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.4,3 H20 V10.4 H17.1 V5.9 H10.4 Z" />
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11.2,12.1 H19.2 A0.8,0.8 0 0,1 20,12.9 V13.7 A0.8,0.8 0 0,1 19.2,14.5 H11.2 A0.8,0.8 0 0,1 10.4,13.7 V12.9 A0.8,0.8 0 0,1 11.2,12.1 Z" />
+</vector>

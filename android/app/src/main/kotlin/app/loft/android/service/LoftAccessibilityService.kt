@@ -1,0 +1,1597 @@
+package app.loft.android.service
+
+import android.accessibilityservice.AccessibilityButtonController
+import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.SharedPreferences
+import android.graphics.Rect
+import android.os.Build
+import android.os.PowerManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.content.ContextCompat
+import app.loft.android.MainActivity
+import app.loft.android.core.ActionGuard
+import app.loft.android.core.AndroidKeystoreVault
+import app.loft.android.core.GuardOutcome
+import app.loft.android.core.LoftLog
+import app.loft.android.core.LoftPrefs
+import app.loft.android.core.LoftStep
+import app.loft.android.core.NetworkMode
+import app.loft.android.engine.AudioBridge
+import app.loft.android.engine.AudioFxSettings
+import app.loft.android.engine.CommandRouter
+import app.loft.android.engine.ControlSignal
+import app.loft.android.engine.RouteDecision
+import app.loft.android.engine.SpeechOutputEngine
+import app.loft.android.engine.SpeechWakewordController
+import app.loft.android.engine.VoiceForegroundNotifier
+import app.loft.android.providers.GeminiLiveClient
+import app.loft.android.providers.ProfileCatalog
+import app.loft.android.providers.Tier2Executor
+import app.loft.android.providers.Tier2Result
+import app.loft.android.ui.ApprovalOverlayController
+import app.loft.android.ui.FocusModeActivity
+import app.loft.android.ui.FocusModeBridge
+import app.loft.android.ui.FocusModeUiState
+import app.loft.android.ui.FocusSpeaker
+import java.io.File
+import java.util.Base64
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+class LoftAccessibilityService : AccessibilityService() {
+    private val capturer = ScreenCapturer()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val approvalOverlay = ApprovalOverlayController()
+    private val geminiLiveClient = GeminiLiveClient()
+    private val voiceForegroundNotifier = VoiceForegroundNotifier()
+
+    private lateinit var prefs: LoftPrefs
+    private lateinit var vault: AndroidKeystoreVault
+    private lateinit var tier2Executor: Tier2Executor
+    private lateinit var speechController: SpeechWakewordController
+    private lateinit var speechOutput: SpeechOutputEngine
+    private lateinit var overlayBar: OverlayBarController
+    private lateinit var audioBridge: AudioBridge
+
+    private var rawPrefs: SharedPreferences? = null
+    private var statusCollectorJob: Job? = null
+    private var liveFrameJob: Job? = null
+    private var directAudioFallbackJob: Job? = null
+    private var silentVadCommandJob: Job? = null
+    private var ttsJob: Job? = null
+    private var focusIdleJob: Job? = null
+    private var screenStateReceiver: BroadcastReceiver? = null
+    private var accessibilityButtonCallback: AccessibilityButtonController.AccessibilityButtonCallback? = null
+
+    @Volatile
+    private var manualMicActive: Boolean = false
+
+    @Volatile
+    private var liveSessionActive: Boolean = false
+
+    @Volatile
+    private var commandInFlight: Boolean = false
+
+    @Volatile
+    private var ttsSpeaking: Boolean = false
+
+    @Volatile
+    private var lastUserInteractionMs: Long = System.currentTimeMillis()
+
+    @Volatile
+    private var lastConversationActivityMs: Long = 0L
+
+    @Volatile
+    private var lastExternalPackage: String = ""
+
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        try {
+            when (key) {
+                "wakeword_mode", "wakeword_enabled", "wakeword_phrase" -> {
+                    LoftLog.debug("a11y", "Wakeword preference updated ($key); syncing loop")
+                    if (prefs.wakewordMode != LoftPrefs.WAKEWORD_OFF && ::speechController.isInitialized) {
+                        speechController.resetPermissionBlock()
+                    }
+                    syncWakewordLoop()
+                }
+                "audio_volume_percent",
+                "audio_bass_percent",
+                "audio_treble_db",
+                "audio_reverb_preset",
+                "elevenlabs_voice_id",
+                -> {
+                    syncAudioPreferences()
+                }
+                "focus_theme", "focus_visualizer", "focus_text_style", "focus_idle_sec" -> {
+                    FocusModeBridge.applyPreferences(
+                        themeId = prefs.focusTheme,
+                        visualizerId = prefs.focusVisualizer,
+                        textStyleId = prefs.focusTextStyle,
+                        idleSec = prefs.focusIdleSec,
+                    )
+                }
+                "overlay_visible" -> {
+                    val visible = prefs.overlayVisible
+                    if (::overlayBar.isInitialized && overlayBar.state.value.isVisible != visible) {
+                        overlayBar.setVisible(visible)
+                    }
+                    ServiceBridge.updateOverlayVisibility(visible)
+                }
+            }
+        } catch (t: Throwable) {
+            LoftLog.error("a11y", "Preference sync error ($key): ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        LoftLog.configureFileSink(File(filesDir, "loft-android.log"))
+        LoftLog.info("a11y", "LoftAccessibilityService connected")
+        ServiceBridge.attachService(this)
+
+        prefs = LoftPrefs(applicationContext)
+        vault = AndroidKeystoreVault(applicationContext)
+        tier2Executor = Tier2Executor(secretStore = vault)
+        speechController = SpeechWakewordController(applicationContext)
+        speechOutput = SpeechOutputEngine(applicationContext, vault)
+        audioBridge = AudioBridge(applicationContext)
+        syncAudioPreferences()
+
+        FocusModeBridge.applyPreferences(
+            themeId = prefs.focusTheme,
+            visualizerId = prefs.focusVisualizer,
+            textStyleId = prefs.focusTextStyle,
+            idleSec = prefs.focusIdleSec,
+        )
+        audioBridge.onCaptureAudioLevel = { level -> FocusModeBridge.setAudioLevel(level) }
+        audioBridge.onPlaybackAudioLevel = { level -> FocusModeBridge.setAudioLevel(level) }
+        speechOutput.onSpeakingStateChanged = { speaking, text ->
+            markConversationActivity()
+            if (speaking) {
+                val modelName = ProfileCatalog.resolve(prefs.selectedProfileId).model
+                FocusModeBridge.updateConversation(
+                    speaker = FocusSpeaker.LOFT,
+                    liveText = text,
+                    modelName = modelName,
+                )
+                scheduleAutoFocusCheck()
+            } else {
+                FocusModeBridge.setAudioLevel(0f)
+                scheduleAutoFocusCheck()
+            }
+        }
+        speechOutput.onAudioLevel = { level -> FocusModeBridge.setAudioLevel(level) }
+        speechOutput.onWordRange = { startChar, _ ->
+            FocusModeBridge.setWordProgressFromCharOffset(startChar)
+        }
+
+        overlayBar = OverlayBarController(
+            callbacks = OverlayBarCallbacks(
+                onMicToggle = { active ->
+                    markUserInteraction()
+                    handleMicToggle(active)
+                },
+                onTextSubmit = { command ->
+                    markUserInteraction()
+                    serviceScope.launch {
+                        handleCommand(command)
+                    }
+                },
+                onStopClick = {
+                    markUserInteraction()
+                    handleStopRequested("Stop-knop op balk")
+                },
+                onOpenLog = {
+                    markUserInteraction()
+                    openDiagnosticsScreen()
+                },
+                onOwnerBadgeClick = { owner ->
+                    markUserInteraction()
+                    if (owner == ControlOwner.USER_PAUSED) {
+                        ServiceBridge.clearPause()
+                        overlayBar.showError(null)
+                        syncWakewordLoop()
+                    }
+                },
+            ),
+            prefs = prefs,
+        )
+        try {
+            overlayBar.attach(this)
+            val initialVisible = prefs.overlayVisible
+            overlayBar.setVisible(initialVisible)
+            ServiceBridge.updateOverlayVisibility(initialVisible)
+        } catch (t: Throwable) {
+            LoftLog.error("a11y", "Failed to attach overlay bar safely: ${t.javaClass.simpleName}: ${t.message}")
+        }
+
+        registerAccessibilityButton()
+        registerScreenStateReceiver()
+
+        val sharedPrefs = applicationContext.getSharedPreferences(LoftPrefs.PREFS_NAME, Context.MODE_PRIVATE)
+        rawPrefs = sharedPrefs
+        sharedPrefs.registerOnSharedPreferenceChangeListener(prefsListener)
+
+        statusCollectorJob?.cancel()
+        statusCollectorJob = serviceScope.launch {
+            ServiceBridge.status.collect { status ->
+                try {
+                    overlayBar.updateFromServiceStatus(status)
+                    if (status.owner == ControlOwner.USER_PAUSED) {
+                        if (speechController.isWakewordActive) {
+                            speechController.stop()
+                        }
+                        overlayBar.setWakewordListening(false, prefs.wakewordPhrase)
+                    } else if (!manualMicActive && !liveSessionActive && !commandInFlight && !ttsSpeaking) {
+                        syncWakewordLoop()
+                    }
+                } catch (t: Throwable) {
+                    LoftLog.error("a11y", "Status collector error: ${t.javaClass.simpleName}: ${t.message}")
+                }
+            }
+        }
+
+        syncWakewordLoop()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event == null) return
+        try {
+            val status = ServiceBridge.status.value
+
+            val root = try {
+                rootInActiveWindow
+            } catch (_: Throwable) {
+                null
+            }
+            val pkg = root?.packageName?.toString()
+                ?: event.packageName?.toString()
+                ?: status.activePackage
+
+            if (pkg == UiTreeFilter.SELF_PACKAGE) {
+                ServiceBridge.updateForeground(pkg, isSecure = false)
+                return
+            }
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                pkg.isNotBlank() &&
+                !isSystemOrImePackage(pkg) &&
+                pkg != lastExternalPackage
+            ) {
+                lastExternalPackage = pkg
+                markUserInteraction()
+                LoftLog.trace("focus", "External foreground app switched to $pkg; reset auto-focus idle timer")
+            }
+            val isSecure = detectSecureWindow(root)
+            ServiceBridge.updateForeground(pkg, isSecure)
+        } catch (t: Throwable) {
+            LoftLog.error("a11y", "onAccessibilityEvent error: ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
+    override fun onInterrupt() {
+        handleStopRequested("Systeem-onderbreking")
+    }
+
+    override fun onDestroy() {
+        unregisterAccessibilityButton()
+        unregisterScreenStateReceiver()
+        rawPrefs?.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        rawPrefs = null
+        statusCollectorJob?.cancel()
+        statusCollectorJob = null
+        directAudioFallbackJob?.cancel()
+        directAudioFallbackJob = null
+        silentVadCommandJob?.cancel()
+        silentVadCommandJob = null
+        ttsJob?.cancel()
+        ttsJob = null
+        focusIdleJob?.cancel()
+        focusIdleJob = null
+        FocusModeBridge.setActive(false)
+        stopLiveSession(reason = "AccessibilityService gestopt")
+        approvalOverlay.dismiss("AccessibilityService gestopt")
+        if (::speechOutput.isInitialized) {
+            try {
+                speechOutput.release()
+            } catch (t: Throwable) {
+                LoftLog.error("a11y", "speechOutput.release error: ${t.javaClass.simpleName}")
+            }
+        }
+        if (::speechController.isInitialized) {
+            try {
+                speechController.release()
+            } catch (t: Throwable) {
+                LoftLog.error("a11y", "speechController.release error: ${t.javaClass.simpleName}")
+            }
+        }
+        if (::overlayBar.isInitialized) {
+            try {
+                overlayBar.detach()
+            } catch (t: Throwable) {
+                LoftLog.error("a11y", "overlayBar.detach error: ${t.javaClass.simpleName}")
+            }
+        }
+        if (::audioBridge.isInitialized) {
+            try {
+                audioBridge.stopSilentWakewordLoop()
+                audioBridge.release()
+            } catch (t: Throwable) {
+                LoftLog.error("a11y", "audioBridge.release error: ${t.javaClass.simpleName}")
+            }
+        }
+        voiceForegroundNotifier.stop(this)
+        serviceScope.cancel()
+        ServiceBridge.detachService()
+        super.onDestroy()
+    }
+
+    fun toggleOverlayVisibility(): Boolean {
+        if (!::overlayBar.isInitialized) return false
+        return try {
+            val visible = overlayBar.toggleVisibility()
+            if (::prefs.isInitialized) {
+                prefs.overlayVisible = visible
+            }
+            ServiceBridge.updateOverlayVisibility(visible)
+            LoftLog.info("overlay", "Floating bar visibility toggled -> visible=$visible")
+            visible
+        } catch (t: Throwable) {
+            LoftLog.error("overlay", "toggleOverlayVisibility failed: ${t.javaClass.simpleName}: ${t.message}")
+            false
+        }
+    }
+
+    fun setOverlayVisible(visible: Boolean) {
+        if (!::overlayBar.isInitialized) return
+        try {
+            overlayBar.setVisible(visible)
+            if (::prefs.isInitialized) {
+                prefs.overlayVisible = visible
+            }
+            ServiceBridge.updateOverlayVisibility(visible)
+            LoftLog.info("overlay", "Floating bar visibility set -> visible=$visible")
+        } catch (t: Throwable) {
+            LoftLog.error("overlay", "setOverlayVisible($visible) failed: ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
+    private fun registerAccessibilityButton() {
+        try {
+            val callback = object : AccessibilityButtonController.AccessibilityButtonCallback() {
+                override fun onClicked(controller: AccessibilityButtonController?) {
+                    LoftLog.info("a11y", "Accessibility button clicked -> toggling floating bar")
+                    toggleOverlayVisibility()
+                }
+
+                override fun onAvailabilityChanged(
+                    controller: AccessibilityButtonController?,
+                    available: Boolean,
+                ) {
+                    LoftLog.debug("a11y", "Accessibility button availability changed: available=$available")
+                }
+            }
+            accessibilityButtonController.registerAccessibilityButtonCallback(callback)
+            accessibilityButtonCallback = callback
+            LoftLog.info("a11y", "Registered AccessibilityButtonCallback (service stays ON on shortcut tap)")
+        } catch (t: Throwable) {
+            LoftLog.error("a11y", "Could not register AccessibilityButtonCallback: ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
+    private fun unregisterAccessibilityButton() {
+        val callback = accessibilityButtonCallback ?: return
+        accessibilityButtonCallback = null
+        try {
+            accessibilityButtonController.unregisterAccessibilityButtonCallback(callback)
+        } catch (t: Throwable) {
+            LoftLog.warn("a11y", "Failed to unregister AccessibilityButtonCallback: ${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun registerScreenStateReceiver() {
+        if (screenStateReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_SCREEN_OFF -> {
+                        LoftLog.debug("a11y", "Screen OFF -> pausing wakeword loop to save battery")
+                        syncWakewordLoop()
+                    }
+                    Intent.ACTION_SCREEN_ON -> {
+                        LoftLog.debug("a11y", "Screen ON -> syncing wakeword loop")
+                        syncWakewordLoop()
+                    }
+                }
+            }
+        }
+        try {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            }
+            ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenStateReceiver = receiver
+        } catch (t: Throwable) {
+            LoftLog.warn("a11y", "Could not register screen state receiver: ${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun unregisterScreenStateReceiver() {
+        val receiver = screenStateReceiver ?: return
+        screenStateReceiver = null
+        try {
+            unregisterReceiver(receiver)
+        } catch (_: Throwable) {
+            // Receiver may already be unregistered during teardown.
+        }
+    }
+
+    private fun isScreenInteractive(): Boolean {
+        return try {
+            getSystemService(PowerManager::class.java)?.isInteractive != false
+        } catch (_: Throwable) {
+            true
+        }
+    }
+
+    private fun syncAudioPreferences() {
+        if (!::prefs.isInitialized) return
+        val fx = AudioFxSettings(
+            volumePercent = prefs.audioVolumePercent,
+            bassPercent = prefs.audioBassPercent,
+            trebleDb = prefs.audioTrebleDb,
+            reverbPreset = prefs.audioReverbPreset,
+        )
+        if (::audioBridge.isInitialized) {
+            audioBridge.updateFxSettings(fx)
+        }
+        if (::speechOutput.isInitialized) {
+            speechOutput.elevenLabsVoiceId = prefs.elevenLabsVoiceId
+            speechOutput.updateFxSettings(fx)
+        }
+        LoftLog.debug(
+            "audio-fx",
+            "Synced FX: vol=${fx.volumePercent}% bass=${fx.bassPercent}% treble=${fx.trebleDb}dB reverb=${fx.reverbPreset} customVoice=${prefs.elevenLabsVoiceId.isNotBlank()}",
+        )
+    }
+
+    fun speakTestPhrase(text: String = ServiceBridge.DEFAULT_TEST_PHRASE) {
+        if (!::prefs.isInitialized || !::speechOutput.isInitialized) return
+        syncAudioPreferences()
+        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val effectiveNetworkMode = prefs.networkModeOverride ?: profile.networkMode
+        val engine = if (prefs.ttsEngine == LoftPrefs.TTS_OFF) {
+            LoftPrefs.TTS_ANDROID
+        } else {
+            prefs.ttsEngine
+        }
+        LoftLog.info("tts", "Playing voice test phrase via engine=$engine mode=${effectiveNetworkMode.name}")
+        speakFeedback(text, effectiveNetworkMode, engineOverride = engine)
+    }
+
+    private fun markUserInteraction() {
+        lastUserInteractionMs = System.currentTimeMillis()
+    }
+
+    private fun markConversationActivity() {
+        lastConversationActivityMs = System.currentTimeMillis()
+    }
+
+    private fun isConversationActive(): Boolean =
+        liveSessionActive || commandInFlight || ttsSpeaking || manualMicActive
+
+    private fun isEligibleForAutoFocus(nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (isConversationActive()) return true
+        val last = lastConversationActivityMs
+        return last > 0L && (nowMs - last) < FOCUS_POST_REPLY_GRACE_MS
+    }
+
+    private fun isSystemOrImePackage(pkg: String): Boolean {
+        val lower = pkg.lowercase()
+        return lower == "com.android.systemui" ||
+            lower == "android" ||
+            lower == "com.samsung.android.honeyboard" ||
+            lower.contains("inputmethod") ||
+            lower.contains("keyboard") ||
+            lower.contains("gboard") ||
+            lower.contains("swiftkey")
+    }
+
+    private fun scheduleAutoFocusCheck() {
+        if (!::prefs.isInitialized) return
+        val idleSec = prefs.focusIdleSec
+        if (idleSec <= 0 || FocusModeBridge.state.value.isActive) return
+        if (focusIdleJob?.isActive == true) return
+
+        LoftLog.debug("focus", "Auto-Focus armed (idleSec=${idleSec}s, grace=${FOCUS_POST_REPLY_GRACE_MS / 1000L}s)")
+        focusIdleJob = serviceScope.launch {
+            var lastLoggedSec = -1L
+            while (isActive && !FocusModeBridge.state.value.isActive) {
+                val nowMs = System.currentTimeMillis()
+                if (!isEligibleForAutoFocus(nowMs)) {
+                    LoftLog.debug("focus", "Auto-Focus disarmed: conversation & grace window ended")
+                    break
+                }
+                val configuredIdle = prefs.focusIdleSec
+                if (configuredIdle <= 0) break
+                val elapsedMs = (nowMs - lastUserInteractionMs).coerceAtLeast(0L)
+                val elapsedSec = elapsedMs / 1000L
+                if (elapsedSec != lastLoggedSec && (elapsedSec == 1L || elapsedSec % 2L == 0L)) {
+                    lastLoggedSec = elapsedSec
+                    LoftLog.debug(
+                        "focus",
+                        "Auto-Focus idle ${elapsedSec}s/${configuredIdle}s (active=${isConversationActive()}, grace=true)",
+                    )
+                }
+                val shouldLaunch = FocusModeBridge.shouldAutoLaunchFocus(
+                    isConversationActive = true,
+                    isFocusAlreadyActive = FocusModeBridge.state.value.isActive,
+                    idleSec = configuredIdle,
+                    nowMs = nowMs,
+                    lastUserInteractionMs = lastUserInteractionMs,
+                )
+                if (shouldLaunch && isScreenInteractive() && !ServiceBridge.status.value.isSecureWindow) {
+                    launchFocusModeActivity(elapsedSec, configuredIdle)
+                    break
+                }
+                delay(500L)
+            }
+            focusIdleJob = null
+        }
+    }
+
+    private fun launchFocusModeActivity(elapsedSec: Long, targetSec: Int) {
+        try {
+            val intent = Intent(this, FocusModeActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            startActivity(intent)
+            LoftLog.info("focus", "Auto-launched FocusModeActivity after ${elapsedSec}s idle (target=${targetSec}s)")
+        } catch (t: Throwable) {
+            LoftLog.warn("focus", "Could not launch FocusModeActivity: ${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun speakFeedback(
+        text: String,
+        networkMode: NetworkMode,
+        engineOverride: String? = null,
+    ) {
+        if (liveSessionActive || !::speechOutput.isInitialized || !::prefs.isInitialized) return
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        val engine = engineOverride ?: prefs.ttsEngine
+        if (engine == LoftPrefs.TTS_OFF) return
+        syncAudioPreferences()
+        markConversationActivity()
+        ttsJob?.cancel()
+        ttsSpeaking = true
+        if (::speechController.isInitialized && speechController.isWakewordActive) {
+            speechController.stop()
+        }
+        if (::overlayBar.isInitialized) {
+            overlayBar.setWakewordListening(false, prefs.wakewordPhrase)
+        }
+        ttsJob = serviceScope.launch {
+            try {
+                speechOutput.speak(clean, engine, networkMode)
+            } catch (t: Throwable) {
+                LoftLog.warn("tts", "Speech feedback failed: ${t.javaClass.simpleName}")
+            } finally {
+                ttsSpeaking = false
+                markConversationActivity()
+                syncWakewordLoop()
+            }
+        }
+    }
+
+    suspend fun handleCommand(input: String): StepExecutionResult {
+        val cleanInput = input.trim()
+        if (cleanInput.isEmpty()) {
+            return StepExecutionResult.Failed("Lege opdracht.")
+        }
+
+        commandInFlight = true
+        markConversationActivity()
+        if (::audioBridge.isInitialized && audioBridge.isSilentWakewordActive) {
+            audioBridge.stopSilentWakewordLoop()
+        }
+        if (::speechController.isInitialized && speechController.isWakewordActive) {
+            speechController.stop()
+        }
+        if (::overlayBar.isInitialized && ::prefs.isInitialized) {
+            overlayBar.setWakewordListening(false, prefs.wakewordPhrase)
+        }
+        FocusModeBridge.updateConversation(
+            speaker = FocusSpeaker.USER,
+            liveText = cleanInput,
+            userSubtitle = cleanInput,
+            modelName = ProfileCatalog.resolve(prefs.selectedProfileId).model,
+        )
+        scheduleAutoFocusCheck()
+
+        return try {
+            LoftLog.debug("router", "Routing command (${cleanInput.length} chars)")
+            val snapshot = snapshotUiTree()
+            when (val decision = CommandRouter.route(cleanInput, snapshot)) {
+                is RouteDecision.Control -> {
+                    when (decision.signal) {
+                        ControlSignal.USER_TAKEOVER -> {
+                            handleStopRequested("Spraakcommando: stop")
+                            StepExecutionResult.Executed
+                        }
+                        ControlSignal.RESUME_LOFT -> {
+                            ServiceBridge.clearPause()
+                            if (::overlayBar.isInitialized) {
+                                overlayBar.showError(null)
+                                overlayBar.updateState { it.copy(hudText = "Loft hervat") }
+                            }
+                            StepExecutionResult.Executed
+                        }
+                    }
+                }
+
+                is RouteDecision.Tier0 -> {
+                    LoftLog.info("router", "Tier0 matched (${decision.steps.size} steps)")
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.showError(null)
+                        overlayBar.updateState { it.copy(hudText = decision.spokenReply) }
+                    }
+                    executeValidatedBatch(
+                        steps = decision.steps,
+                        expectedPackage = snapshot.packageName.ifBlank { null },
+                    )
+                }
+
+                is RouteDecision.Tier1 -> {
+                    val targetLabel = decision.matchedNode.text
+                        .ifBlank { decision.matchedNode.contentDescription }
+                        .ifBlank { decision.step.label }
+                    LoftLog.info("router", "Tier1 matched unique node=${decision.matchedNode.id}")
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.showError(null)
+                        overlayBar.updateState { it.copy(hudText = "Tik: $targetLabel") }
+                    }
+                    executeValidatedBatch(
+                        steps = listOf(decision.step),
+                        expectedPackage = snapshot.packageName.ifBlank { null },
+                        targetLabels = listOf(targetLabel),
+                    )
+                }
+
+                is RouteDecision.Tier2 -> executeTier2Command(decision.prompt, snapshot)
+            }
+        } finally {
+            commandInFlight = false
+            markConversationActivity()
+            scheduleAutoFocusCheck()
+            syncWakewordLoop()
+        }
+    }
+
+    private suspend fun executeTier2Command(
+        prompt: String,
+        snapshot: UiSnapshot,
+        audioBase64Wav: String? = null,
+    ): StepExecutionResult {
+        if (!::prefs.isInitialized || !::tier2Executor.isInitialized) {
+            return StepExecutionResult.Failed("Tier 2 engine is nog niet klaar.")
+        }
+
+        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val effectiveNetworkMode = prefs.networkModeOverride ?: profile.networkMode
+        val customBaseUrl = prefs.customLanBaseUrl.ifBlank { null }
+
+        var currentSnapshot = snapshot
+        var currentPrompt = prompt
+        var currentAudio = audioBase64Wav
+        var lastOutcome: StepExecutionResult = StepExecutionResult.Executed
+
+        for (round in 1..MAX_TIER2_ROUNDS) {
+            if (!coroutineContext.isActive) {
+                return StepExecutionResult.Failed("Opdracht geannuleerd.")
+            }
+
+            if (::overlayBar.isInitialized) {
+                overlayBar.showError(null)
+                overlayBar.updateState {
+                    it.copy(hudText = if (round == 1) "Denken…" else "Vervolgstap $round/$MAX_TIER2_ROUNDS…")
+                }
+            }
+            FocusModeBridge.updateConversation(
+                speaker = FocusSpeaker.THINKING,
+                liveText = if (round == 1) "Loft denkt na…" else "Vervolgstap $round/$MAX_TIER2_ROUNDS…",
+                userSubtitle = currentPrompt,
+                modelName = profile.model,
+            )
+            scheduleAutoFocusCheck()
+
+            val screenshotBase64 = if (effectiveNetworkMode != NetworkMode.AIR_GAPPED &&
+                !currentSnapshot.isSecure &&
+                profile.supportsVision
+            ) {
+                when (val frame = captureFrame(maxEdge = 1024)) {
+                    is CaptureResult.Success -> Base64.getEncoder().encodeToString(frame.jpegBytes)
+                    else -> null
+                }
+            } else {
+                null
+            }
+
+            val epochBeforeRequest = ServiceBridge.status.value.epoch
+            val result = tier2Executor.execute(
+                prompt = currentPrompt,
+                profile = profile,
+                networkMode = effectiveNetworkMode,
+                snapshot = currentSnapshot,
+                screenshotBase64Jpeg = screenshotBase64,
+                audioBase64Wav = currentAudio,
+                customBaseUrl = customBaseUrl,
+            )
+
+            // Abort immediately if Stop or a new session changed epoch while the model was thinking.
+            if (!coroutineContext.isActive || ServiceBridge.status.value.epoch != epochBeforeRequest) {
+                LoftLog.info("tier2", "Discarded Tier 2 round $round result after session stop/change")
+                return StepExecutionResult.Failed("Gestopt tijdens wachten op AI.")
+            }
+
+            when (result) {
+                is Tier2Result.ActionPlan -> {
+                    val replyText = result.spokenReply.ifBlank { "Actie uitvoeren…" }
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.showError(null)
+                        overlayBar.updateState { it.copy(hudText = replyText) }
+                    }
+                    FocusModeBridge.updateConversation(
+                        speaker = FocusSpeaker.LOFT,
+                        liveText = replyText,
+                        modelName = profile.model,
+                    )
+                    lastOutcome = executeValidatedBatch(
+                        steps = result.steps,
+                        expectedPackage = currentSnapshot.packageName.ifBlank { null },
+                        targetLabels = result.targetLabels,
+                    )
+                    if (lastOutcome is StepExecutionResult.Failed) {
+                        return lastOutcome
+                    }
+                    if (!result.needsFollowUp || round >= MAX_TIER2_ROUNDS) {
+                        speakFeedback(result.spokenReply, effectiveNetworkMode)
+                        return lastOutcome
+                    }
+
+                    // Prepare next bounded continuation round with full Stop/epoch/cancel recheck.
+                    val epochAfterBatch = ServiceBridge.status.value.epoch
+                    delay(TIER2_FOLLOWUP_SETTLE_MS)
+                    if (!coroutineContext.isActive ||
+                        ServiceBridge.status.value.epoch != epochAfterBatch ||
+                        ServiceBridge.status.value.owner == ControlOwner.USER_PAUSED
+                    ) {
+                        LoftLog.info("tier2", "Aborted Tier 2 continuation before round ${round + 1}")
+                        return StepExecutionResult.Failed("Vervolgstap gestopt.")
+                    }
+                    currentSnapshot = snapshotUiTree()
+                    if (currentSnapshot.isSecure) {
+                        LoftLog.warn("tier2", "Stopped Tier 2 continuation: active screen is FLAG_SECURE")
+                        return StepExecutionResult.Failed("Gestopt: beveiligd scherm actief.")
+                    }
+                    currentAudio = null
+                    currentPrompt = if (prompt.isNotBlank()) {
+                        "Vervolg op opdracht: $prompt (ronde ${round + 1}/$MAX_TIER2_ROUNDS)"
+                    } else {
+                        "Vervolg op spraakopdracht (ronde ${round + 1}/$MAX_TIER2_ROUNDS)"
+                    }
+                }
+
+                is Tier2Result.ReplyOnly -> {
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.showError(null)
+                        overlayBar.updateState { it.copy(hudText = result.spokenReply) }
+                    }
+                    FocusModeBridge.updateConversation(
+                        speaker = FocusSpeaker.LOFT,
+                        liveText = result.spokenReply,
+                        modelName = profile.model,
+                    )
+                    speakFeedback(result.spokenReply, effectiveNetworkMode)
+                    return StepExecutionResult.Executed
+                }
+
+                is Tier2Result.Blocked -> {
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.updateState {
+                            it.copy(hudText = if (result.needsKey) "Sleutel vereist" else "Lokaal actief")
+                        }
+                        overlayBar.showError(result.userMessage)
+                    }
+                    return StepExecutionResult.Failed(result.userMessage)
+                }
+
+                is Tier2Result.Error -> {
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.updateState { it.copy(hudText = "Fout") }
+                        overlayBar.showError(result.userMessage)
+                    }
+                    return StepExecutionResult.Failed(result.userMessage)
+                }
+            }
+        }
+        return lastOutcome
+    }
+
+    private fun handleMicToggle(active: Boolean) {
+        if (!::speechController.isInitialized || !::audioBridge.isInitialized) return
+
+        if (!active) {
+            if (audioBridge.isRecordingUtterance) {
+                LoftLog.info("speech", "2nd Mic tap detected during AudioRecord capture -> stopping early and sending")
+                audioBridge.stopUtteranceEarly()
+                if (::overlayBar.isInitialized) {
+                    overlayBar.updateState { it.copy(micActive = false, hudText = "Verwerken…") }
+                }
+                return
+            }
+            manualMicActive = false
+            directAudioFallbackJob?.cancel()
+            directAudioFallbackJob = null
+            stopLiveSession(reason = "Gebruiker zette microfoon uit")
+            speechController.stop()
+            if (::overlayBar.isInitialized) {
+                overlayBar.updateState {
+                    it.copy(micActive = false, hudText = OverlayUiState.IDLE_PROMPT_TEXT)
+                }
+            }
+            syncWakewordLoop()
+            return
+        }
+
+        if (!speechController.hasRecordPermission()) {
+            manualMicActive = false
+            if (::overlayBar.isInitialized) {
+                overlayBar.updateState { it.copy(micActive = false) }
+                overlayBar.showError("Microfoonpermissie vereist om te luisteren.")
+            }
+            return
+        }
+
+        // Pause wakeword loop cleanly while manual Mic capture or Live session owns the microphone.
+        audioBridge.stopSilentWakewordLoop()
+        speechController.resetPermissionBlock()
+        speechController.stop()
+        if (::overlayBar.isInitialized) {
+            overlayBar.setWakewordListening(false, prefs.wakewordPhrase)
+            overlayBar.showError(null)
+        }
+
+        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val effectiveNetworkMode = prefs.networkModeOverride ?: profile.networkMode
+        val googleKey = vault.readKey("google")?.trim().orEmpty()
+
+        if (profile.supportsLiveAudio &&
+            effectiveNetworkMode != NetworkMode.AIR_GAPPED &&
+            googleKey.isNotEmpty()
+        ) {
+            startGeminiLiveSession(googleKey, profile.model, effectiveNetworkMode)
+            return
+        }
+
+        startOneShotVoiceCapture()
+    }
+
+    private fun startOneShotVoiceCapture() {
+        manualMicActive = true
+        markConversationActivity()
+        voiceForegroundNotifier.start(this, "Luisteren naar spraakopdracht")
+        if (::overlayBar.isInitialized) {
+            overlayBar.updateState { it.copy(micActive = true, hudText = "Luisteren…") }
+        }
+        FocusModeBridge.updateConversation(
+            speaker = FocusSpeaker.LISTENING,
+            liveText = "Luisteren…",
+            modelName = ProfileCatalog.resolve(prefs.selectedProfileId).model,
+        )
+        scheduleAutoFocusCheck()
+        speechController.listenOnce(
+            onResult = { transcript ->
+                manualMicActive = false
+                if (::overlayBar.isInitialized) {
+                    overlayBar.updateState { it.copy(micActive = false, hudText = transcript) }
+                }
+                FocusModeBridge.updateConversation(
+                    speaker = FocusSpeaker.USER,
+                    liveText = transcript,
+                    userSubtitle = transcript,
+                )
+                serviceScope.launch {
+                    handleCommand(transcript)
+                    syncWakewordLoop()
+                }
+            },
+            onFallbackAudioNeeded = { reason, speechServicePkg ->
+                startDirectAudioFallback(reason, speechServicePkg)
+            },
+            onError = { errorMsg ->
+                manualMicActive = false
+                if (::overlayBar.isInitialized) {
+                    overlayBar.updateState {
+                        it.copy(micActive = false, hudText = OverlayUiState.IDLE_PROMPT_TEXT)
+                    }
+                    overlayBar.showError(errorMsg)
+                }
+                FocusModeBridge.setAudioLevel(0f)
+                syncWakewordLoop()
+            },
+        )
+    }
+
+    private fun startDirectAudioFallback(
+        reason: String,
+        speechServicePkg: String?,
+    ) {
+        if (!::prefs.isInitialized || !::audioBridge.isInitialized) {
+            manualMicActive = false
+            syncWakewordLoop()
+            return
+        }
+
+        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val effectiveNetworkMode = prefs.networkModeOverride ?: profile.networkMode
+        if (effectiveNetworkMode == NetworkMode.AIR_GAPPED) {
+            manualMicActive = false
+            val pkgHint = speechServicePkg?.let { " ($it)" }.orEmpty()
+            val message = "Android spraakdienst mist microfoonrechten$pkgHint — open Instellen voor 1-tap herstel."
+            LoftLog.warn("speech", "Direct audio cloud fallback skipped in AIR_GAPPED: $reason")
+            if (::overlayBar.isInitialized) {
+                overlayBar.updateState {
+                    it.copy(micActive = false, hudText = "Spraakdienst geblokkeerd")
+                }
+                overlayBar.showError(message)
+            }
+            syncWakewordLoop()
+            return
+        }
+
+        LoftLog.info("speech", "Switching manual mic to direct AudioRecord WAV fallback ($reason)")
+        voiceForegroundNotifier.start(this, "Directe microfoonopname actief")
+        if (::overlayBar.isInitialized) {
+            overlayBar.updateState { it.copy(micActive = true, hudText = "Direct opnemen…") }
+        }
+        FocusModeBridge.updateConversation(
+            speaker = FocusSpeaker.LISTENING,
+            liveText = "Spreek nu…",
+            modelName = profile.model,
+        )
+        scheduleAutoFocusCheck()
+
+        directAudioFallbackJob?.cancel()
+        directAudioFallbackJob = serviceScope.launch {
+            try {
+                val wavBytes = audioBridge.recordUtteranceWav()
+                manualMicActive = false
+                if (wavBytes == null || wavBytes.isEmpty()) {
+                    if (::overlayBar.isInitialized) {
+                        overlayBar.updateState {
+                            it.copy(micActive = false, hudText = OverlayUiState.IDLE_PROMPT_TEXT)
+                        }
+                        overlayBar.showError("Geen spraak gehoord via directe microfoon.")
+                    }
+                    FocusModeBridge.setAudioLevel(0f)
+                    return@launch
+                }
+
+                if (::overlayBar.isInitialized) {
+                    overlayBar.updateState { it.copy(micActive = false, hudText = "Verwerken…") }
+                }
+                val audioBase64Wav = Base64.getEncoder().encodeToString(wavBytes)
+                val snapshot = snapshotUiTree()
+                commandInFlight = true
+                try {
+                    executeTier2Command(
+                        prompt = "",
+                        snapshot = snapshot,
+                        audioBase64Wav = audioBase64Wav,
+                    )
+                } finally {
+                    commandInFlight = false
+                }
+            } catch (t: Throwable) {
+                manualMicActive = false
+                val safe = LoftLog.sanitize(t.message ?: t.javaClass.simpleName)
+                LoftLog.error("speech", "Direct audio fallback failed: $safe")
+                if (::overlayBar.isInitialized) {
+                    overlayBar.updateState { it.copy(micActive = false, hudText = "Fout") }
+                    overlayBar.showError("Directe spraakopname mislukt: $safe")
+                }
+            } finally {
+                directAudioFallbackJob = null
+                syncWakewordLoop()
+            }
+        }
+    }
+
+    private fun handleSilentVadUtterance(wavBytes: ByteArray) {
+        if (wavBytes.isEmpty() || commandInFlight || manualMicActive || liveSessionActive) return
+        if (!::prefs.isInitialized || !::audioBridge.isInitialized) return
+
+        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val effectiveNetworkMode = prefs.networkModeOverride ?: profile.networkMode
+
+        // Security invariant: never upload recorded audio to cloud in AIR_GAPPED mode.
+        if (effectiveNetworkMode == NetworkMode.AIR_GAPPED) {
+            LoftLog.info("wakeword", "Silent VAD utterance ignored in AIR_GAPPED (no cloud audio upload)")
+            if (::overlayBar.isInitialized) {
+                overlayBar.updateState { it.copy(hudText = "100% privé · gebruik Typ") }
+            }
+            return
+        }
+
+        commandInFlight = true
+        markConversationActivity()
+        audioBridge.stopSilentWakewordLoop()
+        if (::overlayBar.isInitialized) {
+            overlayBar.setWakewordListening(false, prefs.wakewordPhrase)
+            overlayBar.updateState { it.copy(hudText = "Verwerken…") }
+        }
+        FocusModeBridge.updateConversation(
+            speaker = FocusSpeaker.THINKING,
+            liveText = "Loft luistert en verwerkt…",
+            modelName = profile.model,
+        )
+        scheduleAutoFocusCheck()
+
+        silentVadCommandJob?.cancel()
+        silentVadCommandJob = serviceScope.launch {
+            try {
+                val audioBase64Wav = Base64.getEncoder().encodeToString(wavBytes)
+                val snapshot = snapshotUiTree()
+                executeTier2Command(
+                    prompt = "",
+                    snapshot = snapshot,
+                    audioBase64Wav = audioBase64Wav,
+                )
+            } catch (t: Throwable) {
+                val safe = LoftLog.sanitize(t.message ?: t.javaClass.simpleName)
+                LoftLog.error("wakeword", "Silent VAD utterance handling failed: $safe")
+                if (::overlayBar.isInitialized) {
+                    overlayBar.showError("Spraakverwerking mislukt: $safe")
+                }
+            } finally {
+                commandInFlight = false
+                silentVadCommandJob = null
+                markConversationActivity()
+                scheduleAutoFocusCheck()
+                FocusModeBridge.setAudioLevel(0f)
+                syncWakewordLoop()
+            }
+        }
+    }
+
+    private fun startGeminiLiveSession(
+        apiKey: String,
+        model: String,
+        networkMode: NetworkMode,
+    ) {
+        liveSessionActive = true
+        manualMicActive = true
+        markConversationActivity()
+        voiceForegroundNotifier.start(this, "Gemini Live spraak actief")
+        if (::overlayBar.isInitialized) {
+            overlayBar.updateState { it.copy(micActive = true, hudText = "Live verbinden…") }
+        }
+        FocusModeBridge.updateConversation(
+            speaker = FocusSpeaker.THINKING,
+            liveText = "Gemini Live verbinden…",
+            modelName = model,
+        )
+        scheduleAutoFocusCheck()
+
+        try {
+            geminiLiveClient.connect(
+                apiKey = apiKey,
+                model = model,
+                networkMode = networkMode,
+                listener = object : GeminiLiveClient.Listener {
+                    override fun onSetupComplete() {
+                        serviceScope.launch {
+                            if (!liveSessionActive) return@launch
+                            val started = audioBridge.startCapture(serviceScope) { pcmChunk ->
+                                if (liveSessionActive) {
+                                    geminiLiveClient.sendAudioChunkPcm16(pcmChunk)
+                                }
+                            }
+                            if (!started) {
+                                stopLiveSession("Kon audio-opname niet starten")
+                                if (::overlayBar.isInitialized) {
+                                    overlayBar.showError("Microfoon kon niet starten voor Live.")
+                                }
+                                syncWakewordLoop()
+                                return@launch
+                            }
+                            if (::overlayBar.isInitialized) {
+                                overlayBar.updateState { it.copy(micActive = true, hudText = "Live luisteren…") }
+                            }
+                            FocusModeBridge.updateConversation(
+                                speaker = FocusSpeaker.LISTENING,
+                                liveText = "Live verbonden — spreek maar.",
+                                modelName = model,
+                            )
+                            scheduleAutoFocusCheck()
+                            startLiveFrameLoop()
+                        }
+                    }
+
+                    override fun onInputTranscript(text: String) {
+                        serviceScope.launch {
+                            val clean = text.trim()
+                            if (clean.isNotEmpty()) {
+                                markConversationActivity()
+                                if (::overlayBar.isInitialized) {
+                                    overlayBar.updateState { it.copy(hudText = clean) }
+                                }
+                                FocusModeBridge.updateConversation(
+                                    speaker = FocusSpeaker.USER,
+                                    liveText = clean,
+                                    userSubtitle = clean,
+                                    modelName = model,
+                                )
+                            }
+                        }
+                    }
+
+                    override fun onOutputTranscript(text: String) {
+                        serviceScope.launch {
+                            val clean = text.trim()
+                            if (clean.isNotEmpty()) {
+                                markConversationActivity()
+                                if (::overlayBar.isInitialized) {
+                                    overlayBar.updateState { it.copy(hudText = clean) }
+                                }
+                                FocusModeBridge.updateConversation(
+                                    speaker = FocusSpeaker.LOFT,
+                                    liveText = clean,
+                                    modelName = model,
+                                )
+                            }
+                        }
+                    }
+
+                    override fun onAudioPcm24k(pcmBytes: ByteArray) {
+                        if (liveSessionActive) {
+                            audioBridge.playPcm24k(pcmBytes)
+                        }
+                    }
+
+                    override fun onToolCall(callId: String, name: String, steps: List<LoftStep>) {
+                        serviceScope.launch {
+                            val snap = snapshotUiTree()
+                            val outcome = executeValidatedBatch(
+                                steps = steps,
+                                expectedPackage = snap.packageName.ifBlank { null },
+                            )
+                            val outputText = when (outcome) {
+                                is StepExecutionResult.Executed -> "ok"
+                                is StepExecutionResult.Failed -> "failed: ${outcome.reason}"
+                            }
+                            val nextFrame = if (!snap.isSecure) {
+                                when (val cap = captureFrame(maxEdge = 1024)) {
+                                    is CaptureResult.Success -> cap.jpegBytes
+                                    else -> null
+                                }
+                            } else {
+                                null
+                            }
+                            geminiLiveClient.sendToolResponse(
+                                callId = callId,
+                                output = outputText,
+                                name = name,
+                                jpegBytes = nextFrame,
+                            )
+                        }
+                    }
+
+                    override fun onInterrupted() {
+                        audioBridge.stopPlayback()
+                        FocusModeBridge.setAudioLevel(0f)
+                    }
+
+                    override fun onError(message: String, cause: Throwable?) {
+                        serviceScope.launch {
+                            stopLiveSession("Live fout")
+                            if (::overlayBar.isInitialized) {
+                                overlayBar.showError("Gemini Live: ${LoftLog.sanitize(message)}")
+                            }
+                            syncWakewordLoop()
+                        }
+                    }
+
+                    override fun onClosed(code: Int, reason: String) {
+                        serviceScope.launch {
+                            stopLiveSession("Live gesloten")
+                            syncWakewordLoop()
+                        }
+                    }
+                },
+            )
+        } catch (t: Throwable) {
+            stopLiveSession("Live geblokkeerd")
+            val safe = LoftLog.sanitize(t.message ?: t.javaClass.simpleName)
+            LoftLog.warn("gemini-live", "Could not start Live session: $safe")
+            if (::overlayBar.isInitialized) {
+                overlayBar.showError(safe)
+            }
+            syncWakewordLoop()
+        }
+    }
+
+    private fun startLiveFrameLoop() {
+        liveFrameJob?.cancel()
+        liveFrameJob = serviceScope.launch {
+            while (isActive && liveSessionActive && geminiLiveClient.isConnected()) {
+                val status = ServiceBridge.status.value
+                if (!status.isSecureWindow) {
+                    val frame = captureFrame(maxEdge = 1024)
+                    if (frame is CaptureResult.Success && liveSessionActive) {
+                        geminiLiveClient.sendScreenFrameJpeg(frame.jpegBytes)
+                    }
+                }
+                delay(1_050L)
+            }
+        }
+    }
+
+    private fun stopLiveSession(reason: String) {
+        liveSessionActive = false
+        manualMicActive = false
+        liveFrameJob?.cancel()
+        liveFrameJob = null
+        geminiLiveClient.close(reason)
+        if (::audioBridge.isInitialized) {
+            audioBridge.stopCapture()
+            audioBridge.stopPlayback()
+        }
+        FocusModeBridge.setAudioLevel(0f)
+        if (::overlayBar.isInitialized) {
+            overlayBar.updateState { it.copy(micActive = false) }
+        }
+    }
+
+    private fun syncWakewordLoop() {
+        if (!::prefs.isInitialized ||
+            !::speechController.isInitialized ||
+            !::audioBridge.isInitialized ||
+            !::overlayBar.isInitialized
+        ) return
+        try {
+            val status = ServiceBridge.status.value
+            val phrase = prefs.wakewordPhrase
+            val wakeMode = prefs.wakewordMode
+            val canListenInBackground = wakeMode != LoftPrefs.WAKEWORD_OFF &&
+                isScreenInteractive() &&
+                speechController.hasRecordPermission() &&
+                status.connected &&
+                status.owner != ControlOwner.USER_PAUSED &&
+                !manualMicActive &&
+                !liveSessionActive &&
+                !commandInFlight &&
+                !ttsSpeaking
+
+            if (!canListenInBackground) {
+                if (audioBridge.isSilentWakewordActive) {
+                    audioBridge.stopSilentWakewordLoop()
+                }
+                if (speechController.isWakewordActive) {
+                    speechController.stop()
+                }
+                overlayBar.setWakewordListening(false, phrase)
+                if (!manualMicActive && !liveSessionActive && !commandInFlight && !ttsSpeaking) {
+                    voiceForegroundNotifier.stop(this)
+                }
+                return
+            }
+
+            when (wakeMode) {
+                LoftPrefs.WAKEWORD_SILENT_VAD -> {
+                    if (speechController.isWakewordActive) {
+                        speechController.stop()
+                    }
+                    voiceForegroundNotifier.start(this, "Stil luisteren (VAD)")
+                    overlayBar.setWakewordListening(true, phrase)
+                    if (!audioBridge.isSilentWakewordActive) {
+                        val started = audioBridge.startSilentWakewordLoop(
+                            scope = serviceScope,
+                            onSpeechDetected = { wavBytes ->
+                                handleSilentVadUtterance(wavBytes)
+                            },
+                            onAudioLevel = { level ->
+                                FocusModeBridge.setAudioLevel(level)
+                            },
+                        )
+                        if (!started) {
+                            overlayBar.setWakewordListening(false, phrase)
+                            voiceForegroundNotifier.stop(this)
+                        }
+                    }
+                }
+
+                LoftPrefs.WAKEWORD_CONTINUOUS -> {
+                    if (audioBridge.isSilentWakewordActive) {
+                        audioBridge.stopSilentWakewordLoop()
+                    }
+                    if (speechController.isPermissionBlocked) {
+                        overlayBar.setWakewordListening(false, phrase)
+                        voiceForegroundNotifier.stop(this)
+                        return
+                    }
+                    voiceForegroundNotifier.start(this, "Luistert naar \"$phrase\"")
+                    overlayBar.setWakewordListening(true, phrase)
+                    if (speechController.isWakewordActive) return
+
+                    speechController.startWakewordLoop(
+                        wakeword = phrase,
+                        onWakeOnly = {
+                            LoftLog.info("wakeword", "Wakeword \"$phrase\" detected; listening for command")
+                            overlayBar.setWakewordListening(false, phrase)
+                            startOneShotVoiceCapture()
+                        },
+                        onCommand = { command ->
+                            overlayBar.setWakewordListening(false, phrase)
+                            serviceScope.launch {
+                                try {
+                                    handleCommand(command)
+                                } finally {
+                                    syncWakewordLoop()
+                                }
+                            }
+                        },
+                        onStatus = { statusText ->
+                            LoftLog.debug("wakeword", statusText)
+                            if (speechController.isPermissionBlocked || !speechController.isWakewordActive) {
+                                overlayBar.setWakewordListening(false, phrase)
+                                if (!manualMicActive && !liveSessionActive && !commandInFlight) {
+                                    voiceForegroundNotifier.stop(this)
+                                }
+                            }
+                        },
+                    )
+                }
+
+                else -> {
+                    if (audioBridge.isSilentWakewordActive) audioBridge.stopSilentWakewordLoop()
+                    if (speechController.isWakewordActive) speechController.stop()
+                    overlayBar.setWakewordListening(false, phrase)
+                    voiceForegroundNotifier.stop(this)
+                }
+            }
+        } catch (t: Throwable) {
+            LoftLog.error("wakeword", "syncWakewordLoop error: ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
+    private fun handleStopRequested(reason: String) {
+        commandInFlight = false
+        ttsSpeaking = false
+        lastConversationActivityMs = 0L
+        directAudioFallbackJob?.cancel()
+        directAudioFallbackJob = null
+        silentVadCommandJob?.cancel()
+        silentVadCommandJob = null
+        focusIdleJob?.cancel()
+        focusIdleJob = null
+        ttsJob?.cancel()
+        ttsJob = null
+        if (::speechOutput.isInitialized) {
+            speechOutput.stop()
+        }
+        stopLiveSession(reason)
+        if (::audioBridge.isInitialized) {
+            audioBridge.stopSilentWakewordLoop()
+        }
+        approvalOverlay.dismiss(reason)
+        if (::speechController.isInitialized) {
+            speechController.stop()
+        }
+        voiceForegroundNotifier.stop(this)
+        FocusModeBridge.setAudioLevel(0f)
+        FocusModeBridge.updateConversation(FocusSpeaker.IDLE, FocusModeUiState.DEFAULT_IDLE_TEXT)
+        if (::overlayBar.isInitialized) {
+            overlayBar.setWakewordListening(false, if (::prefs.isInitialized) prefs.wakewordPhrase else LoftPrefs.DEFAULT_WAKEWORD)
+            overlayBar.updateState { it.copy(micActive = false, textInputVisible = false) }
+        }
+        ServiceBridge.stopActiveSession(reason)
+    }
+
+    private fun openDiagnosticsScreen() {
+        try {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_OPEN_DIAGNOSTICS, true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            startActivity(intent)
+        } catch (t: Throwable) {
+            LoftLog.warn("overlay", "Could not open diagnostics activity: ${t.javaClass.simpleName}")
+        }
+    }
+
+    fun snapshotUiTree(): UiSnapshot {
+        val root = try {
+            rootInActiveWindow
+        } catch (_: Throwable) {
+            null
+        }
+        val pkg = root?.packageName?.toString().orEmpty()
+        val isSecure = detectSecureWindow(root)
+        val metrics = resources.displayMetrics
+        val rawNodes = ArrayList<RawUiNode>()
+        if (root != null && !isSecure) {
+            collectRawNodes(root, rawNodes)
+        }
+        val filtered = UiTreeFilter.filterAndNormalize(
+            rawNodes = rawNodes,
+            screenWidthPx = metrics.widthPixels,
+            screenHeightPx = metrics.heightPixels,
+            isSecureWindow = isSecure,
+        )
+        return UiSnapshot(
+            packageName = pkg,
+            isSecure = isSecure,
+            nodes = filtered,
+            capturedAtMs = System.currentTimeMillis(),
+        )
+    }
+
+    suspend fun captureFrame(maxEdge: Int = 1024): CaptureResult {
+        val isSecure = detectSecureWindow(
+            try {
+                rootInActiveWindow
+            } catch (_: Throwable) {
+                null
+            },
+        )
+        return capturer.capture(this, isSecureWindow = isSecure, maxEdge = maxEdge)
+    }
+
+    suspend fun executeValidatedBatch(
+        steps: List<LoftStep>,
+        expectedPackage: String? = null,
+        targetLabels: List<String> = emptyList(),
+    ): StepExecutionResult {
+        val initial = ServiceBridge.status.value.toSessionState()
+        val batchCheck = ActionGuard.validateBatch(steps, initial)
+        if (batchCheck is GuardOutcome.Rejected) {
+            LoftLog.warn("guard", "Batch rejected: ${batchCheck.reason}")
+            if (::overlayBar.isInitialized) overlayBar.showError(batchCheck.reason)
+            return StepExecutionResult.Failed(batchCheck.reason)
+        }
+
+        val targetPkg = expectedPackage ?: initial.activePackage.ifBlank { null }
+        val approved = approvalOverlay.requireApprovalIfNeeded(
+            service = this,
+            steps = steps,
+            targetLabels = targetLabels,
+            activePackage = targetPkg.orEmpty(),
+        )
+        if (!approved) {
+            val reason = "Actie geweigerd of verlopen."
+            LoftLog.warn("guard", reason)
+            if (::overlayBar.isInitialized) overlayBar.showError(reason)
+            return StepExecutionResult.Failed(reason)
+        }
+
+        val postApprovalState = ServiceBridge.status.value.toSessionState()
+        val postApprovalCheck = ActionGuard.validateBatch(steps, postApprovalState)
+        if (postApprovalCheck is GuardOutcome.Rejected) {
+            LoftLog.warn("guard", "Batch rejected after approval: ${postApprovalCheck.reason}")
+            if (::overlayBar.isInitialized) overlayBar.showError(postApprovalCheck.reason)
+            return StepExecutionResult.Failed(postApprovalCheck.reason)
+        }
+
+        val activeEpoch = ServiceBridge.beginLoftControl()
+        val metrics = resources.displayMetrics
+
+        try {
+            for ((index, step) in steps.withIndex()) {
+                val liveState = ServiceBridge.status.value.toSessionState()
+                val recheck = ActionGuard.recheckBeforeStep(activeEpoch, targetPkg, step, liveState)
+                if (recheck is GuardOutcome.Rejected) {
+                    LoftLog.warn("guard", "Aborted before step ${index + 1}: ${recheck.reason}")
+                    if (::overlayBar.isInitialized) overlayBar.showError(recheck.reason)
+                    return StepExecutionResult.Failed(recheck.reason)
+                }
+
+                val stepResult = TouchExecutor.executeStep(
+                    service = this,
+                    step = step,
+                    screenWidthPx = metrics.widthPixels,
+                    screenHeightPx = metrics.heightPixels,
+                )
+                if (stepResult is StepExecutionResult.Failed) {
+                    LoftLog.warn("executor", "Step ${index + 1} failed: ${stepResult.reason}")
+                    if (::overlayBar.isInitialized) overlayBar.showError(stepResult.reason)
+                    return stepResult
+                }
+            }
+            return StepExecutionResult.Executed
+        } finally {
+            ServiceBridge.finishLoftControl()
+        }
+    }
+
+    private fun detectSecureWindow(root: AccessibilityNodeInfo?): Boolean {
+        if (root == null) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (root.isAccessibilityDataSensitive) return true
+        }
+        return containsSensitiveNode(root)
+    }
+
+    private fun containsSensitiveNode(node: AccessibilityNodeInfo, depth: Int = 0): Boolean {
+        if (depth > 12) return false
+        if (node.isPassword) return true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && node.isAccessibilityDataSensitive) {
+            return true
+        }
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            if (containsSensitiveNode(child, depth + 1)) return true
+        }
+        return false
+    }
+
+    private fun collectRawNodes(
+        node: AccessibilityNodeInfo,
+        out: MutableList<RawUiNode>,
+        depth: Int = 0,
+    ) {
+        if (out.size >= UiTreeFilter.MAX_NODES * 2 || depth > 24) return
+        val rect = Rect()
+        node.getBoundsInScreen(rect)
+        val viewId = node.viewIdResourceName.orEmpty()
+        val sensitive = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            node.isAccessibilityDataSensitive
+        } else {
+            false
+        }
+        out.add(
+            RawUiNode(
+                id = viewId.ifBlank { "node_${out.size}" },
+                packageName = node.packageName?.toString().orEmpty(),
+                className = node.className?.toString().orEmpty(),
+                text = node.text?.toString().orEmpty(),
+                contentDescription = node.contentDescription?.toString().orEmpty(),
+                viewId = viewId,
+                leftPx = rect.left,
+                topPx = rect.top,
+                rightPx = rect.right,
+                bottomPx = rect.bottom,
+                clickable = node.isClickable,
+                editable = node.isEditable,
+                scrollable = node.isScrollable,
+                isPassword = node.isPassword,
+                isSensitive = sensitive,
+                visibleToUser = node.isVisibleToUser,
+            ),
+        )
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            collectRawNodes(child, out, depth + 1)
+        }
+    }
+
+    companion object {
+        private const val MAX_TIER2_ROUNDS = 3
+        private const val TIER2_FOLLOWUP_SETTLE_MS = 350L
+        private const val FOCUS_POST_REPLY_GRACE_MS = 12_000L
+    }
+}
