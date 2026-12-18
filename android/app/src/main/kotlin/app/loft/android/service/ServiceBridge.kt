@@ -4,6 +4,7 @@ import app.loft.android.core.LoftLog
 import app.loft.android.core.LoftStep
 import app.loft.android.core.SessionState
 import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +16,12 @@ enum class ControlOwner {
     USER_PAUSED,
 }
 
+data class UndoAction(
+    val id: String,
+    val label: String,
+    val expiresAtMs: Long,
+)
+
 data class ServiceStatus(
     val connected: Boolean = false,
     val owner: ControlOwner = ControlOwner.IDLE,
@@ -23,6 +30,8 @@ data class ServiceStatus(
     val epoch: Long = 1L,
     val lastEvent: String = "Wachten op AccessibilityService",
     val overlayVisible: Boolean = true,
+    val lastTrace: String = "",
+    val pendingUndo: UndoAction? = null,
 ) {
     fun toSessionState(): SessionState = SessionState(
         epoch = epoch,
@@ -42,6 +51,13 @@ object ServiceBridge {
     @Volatile
     private var serviceRef: WeakReference<LoftAccessibilityService>? = null
 
+    private val undoLock = Any()
+    private val undoSequence = AtomicLong(0L)
+    private var pendingUndoCallback: (() -> Unit)? = null
+
+    @Volatile
+    internal var clockMs: () -> Long = { System.currentTimeMillis() }
+
     fun attachService(service: LoftAccessibilityService) {
         serviceRef = WeakReference(service)
         _status.update {
@@ -56,12 +72,16 @@ object ServiceBridge {
 
     fun detachService() {
         serviceRef = null
+        synchronized(undoLock) {
+            pendingUndoCallback = null
+        }
         _status.update {
             it.copy(
                 connected = false,
                 owner = ControlOwner.IDLE,
                 epoch = it.epoch + 1,
                 lastEvent = "AccessibilityService ontkoppeld",
+                pendingUndo = null,
             )
         }
         LoftLog.warn("bridge", "AccessibilityService detached")
@@ -143,6 +163,65 @@ object ServiceBridge {
     fun updateOverlayVisibility(visible: Boolean) {
         _status.update { current ->
             if (current.overlayVisible == visible) current else current.copy(overlayVisible = visible)
+        }
+    }
+
+    fun updateTrace(trace: String) {
+        val clean = LoftLog.sanitize(trace.trim())
+        _status.update { current ->
+            if (current.lastTrace == clean) current else current.copy(lastTrace = clean)
+        }
+    }
+
+    fun offerUndo(
+        label: String,
+        ttlMs: Long = 4_000L,
+        onUndo: () -> Unit,
+    ) {
+        val cleanLabel = LoftLog.sanitize(label.trim()).ifEmpty { "Actie" }
+        val safeTtl = ttlMs.coerceIn(500L, 30_000L)
+        val action = UndoAction(
+            id = "undo-${undoSequence.incrementAndGet()}",
+            label = cleanLabel,
+            expiresAtMs = clockMs() + safeTtl,
+        )
+        synchronized(undoLock) {
+            pendingUndoCallback = onUndo
+            _status.update { it.copy(pendingUndo = action) }
+        }
+        LoftLog.debug("undo", "Offered undo '${action.label}' (ttl=${safeTtl}ms)")
+    }
+
+    fun executeUndo(): Boolean {
+        val callback: (() -> Unit)?
+        val action: UndoAction?
+        synchronized(undoLock) {
+            action = _status.value.pendingUndo
+            callback = pendingUndoCallback
+            pendingUndoCallback = null
+            _status.update { it.copy(pendingUndo = null) }
+        }
+        if (action == null || callback == null) return false
+        if (clockMs() > action.expiresAtMs) {
+            LoftLog.debug("undo", "Skipped expired undo '${action.label}'")
+            return false
+        }
+        return try {
+            callback.invoke()
+            LoftLog.info("undo", "Executed undo '${action.label}'")
+            true
+        } catch (t: Throwable) {
+            LoftLog.warn("undo", "Undo '${action.label}' failed: ${t.javaClass.simpleName}: ${t.message}")
+            false
+        }
+    }
+
+    fun clearUndo() {
+        synchronized(undoLock) {
+            pendingUndoCallback = null
+            _status.update { current ->
+                if (current.pendingUndo == null) current else current.copy(pendingUndo = null)
+            }
         }
     }
 

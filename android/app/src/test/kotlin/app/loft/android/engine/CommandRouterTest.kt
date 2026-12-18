@@ -9,6 +9,7 @@ import app.loft.android.core.LoftStep
 import app.loft.android.core.NetworkMode
 import app.loft.android.core.SessionState
 import app.loft.android.service.NormalizedBounds
+import app.loft.android.service.ServiceBridge
 import app.loft.android.service.UiNode
 import app.loft.android.service.UiSnapshot
 import kotlinx.coroutines.test.runTest
@@ -728,5 +729,71 @@ class CommandRouterTest {
         assertEquals("JBFqnCBsd6RMkjVDRZzb", SpeechOutputEngine.resolveVoiceId("JBFqnCBsd6RMkjVDRZzb"))
         assertEquals(SpeechOutputEngine.DEFAULT_ELEVENLABS_VOICE_ID, SpeechOutputEngine.resolveVoiceId(""))
         assertEquals(SpeechOutputEngine.DEFAULT_ELEVENLABS_VOICE_ID, SpeechOutputEngine.resolveVoiceId("bad!"))
+    }
+
+    @Test
+    fun feedbackEngineGeneratesGentleSmoothEarconsForAllKinds() {
+        val sr = 24_000
+        for (kind in FeedbackKind.entries) {
+            val pcm = FeedbackEngine.generateEarconPcm16(kind, sampleRateHz = sr)
+            assertTrue("Expected even byte length for $kind", pcm.size % 2 == 0)
+            val durationMs = ((pcm.size / 2) * 1000L) / sr
+            assertTrue("Expected $kind duration in 18..50ms, got ${durationMs}ms", durationMs in 18L..50L)
+
+            val samples = AudioBridge.littleEndianBytesToShorts(pcm)
+            val rms = AudioBridge.computeRms(samples)
+            val peak = samples.maxOf { kotlin.math.abs(it.toInt()) }
+            assertTrue("Expected non-zero RMS for $kind, got $rms", rms > 200.0)
+            assertTrue("Expected gentle bounded peak <= 9000 for $kind, got $peak", peak <= 9_000)
+
+            // Smooth raised-cosine envelope fades cleanly to 0 at start and end (zero click/pop).
+            assertTrue("Expected clean start fade for $kind, got ${samples.first()}", kotlin.math.abs(samples.first().toInt()) <= 32)
+            assertTrue("Expected clean end fade for $kind, got ${samples.last()}", kotlin.math.abs(samples.last().toInt()) <= 32)
+        }
+    }
+
+    @Test
+    fun serviceBridgeHandlesTraceSanitizationAndOptimisticUndoLifecycle() {
+        var nowMs = 10_000L
+        val originalClock = ServiceBridge.clockMs
+        ServiceBridge.clockMs = { nowMs }
+        try {
+            ServiceBridge.clearUndo()
+            ServiceBridge.updateTrace("gemini-4-neon · key=AIzaSySecretTrace123456")
+            val trace = ServiceBridge.status.value.lastTrace
+            assertTrue(trace.contains("gemini-4-neon"))
+            assertFalse(trace.contains("AIzaSySecretTrace"))
+
+            var undoCalls = 0
+            ServiceBridge.offerUndo("Balk verborgen", ttlMs = 4_000L) { undoCalls++ }
+            val offered = ServiceBridge.status.value.pendingUndo
+            assertTrue(offered != null && offered.label == "Balk verborgen")
+            assertEquals(14_000L, offered?.expiresAtMs)
+
+            // Execute before expiry -> invokes once and clears.
+            nowMs = 12_500L
+            assertTrue(ServiceBridge.executeUndo())
+            assertEquals(1, undoCalls)
+            assertEquals(null, ServiceBridge.status.value.pendingUndo)
+            assertFalse(ServiceBridge.executeUndo())
+
+            // Expired undo must not invoke callback.
+            ServiceBridge.offerUndo("Profiel gewijzigd", ttlMs = 4_000L) { undoCalls++ }
+            nowMs = 20_000L
+            assertFalse(ServiceBridge.executeUndo())
+            assertEquals(1, undoCalls)
+            assertEquals(null, ServiceBridge.status.value.pendingUndo)
+
+            // clearUndo removes pending action cleanly.
+            ServiceBridge.offerUndo("Actie", ttlMs = 4_000L) { undoCalls++ }
+            ServiceBridge.clearUndo()
+            assertEquals(null, ServiceBridge.status.value.pendingUndo)
+            assertFalse(ServiceBridge.executeUndo())
+            assertEquals(1, undoCalls)
+        } finally {
+            ServiceBridge.clearUndo()
+            ServiceBridge.updateTrace("")
+            ServiceBridge.clockMs = originalClock
+        }
     }
 }

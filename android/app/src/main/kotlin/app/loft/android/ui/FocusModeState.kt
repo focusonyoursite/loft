@@ -15,13 +15,16 @@ enum class FocusSpeaker(val label: String) {
 }
 
 enum class FocusBackdropTheme(val id: String, val label: String) {
-    EMERALD_GLASS("emerald_glass", "Emerald Glow"),
+    BRAUN_ORANGE("braun_orange", "Braun"),
+    EMERALD_GLASS("emerald_glass", "Emerald"),
     AURORA("aurora", "Aurora"),
     MIDNIGHT("midnight", "Midnight"),
-    AMBER_PULSE("amber_pulse", "Warm Amber"),
+    AMBER_PULSE("amber_pulse", "Amber"),
 }
 
 enum class FocusVisualizerMode(val id: String, val label: String) {
+    DOT_MATRIX("dot_matrix", "LED Grid"),
+    KINETIC_HALO("kinetic_halo", "Randgloed"),
     GLOW_ORB("glow_orb", "Gloed"),
     EQUALIZER("equalizer", "Bars"),
     RIPPLE_RING("ripple_ring", "Ring"),
@@ -29,6 +32,7 @@ enum class FocusVisualizerMode(val id: String, val label: String) {
 }
 
 enum class FocusTextStyle(val id: String, val label: String) {
+    SUBTITLES_CHIPS("subtitles_chips", "Ondertitel"),
     KARAOKE("karaoke", "Woord"),
     TICKER("ticker", "Ticker"),
     CINEMA("cinema", "Cinema"),
@@ -40,11 +44,14 @@ data class FocusModeUiState(
     val liveText: String = DEFAULT_IDLE_TEXT,
     val userSubtitle: String = "",
     val modelName: String = "",
+    val scopeBadge: String = "",
+    val traceLabel: String = "",
+    val intentChips: List<String> = emptyList(),
     val audioLevel: Float = 0f,
     val activeWordIndex: Int = -1,
-    val theme: FocusBackdropTheme = FocusBackdropTheme.EMERALD_GLASS,
-    val visualizer: FocusVisualizerMode = FocusVisualizerMode.GLOW_ORB,
-    val textStyle: FocusTextStyle = FocusTextStyle.KARAOKE,
+    val theme: FocusBackdropTheme = FocusBackdropTheme.BRAUN_ORANGE,
+    val visualizer: FocusVisualizerMode = FocusVisualizerMode.DOT_MATRIX,
+    val textStyle: FocusTextStyle = FocusTextStyle.SUBTITLES_CHIPS,
     val idleSec: Int = DEFAULT_IDLE_SEC,
 ) {
     companion object {
@@ -62,6 +69,31 @@ object FocusModeBridge {
     private val _state = MutableStateFlow(FocusModeUiState())
     val state: StateFlow<FocusModeUiState> = _state.asStateFlow()
 
+    private val knownAppChips: List<Pair<Regex, String>> = listOf(
+        Regex("""\bgmail\b|\bmail\b""", RegexOption.IGNORE_CASE) to "Mail",
+        Regex("""\bwhatsapp\b""", RegexOption.IGNORE_CASE) to "WhatsApp",
+        Regex("""\bspotify\b""", RegexOption.IGNORE_CASE) to "Spotify",
+        Regex("""\byoutube\b""", RegexOption.IGNORE_CASE) to "YouTube",
+        Regex("""\bchrome\b|\bbrowser\b""", RegexOption.IGNORE_CASE) to "Chrome",
+        Regex("""\bmaps\b|\bnavigatie\b""", RegexOption.IGNORE_CASE) to "Maps",
+        Regex("""\binstellingen\b|\bsettings\b""", RegexOption.IGNORE_CASE) to "Instellingen",
+        Regex("""\bagenda\b|\bcalendar\b""", RegexOption.IGNORE_CASE) to "Agenda",
+        Regex("""\bcamera\b""", RegexOption.IGNORE_CASE) to "Camera",
+    )
+
+    private val knownActionChips: List<Pair<Regex, String>> = listOf(
+        Regex("""\bopen(?:en|t)?\b""", RegexOption.IGNORE_CASE) to "Openen",
+        Regex("""\btik(?:ken|t)?\b|\bklik(?:ken|t)?\b|\btap\b""", RegexOption.IGNORE_CASE) to "Tikken",
+        Regex("""\btyp(?:en|t)?\b|\bschrijf\b|\btype\b""", RegexOption.IGNORE_CASE) to "Typen",
+        Regex("""\bscroll(?:en)?\b|\bveeg\b|\bswipe\b""", RegexOption.IGNORE_CASE) to "Scrollen",
+        Regex("""\bzoek(?:en|t)?\b|\bsearch\b""", RegexOption.IGNORE_CASE) to "Zoeken",
+        Regex("""\bverstuur\b|\bstuur\b|\bverzend\b|\bsend\b""", RegexOption.IGNORE_CASE) to "Verzenden",
+        Regex("""\bterug\b|\bback\b""", RegexOption.IGNORE_CASE) to "Terug",
+        Regex("""\bstartscherm\b|\bhome\b""", RegexOption.IGNORE_CASE) to "Home",
+        Regex("""\bsamenvat|\bvat\b.+\bsamen\b|\bsummar""", RegexOption.IGNORE_CASE) to "Samenvatten",
+        Regex("""\bverberg\b|\btoon\b|\bbalk\b""", RegexOption.IGNORE_CASE) to "Balk",
+    )
+
     fun updateConversation(
         speaker: FocusSpeaker,
         liveText: String,
@@ -72,6 +104,11 @@ object FocusModeBridge {
             .ifBlank { FocusModeUiState.DEFAULT_IDLE_TEXT }
         val cleanSub = LoftLog.sanitize(userSubtitle.trim())
         val cleanModel = modelName.trim()
+        val autoChips = if (speaker == FocusSpeaker.IDLE) {
+            emptyList()
+        } else {
+            extractIntentChips("$cleanSub $cleanText")
+        }
         _state.update { current ->
             val textChanged = current.liveText != cleanText
             current.copy(
@@ -79,7 +116,29 @@ object FocusModeBridge {
                 liveText = cleanText,
                 userSubtitle = if (userSubtitle.isNotEmpty() || speaker == FocusSpeaker.IDLE) cleanSub else current.userSubtitle,
                 modelName = if (cleanModel.isNotEmpty()) cleanModel else current.modelName,
+                intentChips = if (autoChips.isNotEmpty() || speaker == FocusSpeaker.IDLE) autoChips else current.intentChips,
                 activeWordIndex = if (textChanged) -1 else current.activeWordIndex,
+            )
+        }
+    }
+
+    fun updateContext(
+        scopeBadge: String,
+        traceLabel: String,
+        intentChips: List<String> = emptyList(),
+    ) {
+        val cleanScope = LoftLog.sanitize(scopeBadge.trim())
+        val cleanTrace = LoftLog.sanitize(traceLabel.trim())
+        val cleanChips = intentChips
+            .map { LoftLog.sanitize(it.trim()) }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(4)
+        _state.update { current ->
+            current.copy(
+                scopeBadge = cleanScope.ifEmpty { current.scopeBadge },
+                traceLabel = cleanTrace.ifEmpty { current.traceLabel },
+                intentChips = if (cleanChips.isNotEmpty()) cleanChips else current.intentChips,
             )
         }
     }
@@ -145,6 +204,25 @@ object FocusModeBridge {
     }
 
     // Pure-JVM helpers
+    fun extractIntentChips(text: String): List<String> {
+        val clean = LoftLog.sanitize(text.trim())
+        if (clean.isEmpty()) return emptyList()
+        val chips = LinkedHashSet<String>()
+        for ((pattern, label) in knownActionChips) {
+            if (pattern.containsMatchIn(clean)) {
+                chips.add(label)
+                if (chips.size >= 3) break
+            }
+        }
+        for ((pattern, label) in knownAppChips) {
+            if (chips.size >= 3) break
+            if (pattern.containsMatchIn(clean)) {
+                chips.add(label)
+            }
+        }
+        return chips.take(3)
+    }
+
     fun clampAudioLevel(level: Float): Float {
         if (!level.isFinite()) return 0f
         return level.coerceIn(0f, 1f)
@@ -186,19 +264,19 @@ object FocusModeBridge {
     fun normalizeTheme(id: String?): FocusBackdropTheme {
         val clean = id?.trim()?.lowercase().orEmpty()
         return FocusBackdropTheme.entries.firstOrNull { it.id == clean }
-            ?: FocusBackdropTheme.EMERALD_GLASS
+            ?: FocusBackdropTheme.BRAUN_ORANGE
     }
 
     fun normalizeVisualizer(id: String?): FocusVisualizerMode {
         val clean = id?.trim()?.lowercase().orEmpty()
         return FocusVisualizerMode.entries.firstOrNull { it.id == clean }
-            ?: FocusVisualizerMode.GLOW_ORB
+            ?: FocusVisualizerMode.DOT_MATRIX
     }
 
     fun normalizeTextStyle(id: String?): FocusTextStyle {
         val clean = id?.trim()?.lowercase().orEmpty()
         return FocusTextStyle.entries.firstOrNull { it.id == clean }
-            ?: FocusTextStyle.KARAOKE
+            ?: FocusTextStyle.SUBTITLES_CHIPS
     }
 
     fun normalizeIdleSec(seconds: Int): Int = when {

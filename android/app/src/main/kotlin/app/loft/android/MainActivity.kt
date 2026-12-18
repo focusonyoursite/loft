@@ -123,6 +123,8 @@ class MainActivity : ComponentActivity() {
     private val audioBassPercentState = mutableIntStateOf(ProviderSettingsCatalog.DEFAULT_BASS_PERCENT)
     private val audioTrebleDbState = mutableIntStateOf(ProviderSettingsCatalog.DEFAULT_TREBLE_DB)
     private val audioReverbPresetState = mutableIntStateOf(ProviderSettingsCatalog.DEFAULT_REVERB_PRESET)
+    private val earconsEnabledState = mutableStateOf(false)
+    private val hapticsEnabledState = mutableStateOf(true)
     private val elevenLabsVoiceIdState = mutableStateOf("")
     private val wakewordModeState = mutableStateOf(LoftPrefs.WAKEWORD_SILENT_VAD)
     private val wakewordEnabledState = mutableStateOf(true)
@@ -148,6 +150,8 @@ class MainActivity : ComponentActivity() {
             "audio_bass_percent" -> audioBassPercentState.intValue = prefs.audioBassPercent
             "audio_treble_db" -> audioTrebleDbState.intValue = prefs.audioTrebleDb
             "audio_reverb_preset" -> audioReverbPresetState.intValue = prefs.audioReverbPreset
+            "earcons_enabled" -> earconsEnabledState.value = prefs.earconsEnabled
+            "haptics_enabled" -> hapticsEnabledState.value = prefs.hapticsEnabled
             "elevenlabs_voice_id" -> elevenLabsVoiceIdState.value = prefs.elevenLabsVoiceId
             "wakeword_mode", "wakeword_enabled" -> {
                 wakewordModeState.value = prefs.wakewordMode
@@ -189,6 +193,8 @@ class MainActivity : ComponentActivity() {
         audioBassPercentState.intValue = prefs.audioBassPercent
         audioTrebleDbState.intValue = prefs.audioTrebleDb
         audioReverbPresetState.intValue = prefs.audioReverbPreset
+        earconsEnabledState.value = prefs.earconsEnabled
+        hapticsEnabledState.value = prefs.hapticsEnabled
         elevenLabsVoiceIdState.value = prefs.elevenLabsVoiceId
         wakewordModeState.value = prefs.wakewordMode
         wakewordEnabledState.value = prefs.wakewordEnabled
@@ -225,6 +231,8 @@ class MainActivity : ComponentActivity() {
                 val audioBassPercent by audioBassPercentState
                 val audioTrebleDb by audioTrebleDbState
                 val audioReverbPreset by audioReverbPresetState
+                val earconsEnabled by earconsEnabledState
+                val hapticsEnabled by hapticsEnabledState
                 val elevenLabsVoiceId by elevenLabsVoiceIdState
                 val storedKeys by storedKeyStatusState
                 val wakewordMode by wakewordModeState
@@ -335,6 +343,8 @@ class MainActivity : ComponentActivity() {
                             audioBassPercent = audioBassPercent,
                             audioTrebleDb = audioTrebleDb,
                             audioReverbPreset = audioReverbPreset,
+                            earconsEnabled = earconsEnabled,
+                            hapticsEnabled = hapticsEnabled,
                             elevenLabsVoiceId = elevenLabsVoiceId,
                             storedKeyStatus = storedKeys,
                             onSaveLanBaseUrl = { url ->
@@ -372,6 +382,18 @@ class MainActivity : ComponentActivity() {
                                 prefs.audioReverbPreset = nextReverb
                                 audioReverbPresetState.intValue = prefs.audioReverbPreset
                                 LoftLog.debug("audio-fx", "Reverb preset=${prefs.audioReverbPreset}")
+                            },
+                            onEarconsToggle = { enabled ->
+                                prefs.earconsEnabled = enabled
+                                earconsEnabledState.value = prefs.earconsEnabled
+                                LoftLog.info("feedback", "Sonic earcons enabled=${prefs.earconsEnabled}")
+                                logRefreshTickState.intValue++
+                            },
+                            onHapticsToggle = { enabled ->
+                                prefs.hapticsEnabled = enabled
+                                hapticsEnabledState.value = prefs.hapticsEnabled
+                                LoftLog.info("feedback", "Haptic rhythms enabled=${prefs.hapticsEnabled}")
+                                logRefreshTickState.intValue++
                             },
                             onResetAudioFx = {
                                 prefs.audioVolumePercent = ProviderSettingsCatalog.DEFAULT_VOLUME_PERCENT
@@ -523,6 +545,8 @@ class MainActivity : ComponentActivity() {
             audioBassPercentState.intValue = prefs.audioBassPercent
             audioTrebleDbState.intValue = prefs.audioTrebleDb
             audioReverbPresetState.intValue = prefs.audioReverbPreset
+            earconsEnabledState.value = prefs.earconsEnabled
+            hapticsEnabledState.value = prefs.hapticsEnabled
             elevenLabsVoiceIdState.value = prefs.elevenLabsVoiceId
             wakewordModeState.value = prefs.wakewordMode
             wakewordEnabledState.value = prefs.wakewordEnabled
@@ -845,6 +869,7 @@ private fun LoftDashboardScreen(
             HeroStatusControlCard(
                 status = status,
                 activeProfile = activeProfile,
+                effectiveNetworkMode = effectiveNetworkMode,
                 accessibilityEnabled = accessibilityEnabled,
                 overlayVisible = overlayVisible,
                 probeState = probeState,
@@ -1012,8 +1037,8 @@ private fun DashboardHeroHeader(
             label = if (isConnected) "Actief" else "Uit",
             dotColor = if (isConnected) LoftTokens.Ok else LoftTokens.Warn,
             pulsing = isConnected,
-            borderColor = if (isConnected) LoftTokens.HairlineAccent else LoftTokens.Hairline,
-            fillColor = if (isConnected) LoftTokens.EmeraldSoft else LoftTokens.Fill,
+            borderColor = if (isConnected) LoftTokens.OkHairline else LoftTokens.Hairline,
+            fillColor = if (isConnected) LoftTokens.OkSoft else LoftTokens.Fill,
         )
         TextButton(onClick = onBackToOnboarding) {
             Text(
@@ -1030,12 +1055,15 @@ private fun DashboardHeroHeader(
 private fun HeroStatusControlCard(
     status: ServiceStatus,
     activeProfile: ProviderProfile,
+    effectiveNetworkMode: NetworkMode,
     accessibilityEnabled: Boolean,
     overlayVisible: Boolean,
     probeState: UiTreeProbeState,
     onToggleOverlayVisible: () -> Unit,
     onRefreshTree: () -> Unit,
 ) {
+    var traceExpanded by rememberSaveable { mutableStateOf(false) }
+
     val activeAppLabel = when {
         status.isSecureWindow -> "FLAG_SECURE"
         status.activePackage.isBlank() -> "Stand-by"
@@ -1048,6 +1076,16 @@ private fun HeroStatusControlCard(
         accessibilityEnabled -> "Ingeschakeld"
         else -> "Uitgeschakeld"
     }
+    val (scopeLabel, scopeDot) = when (effectiveNetworkMode) {
+        NetworkMode.AIR_GAPPED -> "100% Lokaal" to LoftTokens.Ok
+        NetworkMode.LOCAL_ONLY -> "Alleen toestel" to LoftTokens.Ok
+        NetworkMode.LAN_ONLY -> "LAN Server" to LoftTokens.Ice
+        NetworkMode.GOOGLE_ULTRA -> "Google AI" to LoftTokens.SignalOrange
+        NetworkMode.FULL_CLOUD -> "Cloud" to LoftTokens.Ice
+    }
+    val traceSummary = status.lastTrace.ifBlank {
+        "${activeProfile.id} · ${activeProfile.model} · ${effectiveNetworkMode.name.lowercase()}"
+    }
 
     LoftCard(
         accentBorder = accessibilityEnabled,
@@ -1057,14 +1095,86 @@ private fun HeroStatusControlCard(
             eyebrow = "BEDIENING",
             title = "Scherm & Guard",
             trailing = {
-                LoftStatusPill(
-                    label = statusPillLabel,
-                    dotColor = if (accessibilityEnabled) LoftTokens.Ok else LoftTokens.Warn,
-                    pulsing = status.connected,
-                    borderColor = if (accessibilityEnabled) LoftTokens.HairlineAccent else LoftTokens.Hairline,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LoftStatusPill(
+                        label = statusPillLabel,
+                        dotColor = if (accessibilityEnabled) LoftTokens.Ok else LoftTokens.Warn,
+                        pulsing = status.connected,
+                        borderColor = if (accessibilityEnabled) LoftTokens.OkHairline else LoftTokens.Hairline,
+                    )
+                    // S4 "Waarom dit?" Trace Dot (ⓘ)
+                    Surface(
+                        onClick = { traceExpanded = !traceExpanded },
+                        shape = CircleShape,
+                        color = if (traceExpanded) LoftTokens.OrangeSoft else LoftTokens.Fill,
+                        border = BorderStroke(
+                            1.dp,
+                            if (traceExpanded) LoftTokens.SignalOrange else LoftTokens.Hairline,
+                        ),
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "i",
+                                color = if (traceExpanded) LoftTokens.Ice else LoftTokens.Text2,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.5.sp,
+                            )
+                        }
+                    }
+                }
             },
         )
+
+        // S3 Scoped Context Chip row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LoftStatusPill(
+                label = scopeLabel,
+                dotColor = scopeDot,
+                borderColor = LoftTokens.Hairline,
+                fillColor = LoftTokens.Well,
+            )
+            Text(
+                text = if (traceExpanded) "Trace open" else "Tik op ⓘ voor \"Waarom dit?\"",
+                style = MaterialTheme.typography.bodySmall,
+                color = LoftTokens.Text3,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        if (traceExpanded) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = LoftTokens.Terminal,
+                border = BorderStroke(1.dp, LoftTokens.HairlineAccent),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = "WAAROM DIT? · ROUTING TRACE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LoftTokens.Ice,
+                    )
+                    Text(
+                        text = traceSummary,
+                        color = LoftTokens.Text,
+                        fontSize = 12.5.sp,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    )
+                }
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1225,8 +1335,8 @@ private fun SmartSetupCard(
             onClick = { expandedWhenComplete = true },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            color = LoftTokens.EmeraldSoft,
-            border = BorderStroke(1.dp, LoftTokens.HairlineAccent),
+            color = LoftTokens.OkSoft,
+            border = BorderStroke(1.dp, LoftTokens.OkHairline),
         ) {
             Row(
                 modifier = Modifier

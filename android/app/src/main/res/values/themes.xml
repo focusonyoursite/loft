@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Loft" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0D0F12</item>
-        <item name="android:colorBackground">#0D0F12</item>
-        <item name="android:windowSplashScreenBackground">#0D0F12</item>
-        <item name="android:statusBarColor">#0D0F12</item>
-        <item name="android:navigationBarColor">#0D0F12</item>
+        <item name="android:windowBackground">#100F0E</item>
+        <item name="android:colorBackground">#100F0E</item>
+        <item name="android:windowSplashScreenBackground">#100F0E</item>
+        <item name="android:statusBarColor">#100F0E</item>
+        <item name="android:navigationBarColor">#100F0E</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.Loft.Focus" parent="Theme.Loft">
-        <item name="android:windowBackground">#090B0E</item>
-        <item name="android:colorBackground">#090B0E</item>
-        <item name="android:windowSplashScreenBackground">#090B0E</item>
+        <item name="android:windowBackground">#100F0E</item>
+        <item name="android:colorBackground">#100F0E</item>
+        <item name="android:windowSplashScreenBackground">#100F0E</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>

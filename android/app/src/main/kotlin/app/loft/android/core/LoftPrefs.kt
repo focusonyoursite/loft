@@ -205,6 +205,18 @@ class LoftPrefs(context: Context) {
             prefs.edit().putString(KEY_ELEVENLABS_VOICE_ID, normalizeElevenLabsVoiceId(value)).apply()
         }
 
+    var earconsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EARCONS_ENABLED, DEFAULT_EARCONS_ENABLED)
+        set(value) {
+            prefs.edit().putBoolean(KEY_EARCONS_ENABLED, value).apply()
+        }
+
+    var hapticsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_HAPTICS_ENABLED, DEFAULT_HAPTICS_ENABLED)
+        set(value) {
+            prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, value).apply()
+        }
+
     companion object {
         const val PREFS_NAME = "loft_ui_prefs"
         const val DEFAULT_WAKEWORD = "Loft"
@@ -220,11 +232,14 @@ class LoftPrefs(context: Context) {
         const val TTS_ANDROID = "android"
         const val TTS_ELEVENLABS = "elevenlabs"
 
-        const val DEFAULT_FOCUS_THEME = "emerald_glass"
-        const val DEFAULT_FOCUS_VISUALIZER = "glow_orb"
-        const val DEFAULT_FOCUS_TEXT_STYLE = "karaoke"
+        const val DEFAULT_FOCUS_THEME = "braun_orange"
+        const val DEFAULT_FOCUS_VISUALIZER = "dot_matrix"
+        const val DEFAULT_FOCUS_TEXT_STYLE = "subtitles_chips"
         const val DEFAULT_FOCUS_IDLE_SEC = 5
         val ALLOWED_FOCUS_IDLE_SECS: Set<Int> = setOf(0, 3, 5, 10)
+
+        const val DEFAULT_EARCONS_ENABLED = false
+        const val DEFAULT_HAPTICS_ENABLED = true
 
         const val DEFAULT_AUDIO_VOLUME_PERCENT = 160
         const val MIN_AUDIO_VOLUME_PERCENT = 50
@@ -257,6 +272,8 @@ class LoftPrefs(context: Context) {
         private const val KEY_AUDIO_TREBLE_DB = "audio_treble_db"
         private const val KEY_AUDIO_REVERB_PRESET = "audio_reverb_preset"
         private const val KEY_ELEVENLABS_VOICE_ID = "elevenlabs_voice_id"
+        private const val KEY_EARCONS_ENABLED = "earcons_enabled"
+        private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
 
         fun normalizeWakewordMode(raw: String?): String = when (raw?.trim()?.lowercase()) {
             WAKEWORD_OFF -> WAKEWORD_OFF

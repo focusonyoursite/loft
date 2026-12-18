@@ -119,8 +119,8 @@ fun ConsoleLogCard(
                     LoftStatusPill(
                         label = "Gekopieerd",
                         dotColor = LoftTokens.Ok,
-                        borderColor = LoftTokens.SignalEmerald,
-                        fillColor = LoftTokens.EmeraldSoft,
+                        borderColor = LoftTokens.OkHairline,
+                        fillColor = LoftTokens.OkSoft,
                     )
                 } else {
                     LoftStatusPill(
@@ -280,8 +280,8 @@ fun ConsoleLogCard(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
-                color = LoftTokens.EmeraldSoft,
-                border = BorderStroke(1.dp, LoftTokens.HairlineAccent),
+                color = LoftTokens.OkSoft,
+                border = BorderStroke(1.dp, LoftTokens.OkHairline),
             ) {
                 Text(
                     text = saveStatusMessage,

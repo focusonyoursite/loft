@@ -86,6 +86,7 @@ data class OverlayUiState(
     val isVisible: Boolean = true,
     val hudText: String = IDLE_PROMPT_TEXT,
     val activePackage: String = "",
+    val pendingUndo: UndoAction? = null,
     val errorMessage: String? = null,
     val scale: Float = DEFAULT_SCALE,
     val position: OverlayPosition = OverlayPosition(DEFAULT_X_PX, DEFAULT_Y_PX),
@@ -152,6 +153,7 @@ data class OverlayUiState(
             owner = status.owner,
             hudText = nextHud,
             activePackage = status.activePackage,
+            pendingUndo = status.pendingUndo,
         )
     }
 
@@ -274,6 +276,15 @@ data class OverlayUiState(
             )
         }
 
+        fun formatUndoPillLabel(
+            undo: UndoAction,
+            nowMs: Long = System.currentTimeMillis(),
+        ): String {
+            val remainingMs = (undo.expiresAtMs - nowMs).coerceAtLeast(0L)
+            val sec = ((remainingMs + 999L) / 1_000L).coerceIn(1L, 99L)
+            return "Ongedaan · ${sec}s"
+        }
+
         private fun defaultHudForOwner(owner: ControlOwner): String = when (owner) {
             ControlOwner.LOFT -> "Loft actief"
             ControlOwner.USER_PAUSED, ControlOwner.IDLE -> IDLE_PROMPT_TEXT
@@ -296,6 +307,7 @@ data class OverlayBarCallbacks(
     val onTextSubmit: (String) -> Unit = {},
     val onStopClick: () -> Unit = {},
     val onOpenLog: () -> Unit = {},
+    val onUndoClick: () -> Unit = {},
     val onScaleChanged: (Float) -> Unit = {},
     val onOwnerBadgeClick: (ControlOwner) -> Unit = {},
 )
@@ -935,10 +947,58 @@ class OverlayBarController(
         errorBanner.addView(errorLogButton)
         errorBanner.addView(dismissErrorButton)
 
+        // S1 Optimistic Undo Pill banner ([Ongedaan · 4s])
+        val undoBanner = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+        }
+
+        val undoLabel = TextView(context).apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(LoftTokens.Text.toArgb())
+        }
+
+        val undoActionButton = TextView(context).apply {
+            text = "Ongedaan · 4s"
+            gravity = Gravity.CENTER
+            isSingleLine = true
+            setTypeface(Typeface.DEFAULT_BOLD)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Actie ongedaan maken"
+            setOnClickListener {
+                val executed = ServiceBridge.executeUndo()
+                if (executed) {
+                    updateState { it.copy(pendingUndo = null) }
+                }
+                callbacks.onUndoClick()
+            }
+        }
+
+        val dismissUndoIcon = OverlayVectorIcon(IconKind.CLOSE, LoftTokens.Text2.toArgb())
+        val dismissUndoButton = ImageView(context).apply {
+            setImageDrawable(dismissUndoIcon)
+            scaleType = ImageView.ScaleType.FIT_XY
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Sluit ongedaan-melding"
+            setOnClickListener {
+                ServiceBridge.clearUndo()
+                updateState { it.copy(pendingUndo = null) }
+            }
+        }
+
+        undoBanner.addView(undoLabel)
+        undoBanner.addView(undoActionButton)
+        undoBanner.addView(dismissUndoButton)
+
         root.addView(mainRow)
         root.addView(inputRow)
         root.addView(hudDrawer)
         root.addView(errorBanner)
+        root.addView(undoBanner)
 
         // Drag on emblem or background; tap-or-drag on inline status text (tap opens typing)
         val dragOnly = createDragTouchListener(context, wm, params, root, onTap = null)
@@ -981,6 +1041,11 @@ class OverlayBarController(
             errorLogButton = errorLogButton,
             dismissErrorButton = dismissErrorButton,
             dismissErrorIcon = dismissErrorIcon,
+            undoBanner = undoBanner,
+            undoLabel = undoLabel,
+            undoActionButton = undoActionButton,
+            dismissUndoButton = dismissUndoButton,
+            dismissUndoIcon = dismissUndoIcon,
         )
     }
 
@@ -1083,8 +1148,11 @@ class OverlayBarController(
         val strokePx = dp(context, 1f)
         val btnPad = ((m.iconButtonSizePx - m.iconGlyphSizePx) / 2).coerceAtLeast(dp(context, 4f))
 
+        val activeUndo = state.pendingUndo
+        val rootShouldBeVisible = state.isVisible || activeUndo != null
         val isSignalActive = state.micActive ||
             state.owner == ControlOwner.LOFT ||
+            activeUndo != null ||
             (state.owner == ControlOwner.IDLE && state.wakewordListening)
         val rootStrokeColor = if (isSignalActive) {
             LoftTokens.HairlineAccent.toArgb()
@@ -1092,7 +1160,8 @@ class OverlayBarController(
             LoftTokens.Hairline.toArgb()
         }
 
-        v.root.visibility = if (state.isVisible) View.VISIBLE else View.GONE
+        v.root.visibility = if (rootShouldBeVisible) View.VISIBLE else View.GONE
+        v.mainRow.visibility = if (state.isVisible) View.VISIBLE else View.GONE
         v.root.background = roundedRect(
             fillArgb = LoftTokens.SurfaceTop.toArgb(),
             strokeArgb = rootStrokeColor,
@@ -1413,10 +1482,56 @@ class OverlayBarController(
             v.dismissErrorButton.layoutParams = LinearLayout.LayoutParams(closeSize, closeSize)
         }
 
+        // S1 Optimistic Undo Pill ([Ongedaan · 4s])
+        v.undoBanner.visibility = if (activeUndo != null) View.VISIBLE else View.GONE
+        if (activeUndo != null) {
+            v.undoBanner.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = if (state.isVisible) gap else 0
+            }
+            v.undoBanner.background = roundedRect(
+                fillArgb = LoftTokens.Well.toArgb(),
+                strokeArgb = LoftTokens.HairlineAccent.toArgb(),
+                strokePx = strokePx,
+                radiusPx = dp(context, 12f).toFloat(),
+            )
+            v.undoBanner.setPadding(dp(context, 10f), dp(context, 7f), dp(context, 8f), dp(context, 7f))
+
+            v.undoLabel.text = activeUndo.label
+            v.undoLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, (13f * s).coerceIn(12f, 15.5f))
+            v.undoLabel.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = gap
+            }
+
+            v.undoActionButton.text = OverlayUiState.formatUndoPillLabel(activeUndo)
+            v.undoActionButton.setTextColor(LoftTokens.OnLight.toArgb())
+            v.undoActionButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12.5f * s).coerceIn(11.5f, 15f))
+            v.undoActionButton.background = roundedRect(
+                fillArgb = LoftTokens.SignalOrange.toArgb(),
+                strokeArgb = LoftTokens.Ice.toArgb(),
+                strokePx = strokePx,
+                radiusPx = 999f,
+            )
+            v.undoActionButton.setPadding(dp(context, 11f), dp(context, 5f), dp(context, 11f), dp(context, 5f))
+            v.undoActionButton.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                marginEnd = dp(context, 4f)
+            }
+
+            val closeSize = dp(context, 28f)
+            val closePad = dp(context, 6f)
+            v.dismissUndoButton.setPadding(closePad, closePad, closePad, closePad)
+            v.dismissUndoButton.layoutParams = LinearLayout.LayoutParams(closeSize, closeSize)
+        }
+
         // Sync clamped window width, focusability flag, and coordinates with WindowManager
         val params = layoutParams
         if (wm != null && params != null) {
-            val desiredFlags = windowFlags(state.textInputVisible, state.isVisible)
+            val desiredFlags = windowFlags(state.textInputVisible && state.isVisible, rootShouldBeVisible)
             val effectiveHeight = v.root.height.takeIf { it > 0 } ?: (m.iconButtonSizePx + 2 * m.verticalPaddingPx)
             val clamped = OverlayUiState.clampPosition(
                 xPx = state.position.xPx,
@@ -1541,8 +1656,8 @@ class OverlayBarController(
                     path.close()
                     canvas.drawPath(path, fillPaint)
 
-                    // Vibrant Signal Emerald inner bar
-                    fillPaint.color = LoftTokens.SignalEmerald.toArgb()
+                    // Braun Safety Orange inner bar (L1 Architectural Corner)
+                    fillPaint.color = LoftTokens.SignalOrange.toArgb()
                     rect.set(u(58f), v(65f), u(98f), v(74f))
                     val r = (size * (3f / 70f)).coerceAtLeast(1.5f)
                     canvas.drawRoundRect(rect, r, r, fillPaint)
@@ -1714,5 +1829,10 @@ class OverlayBarController(
         val errorLogButton: TextView,
         val dismissErrorButton: ImageView,
         val dismissErrorIcon: OverlayVectorIcon,
+        val undoBanner: LinearLayout,
+        val undoLabel: TextView,
+        val undoActionButton: TextView,
+        val dismissUndoButton: ImageView,
+        val dismissUndoIcon: OverlayVectorIcon,
     )
 }

@@ -11,6 +11,7 @@ import app.loft.android.service.OverlayPosition
 import app.loft.android.service.OverlayUiState
 import app.loft.android.service.OwnerAccentRole
 import app.loft.android.service.ServiceStatus
+import app.loft.android.service.UndoAction
 import kotlin.math.roundToInt
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -398,6 +399,27 @@ class OverlayStateTest {
         // Turning wakeword off returns cleanly to Vraag Loft…
         controller.setWakewordListening(active = false)
         assertEquals("Vraag Loft…", controller.state.value.displayStatusText)
+    }
+
+    @Test
+    fun pendingUndoPropagatesFromServiceStatusAndFormatsCountdownPill() {
+        val undo = UndoAction(
+            id = "undo-1",
+            label = "Balk verborgen",
+            expiresAtMs = 14_000L,
+        )
+        val controller = OverlayBarController()
+        controller.updateFromServiceStatus(
+            ServiceStatus(
+                connected = true,
+                owner = ControlOwner.IDLE,
+                pendingUndo = undo,
+            ),
+        )
+        assertEquals(undo, controller.state.value.pendingUndo)
+        assertEquals("Ongedaan · 4s", OverlayUiState.formatUndoPillLabel(undo, nowMs = 10_000L))
+        assertEquals("Ongedaan · 1s", OverlayUiState.formatUndoPillLabel(undo, nowMs = 13_800L))
+        assertEquals("Ongedaan · 1s", OverlayUiState.formatUndoPillLabel(undo, nowMs = 20_000L))
     }
 
     @Test

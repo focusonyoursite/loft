@@ -21,6 +21,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -152,6 +154,8 @@ fun ProviderSettingsSheet(
     audioBassPercent: Int,
     audioTrebleDb: Int,
     audioReverbPreset: Int,
+    earconsEnabled: Boolean = false,
+    hapticsEnabled: Boolean = true,
     elevenLabsVoiceId: String,
     storedKeyStatus: Map<String, Boolean>,
     onSaveLanBaseUrl: (String) -> Unit,
@@ -160,6 +164,8 @@ fun ProviderSettingsSheet(
     onAudioBassChange: (Int) -> Unit,
     onAudioTrebleChange: (Int) -> Unit,
     onAudioReverbChange: (Int) -> Unit,
+    onEarconsToggle: (Boolean) -> Unit = {},
+    onHapticsToggle: (Boolean) -> Unit = {},
     onResetAudioFx: () -> Unit,
     onTestVoice: () -> Unit,
     onSaveElevenLabsVoiceId: (String) -> Unit,
@@ -294,6 +300,22 @@ fun ProviderSettingsSheet(
                             options = ProviderSettingsCatalog.reverbOptions,
                             selected = audioReverbPreset.coerceIn(0, 3),
                             onSelect = onAudioReverbChange,
+                        )
+
+                        HorizontalDivider(color = LoftTokens.Hairline)
+
+                        // S5 Sonic Earcons (opt-in, default OFF) + S6 Haptic Rhythm Grammar (default ON)
+                        FeedbackToggleRow(
+                            title = "Haptische ritmes",
+                            subtitle = "Subtiele trilsignalen bij wake, klaar, goedkeuring en undo.",
+                            checked = hapticsEnabled,
+                            onCheckedChange = onHapticsToggle,
+                        )
+                        FeedbackToggleRow(
+                            title = "Sonic earcons (opt-in)",
+                            subtitle = "Zachte tactiele klikjes bij start/klaar (standaard uit).",
+                            checked = earconsEnabled,
+                            onCheckedChange = onEarconsToggle,
                         )
 
                         Spacer(Modifier.height(2.dp))
@@ -442,6 +464,45 @@ fun ProviderSettingsSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FeedbackToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = LoftTokens.Text,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = LoftTokens.Text3,
+                fontSize = 12.sp,
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = LoftTokens.OnLight,
+                checkedTrackColor = LoftTokens.SignalOrange,
+                uncheckedThumbColor = LoftTokens.Text2,
+                uncheckedTrackColor = LoftTokens.Fill,
+            ),
+        )
     }
 }
 

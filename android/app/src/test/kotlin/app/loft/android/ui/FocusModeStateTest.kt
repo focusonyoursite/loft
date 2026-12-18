@@ -75,23 +75,32 @@ class FocusModeStateTest {
 
     @Test
     fun normalizersHandleAllValidAndInvalidPreferenceValues() {
+        val defaults = FocusModeUiState()
+        assertEquals(FocusBackdropTheme.BRAUN_ORANGE, defaults.theme)
+        assertEquals(FocusVisualizerMode.DOT_MATRIX, defaults.visualizer)
+        assertEquals(FocusTextStyle.SUBTITLES_CHIPS, defaults.textStyle)
+
+        assertEquals(FocusBackdropTheme.BRAUN_ORANGE, FocusModeBridge.normalizeTheme("braun_orange"))
         assertEquals(FocusBackdropTheme.EMERALD_GLASS, FocusModeBridge.normalizeTheme("emerald_glass"))
         assertEquals(FocusBackdropTheme.AURORA, FocusModeBridge.normalizeTheme("AURORA"))
         assertEquals(FocusBackdropTheme.MIDNIGHT, FocusModeBridge.normalizeTheme("midnight"))
         assertEquals(FocusBackdropTheme.AMBER_PULSE, FocusModeBridge.normalizeTheme("amber_pulse"))
-        assertEquals(FocusBackdropTheme.EMERALD_GLASS, FocusModeBridge.normalizeTheme("unknown"))
-        assertEquals(FocusBackdropTheme.EMERALD_GLASS, FocusModeBridge.normalizeTheme(null))
+        assertEquals(FocusBackdropTheme.BRAUN_ORANGE, FocusModeBridge.normalizeTheme("unknown"))
+        assertEquals(FocusBackdropTheme.BRAUN_ORANGE, FocusModeBridge.normalizeTheme(null))
 
+        assertEquals(FocusVisualizerMode.DOT_MATRIX, FocusModeBridge.normalizeVisualizer("dot_matrix"))
+        assertEquals(FocusVisualizerMode.KINETIC_HALO, FocusModeBridge.normalizeVisualizer("kinetic_halo"))
         assertEquals(FocusVisualizerMode.GLOW_ORB, FocusModeBridge.normalizeVisualizer("glow_orb"))
         assertEquals(FocusVisualizerMode.EQUALIZER, FocusModeBridge.normalizeVisualizer("equalizer"))
         assertEquals(FocusVisualizerMode.RIPPLE_RING, FocusModeBridge.normalizeVisualizer("ripple_ring"))
         assertEquals(FocusVisualizerMode.HORIZON, FocusModeBridge.normalizeVisualizer("horizon"))
-        assertEquals(FocusVisualizerMode.GLOW_ORB, FocusModeBridge.normalizeVisualizer("bad"))
+        assertEquals(FocusVisualizerMode.DOT_MATRIX, FocusModeBridge.normalizeVisualizer("bad"))
 
+        assertEquals(FocusTextStyle.SUBTITLES_CHIPS, FocusModeBridge.normalizeTextStyle("subtitles_chips"))
         assertEquals(FocusTextStyle.KARAOKE, FocusModeBridge.normalizeTextStyle("karaoke"))
         assertEquals(FocusTextStyle.TICKER, FocusModeBridge.normalizeTextStyle("ticker"))
         assertEquals(FocusTextStyle.CINEMA, FocusModeBridge.normalizeTextStyle("cinema"))
-        assertEquals(FocusTextStyle.KARAOKE, FocusModeBridge.normalizeTextStyle("invalid"))
+        assertEquals(FocusTextStyle.SUBTITLES_CHIPS, FocusModeBridge.normalizeTextStyle("invalid"))
 
         assertEquals(0, FocusModeBridge.normalizeIdleSec(-5))
         assertEquals(0, FocusModeBridge.normalizeIdleSec(0))
@@ -161,6 +170,27 @@ class FocusModeStateTest {
                 lastUserInteractionMs = 1_000L,
             ),
         )
+    }
+
+    @Test
+    fun extractIntentChipsAndContextUpdateWorkAndRedactSecrets() {
+        val chips = FocusModeBridge.extractIntentChips("Open Gmail en zoek het bericht")
+        assertTrue(chips.contains("Openen"))
+        assertTrue(chips.contains("Zoeken"))
+        assertTrue(chips.contains("Mail"))
+        assertTrue(chips.size <= 3)
+
+        assertEquals(emptyList<String>(), FocusModeBridge.extractIntentChips("   "))
+
+        FocusModeBridge.updateContext(
+            scopeBadge = "Google AI",
+            traceLabel = "gemini-4-neon · fast (AIzaSySecret1234567890)",
+            intentChips = listOf("Openen", "Spotify", "Openen"),
+        )
+        val ctx = FocusModeBridge.state.value
+        assertEquals("Google AI", ctx.scopeBadge)
+        assertFalse(ctx.traceLabel.contains("AIzaSySecret1234567890"))
+        assertEquals(listOf("Openen", "Spotify"), ctx.intentChips)
     }
 
     @Test

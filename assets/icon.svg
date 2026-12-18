@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="graphite" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#22262e" />
-      <stop offset="1" stop-color="#111317" />
+    <linearGradient id="obsidian" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#221f1d" />
+      <stop offset="1" stop-color="#121110" />
     </linearGradient>
-    <linearGradient id="emerald" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#34d399" />
-      <stop offset="1" stop-color="#10b981" />
+    <linearGradient id="safety-orange" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff9b6b" />
+      <stop offset="1" stop-color="#ff5a1f" />
     </linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#graphite)" />
+  <rect width="128" height="128" rx="28" fill="url(#obsidian)" />
   <rect
     x="2"
     y="2"
@@ -17,17 +17,17 @@
     height="124"
     rx="26"
     fill="none"
-    stroke="#ffffff"
+    stroke="#f4f1ec"
     stroke-opacity="0.12"
     stroke-width="2"
   />
   <path
-    fill="#f5f6f8"
+    fill="#f4f1ec"
     d="M30 28h18v52h50v18H30z"
   />
   <path
-    fill="#9ca3af"
+    fill="#9a9287"
     d="M58 28h40v30H86V40H58z"
   />
-  <rect x="58" y="65" width="40" height="9" rx="3" fill="url(#emerald)" />
+  <rect x="58" y="65" width="40" height="9" rx="3" fill="url(#safety-orange)" />
 </svg>

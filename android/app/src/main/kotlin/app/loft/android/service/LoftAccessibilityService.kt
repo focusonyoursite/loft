@@ -25,15 +25,20 @@ import app.loft.android.engine.AudioBridge
 import app.loft.android.engine.AudioFxSettings
 import app.loft.android.engine.CommandRouter
 import app.loft.android.engine.ControlSignal
+import app.loft.android.engine.FeedbackEngine
+import app.loft.android.engine.FeedbackKind
 import app.loft.android.engine.RouteDecision
 import app.loft.android.engine.SpeechOutputEngine
 import app.loft.android.engine.SpeechWakewordController
 import app.loft.android.engine.VoiceForegroundNotifier
 import app.loft.android.providers.GeminiLiveClient
 import app.loft.android.providers.ProfileCatalog
+import app.loft.android.providers.ProviderKind
+import app.loft.android.providers.ProviderProfile
 import app.loft.android.providers.Tier2Executor
 import app.loft.android.providers.Tier2Result
 import app.loft.android.ui.ApprovalOverlayController
+import app.loft.android.ui.ApprovalRequest
 import app.loft.android.ui.FocusModeActivity
 import app.loft.android.ui.FocusModeBridge
 import app.loft.android.ui.FocusModeUiState
@@ -64,6 +69,7 @@ class LoftAccessibilityService : AccessibilityService() {
     private lateinit var speechOutput: SpeechOutputEngine
     private lateinit var overlayBar: OverlayBarController
     private lateinit var audioBridge: AudioBridge
+    private lateinit var feedbackEngine: FeedbackEngine
 
     private var rawPrefs: SharedPreferences? = null
     private var statusCollectorJob: Job? = null
@@ -72,8 +78,15 @@ class LoftAccessibilityService : AccessibilityService() {
     private var silentVadCommandJob: Job? = null
     private var ttsJob: Job? = null
     private var focusIdleJob: Job? = null
+    private var undoExpiryJob: Job? = null
     private var screenStateReceiver: BroadcastReceiver? = null
     private var accessibilityButtonCallback: AccessibilityButtonController.AccessibilityButtonCallback? = null
+
+    @Volatile
+    private var lastSelectedProfileId: String = ""
+
+    @Volatile
+    private var applyingProfileUndo: Boolean = false
 
     @Volatile
     private var manualMicActive: Boolean = false
@@ -129,6 +142,26 @@ class LoftAccessibilityService : AccessibilityService() {
                     }
                     ServiceBridge.updateOverlayVisibility(visible)
                 }
+                "selected_profile_id" -> {
+                    val nextId = prefs.selectedProfileId
+                    val prevId = lastSelectedProfileId
+                    lastSelectedProfileId = nextId
+                    syncContextMetadata()
+                    if (!applyingProfileUndo && prevId.isNotBlank() && prevId != nextId) {
+                        val nextProfile = ProfileCatalog.resolve(nextId)
+                        offerUndoWithAutoClear("Profiel → ${nextProfile.name}") {
+                            applyingProfileUndo = true
+                            try {
+                                prefs.selectedProfileId = prevId
+                            } finally {
+                                applyingProfileUndo = false
+                            }
+                        }
+                    }
+                }
+                "network_mode_override" -> {
+                    syncContextMetadata()
+                }
             }
         } catch (t: Throwable) {
             LoftLog.error("a11y", "Preference sync error ($key): ${t.javaClass.simpleName}: ${t.message}")
@@ -147,7 +180,10 @@ class LoftAccessibilityService : AccessibilityService() {
         speechController = SpeechWakewordController(applicationContext)
         speechOutput = SpeechOutputEngine(applicationContext, vault)
         audioBridge = AudioBridge(applicationContext)
+        feedbackEngine = FeedbackEngine(applicationContext, audioBridge)
+        lastSelectedProfileId = prefs.selectedProfileId
         syncAudioPreferences()
+        syncContextMetadata()
 
         FocusModeBridge.applyPreferences(
             themeId = prefs.focusTheme,
@@ -203,6 +239,14 @@ class LoftAccessibilityService : AccessibilityService() {
                         ServiceBridge.clearPause()
                         overlayBar.showError(null)
                         syncWakewordLoop()
+                    }
+                },
+                onUndoClick = {
+                    markUserInteraction()
+                    undoExpiryJob?.cancel()
+                    undoExpiryJob = null
+                    if (ServiceBridge.executeUndo()) {
+                        triggerFeedback(FeedbackKind.UNDO)
                     }
                 },
             ),
@@ -299,9 +343,18 @@ class LoftAccessibilityService : AccessibilityService() {
         ttsJob = null
         focusIdleJob?.cancel()
         focusIdleJob = null
+        undoExpiryJob?.cancel()
+        undoExpiryJob = null
         FocusModeBridge.setActive(false)
         stopLiveSession(reason = "AccessibilityService gestopt")
         approvalOverlay.dismiss("AccessibilityService gestopt")
+        if (::feedbackEngine.isInitialized) {
+            try {
+                feedbackEngine.release()
+            } catch (t: Throwable) {
+                LoftLog.error("a11y", "feedbackEngine.release error: ${t.javaClass.simpleName}")
+            }
+        }
         if (::speechOutput.isInitialized) {
             try {
                 speechOutput.release()
@@ -340,11 +393,17 @@ class LoftAccessibilityService : AccessibilityService() {
     fun toggleOverlayVisibility(): Boolean {
         if (!::overlayBar.isInitialized) return false
         return try {
+            val wasVisible = overlayBar.state.value.isVisible
             val visible = overlayBar.toggleVisibility()
             if (::prefs.isInitialized) {
                 prefs.overlayVisible = visible
             }
             ServiceBridge.updateOverlayVisibility(visible)
+            if (wasVisible && !visible) {
+                offerUndoWithAutoClear("Balk verborgen") {
+                    setOverlayVisible(true)
+                }
+            }
             LoftLog.info("overlay", "Floating bar visibility toggled -> visible=$visible")
             visible
         } catch (t: Throwable) {
@@ -356,15 +415,93 @@ class LoftAccessibilityService : AccessibilityService() {
     fun setOverlayVisible(visible: Boolean) {
         if (!::overlayBar.isInitialized) return
         try {
+            val wasVisible = overlayBar.state.value.isVisible
             overlayBar.setVisible(visible)
             if (::prefs.isInitialized) {
                 prefs.overlayVisible = visible
             }
             ServiceBridge.updateOverlayVisibility(visible)
+            if (wasVisible && !visible) {
+                offerUndoWithAutoClear("Balk verborgen") {
+                    setOverlayVisible(true)
+                }
+            }
             LoftLog.info("overlay", "Floating bar visibility set -> visible=$visible")
         } catch (t: Throwable) {
             LoftLog.error("overlay", "setOverlayVisible($visible) failed: ${t.javaClass.simpleName}: ${t.message}")
         }
+    }
+
+    private fun triggerFeedback(kind: FeedbackKind) {
+        if (!::feedbackEngine.isInitialized || !::prefs.isInitialized) return
+        try {
+            feedbackEngine.trigger(
+                kind = kind,
+                earconsEnabled = prefs.earconsEnabled,
+                hapticsEnabled = prefs.hapticsEnabled,
+            )
+        } catch (t: Throwable) {
+            LoftLog.debug("feedback", "Feedback trigger ($kind) failed: ${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun offerUndoWithAutoClear(
+        label: String,
+        ttlMs: Long = UNDO_TTL_MS,
+        onUndo: () -> Unit,
+    ) {
+        ServiceBridge.offerUndo(label = label, ttlMs = ttlMs, onUndo = onUndo)
+        undoExpiryJob?.cancel()
+        undoExpiryJob = serviceScope.launch {
+            delay(ttlMs + 150L)
+            ServiceBridge.clearUndo()
+            undoExpiryJob = null
+        }
+    }
+
+    private fun scopeBadgeFor(
+        profile: ProviderProfile,
+        effectiveMode: NetworkMode,
+    ): String = when (effectiveMode) {
+        NetworkMode.AIR_GAPPED -> "100% Privé"
+        NetworkMode.LOCAL_ONLY -> "100% Lokaal"
+        NetworkMode.LAN_ONLY -> "LAN Server"
+        NetworkMode.GOOGLE_ULTRA -> "Google AI"
+        NetworkMode.FULL_CLOUD -> profile.name
+    }
+
+    private fun publishTraceAndContext(
+        traceLabel: String,
+        intentText: String = "",
+        profile: ProviderProfile? = null,
+        effectiveMode: NetworkMode? = null,
+    ) {
+        if (!::prefs.isInitialized) return
+        val resolvedProfile = profile ?: ProfileCatalog.resolve(prefs.selectedProfileId)
+        val resolvedMode = effectiveMode ?: (prefs.networkModeOverride ?: resolvedProfile.networkMode)
+        val scopeBadge = scopeBadgeFor(resolvedProfile, resolvedMode)
+        ServiceBridge.updateTrace(traceLabel)
+        val chips = if (intentText.isNotBlank()) {
+            FocusModeBridge.extractIntentChips(intentText)
+        } else {
+            emptyList()
+        }
+        FocusModeBridge.updateContext(
+            scopeBadge = scopeBadge,
+            traceLabel = traceLabel,
+            intentChips = chips,
+        )
+    }
+
+    private fun syncContextMetadata() {
+        if (!::prefs.isInitialized) return
+        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val effectiveMode = prefs.networkModeOverride ?: profile.networkMode
+        publishTraceAndContext(
+            traceLabel = "${profile.model} · gereed",
+            profile = profile,
+            effectiveMode = effectiveMode,
+        )
     }
 
     private fun registerAccessibilityButton() {
@@ -645,14 +782,19 @@ class LoftAccessibilityService : AccessibilityService() {
 
                 is RouteDecision.Tier0 -> {
                     LoftLog.info("router", "Tier0 matched (${decision.steps.size} steps)")
+                    publishTraceAndContext("tier0 · lokaal", cleanInput)
                     if (::overlayBar.isInitialized) {
                         overlayBar.showError(null)
                         overlayBar.updateState { it.copy(hudText = decision.spokenReply) }
                     }
-                    executeValidatedBatch(
+                    val outcome = executeValidatedBatch(
                         steps = decision.steps,
                         expectedPackage = snapshot.packageName.ifBlank { null },
                     )
+                    if (outcome is StepExecutionResult.Executed) {
+                        triggerFeedback(FeedbackKind.DONE)
+                    }
+                    outcome
                 }
 
                 is RouteDecision.Tier1 -> {
@@ -660,15 +802,20 @@ class LoftAccessibilityService : AccessibilityService() {
                         .ifBlank { decision.matchedNode.contentDescription }
                         .ifBlank { decision.step.label }
                     LoftLog.info("router", "Tier1 matched unique node=${decision.matchedNode.id}")
+                    publishTraceAndContext("tier1 · ui-node", "$cleanInput $targetLabel")
                     if (::overlayBar.isInitialized) {
                         overlayBar.showError(null)
                         overlayBar.updateState { it.copy(hudText = "Tik: $targetLabel") }
                     }
-                    executeValidatedBatch(
+                    val outcome = executeValidatedBatch(
                         steps = listOf(decision.step),
                         expectedPackage = snapshot.packageName.ifBlank { null },
                         targetLabels = listOf(targetLabel),
                     )
+                    if (outcome is StepExecutionResult.Executed) {
+                        triggerFeedback(FeedbackKind.DONE)
+                    }
+                    outcome
                 }
 
                 is RouteDecision.Tier2 -> executeTier2Command(decision.prompt, snapshot)
@@ -704,6 +851,25 @@ class LoftAccessibilityService : AccessibilityService() {
                 return StepExecutionResult.Failed("Opdracht geannuleerd.")
             }
 
+            val modelOverride = if (profile.provider == ProviderKind.GEMINI_LIVE) {
+                ProfileCatalog.byId("google-ultra-fast")?.model ?: "gemini-4-neon"
+            } else {
+                null
+            }
+            val useDeepModel = !profile.deepModel.isNullOrBlank() &&
+                CommandRouter.isComplexReasoningPrompt(currentPrompt)
+            val selectedModel = modelOverride ?: ProfileCatalog.selectModel(profile, preferDeep = useDeepModel)
+            val isDeep = (useDeepModel && !profile.deepModel.isNullOrBlank()) ||
+                profile.id == "google-ultra-deep" ||
+                selectedModel.contains("carbon", ignoreCase = true)
+            val traceLabel = "$selectedModel · ${if (isDeep) "deep" else "fast"}"
+            publishTraceAndContext(
+                traceLabel = traceLabel,
+                intentText = currentPrompt,
+                profile = profile,
+                effectiveMode = effectiveNetworkMode,
+            )
+
             if (::overlayBar.isInitialized) {
                 overlayBar.showError(null)
                 overlayBar.updateState {
@@ -714,7 +880,7 @@ class LoftAccessibilityService : AccessibilityService() {
                 speaker = FocusSpeaker.THINKING,
                 liveText = if (round == 1) "Loft denkt na…" else "Vervolgstap $round/$MAX_TIER2_ROUNDS…",
                 userSubtitle = currentPrompt,
-                modelName = profile.model,
+                modelName = selectedModel,
             )
             scheduleAutoFocusCheck()
 
@@ -750,6 +916,12 @@ class LoftAccessibilityService : AccessibilityService() {
             when (result) {
                 is Tier2Result.ActionPlan -> {
                     val replyText = result.spokenReply.ifBlank { "Actie uitvoeren…" }
+                    publishTraceAndContext(
+                        traceLabel = traceLabel,
+                        intentText = "$currentPrompt $replyText",
+                        profile = profile,
+                        effectiveMode = effectiveNetworkMode,
+                    )
                     if (::overlayBar.isInitialized) {
                         overlayBar.showError(null)
                         overlayBar.updateState { it.copy(hudText = replyText) }
@@ -757,7 +929,7 @@ class LoftAccessibilityService : AccessibilityService() {
                     FocusModeBridge.updateConversation(
                         speaker = FocusSpeaker.LOFT,
                         liveText = replyText,
-                        modelName = profile.model,
+                        modelName = selectedModel,
                     )
                     lastOutcome = executeValidatedBatch(
                         steps = result.steps,
@@ -768,6 +940,7 @@ class LoftAccessibilityService : AccessibilityService() {
                         return lastOutcome
                     }
                     if (!result.needsFollowUp || round >= MAX_TIER2_ROUNDS) {
+                        triggerFeedback(FeedbackKind.DONE)
                         speakFeedback(result.spokenReply, effectiveNetworkMode)
                         return lastOutcome
                     }
@@ -796,6 +969,12 @@ class LoftAccessibilityService : AccessibilityService() {
                 }
 
                 is Tier2Result.ReplyOnly -> {
+                    publishTraceAndContext(
+                        traceLabel = traceLabel,
+                        intentText = "$currentPrompt ${result.spokenReply}",
+                        profile = profile,
+                        effectiveMode = effectiveNetworkMode,
+                    )
                     if (::overlayBar.isInitialized) {
                         overlayBar.showError(null)
                         overlayBar.updateState { it.copy(hudText = result.spokenReply) }
@@ -803,13 +982,15 @@ class LoftAccessibilityService : AccessibilityService() {
                     FocusModeBridge.updateConversation(
                         speaker = FocusSpeaker.LOFT,
                         liveText = result.spokenReply,
-                        modelName = profile.model,
+                        modelName = selectedModel,
                     )
+                    triggerFeedback(FeedbackKind.DONE)
                     speakFeedback(result.spokenReply, effectiveNetworkMode)
                     return StepExecutionResult.Executed
                 }
 
                 is Tier2Result.Blocked -> {
+                    triggerFeedback(FeedbackKind.ERROR)
                     if (::overlayBar.isInitialized) {
                         overlayBar.updateState {
                             it.copy(hudText = if (result.needsKey) "Sleutel vereist" else "Lokaal actief")
@@ -820,6 +1001,7 @@ class LoftAccessibilityService : AccessibilityService() {
                 }
 
                 is Tier2Result.Error -> {
+                    triggerFeedback(FeedbackKind.ERROR)
                     if (::overlayBar.isInitialized) {
                         overlayBar.updateState { it.copy(hudText = "Fout") }
                         overlayBar.showError(result.userMessage)
@@ -1039,6 +1221,7 @@ class LoftAccessibilityService : AccessibilityService() {
 
         commandInFlight = true
         markConversationActivity()
+        triggerFeedback(FeedbackKind.WAKE)
         audioBridge.stopSilentWakewordLoop()
         if (::overlayBar.isInitialized) {
             overlayBar.setWakewordListening(false, prefs.wakewordPhrase)
@@ -1086,6 +1269,11 @@ class LoftAccessibilityService : AccessibilityService() {
         liveSessionActive = true
         manualMicActive = true
         markConversationActivity()
+        publishTraceAndContext(
+            traceLabel = "$model · live",
+            profile = ProfileCatalog.resolve(prefs.selectedProfileId),
+            effectiveMode = networkMode,
+        )
         voiceForegroundNotifier.start(this, "Gemini Live spraak actief")
         if (::overlayBar.isInitialized) {
             overlayBar.updateState { it.copy(micActive = true, hudText = "Live verbinden…") }
@@ -1122,6 +1310,7 @@ class LoftAccessibilityService : AccessibilityService() {
                             if (::overlayBar.isInitialized) {
                                 overlayBar.updateState { it.copy(micActive = true, hudText = "Live luisteren…") }
                             }
+                            triggerFeedback(FeedbackKind.WAKE)
                             FocusModeBridge.updateConversation(
                                 speaker = FocusSpeaker.LISTENING,
                                 liveText = "Live verbonden — spreek maar.",
@@ -1208,6 +1397,7 @@ class LoftAccessibilityService : AccessibilityService() {
 
                     override fun onError(message: String, cause: Throwable?) {
                         serviceScope.launch {
+                            triggerFeedback(FeedbackKind.ERROR)
                             stopLiveSession("Live fout")
                             if (::overlayBar.isInitialized) {
                                 overlayBar.showError("Gemini Live: ${LoftLog.sanitize(message)}")
@@ -1342,10 +1532,12 @@ class LoftAccessibilityService : AccessibilityService() {
                         wakeword = phrase,
                         onWakeOnly = {
                             LoftLog.info("wakeword", "Wakeword \"$phrase\" detected; listening for command")
+                            triggerFeedback(FeedbackKind.WAKE)
                             overlayBar.setWakewordListening(false, phrase)
                             startOneShotVoiceCapture()
                         },
                         onCommand = { command ->
+                            triggerFeedback(FeedbackKind.WAKE)
                             overlayBar.setWakewordListening(false, phrase)
                             serviceScope.launch {
                                 try {
@@ -1471,11 +1663,16 @@ class LoftAccessibilityService : AccessibilityService() {
         val batchCheck = ActionGuard.validateBatch(steps, initial)
         if (batchCheck is GuardOutcome.Rejected) {
             LoftLog.warn("guard", "Batch rejected: ${batchCheck.reason}")
+            triggerFeedback(FeedbackKind.ERROR)
             if (::overlayBar.isInitialized) overlayBar.showError(batchCheck.reason)
             return StepExecutionResult.Failed(batchCheck.reason)
         }
 
         val targetPkg = expectedPackage ?: initial.activePackage.ifBlank { null }
+        val risk = ActionGuard.classifyRisk(steps, targetLabels)
+        if (ApprovalRequest.requiresApproval(risk)) {
+            triggerFeedback(FeedbackKind.APPROVAL)
+        }
         val approved = approvalOverlay.requireApprovalIfNeeded(
             service = this,
             steps = steps,
@@ -1485,6 +1682,7 @@ class LoftAccessibilityService : AccessibilityService() {
         if (!approved) {
             val reason = "Actie geweigerd of verlopen."
             LoftLog.warn("guard", reason)
+            triggerFeedback(FeedbackKind.ERROR)
             if (::overlayBar.isInitialized) overlayBar.showError(reason)
             return StepExecutionResult.Failed(reason)
         }
@@ -1493,6 +1691,7 @@ class LoftAccessibilityService : AccessibilityService() {
         val postApprovalCheck = ActionGuard.validateBatch(steps, postApprovalState)
         if (postApprovalCheck is GuardOutcome.Rejected) {
             LoftLog.warn("guard", "Batch rejected after approval: ${postApprovalCheck.reason}")
+            triggerFeedback(FeedbackKind.ERROR)
             if (::overlayBar.isInitialized) overlayBar.showError(postApprovalCheck.reason)
             return StepExecutionResult.Failed(postApprovalCheck.reason)
         }
@@ -1506,6 +1705,7 @@ class LoftAccessibilityService : AccessibilityService() {
                 val recheck = ActionGuard.recheckBeforeStep(activeEpoch, targetPkg, step, liveState)
                 if (recheck is GuardOutcome.Rejected) {
                     LoftLog.warn("guard", "Aborted before step ${index + 1}: ${recheck.reason}")
+                    triggerFeedback(FeedbackKind.ERROR)
                     if (::overlayBar.isInitialized) overlayBar.showError(recheck.reason)
                     return StepExecutionResult.Failed(recheck.reason)
                 }
@@ -1518,6 +1718,7 @@ class LoftAccessibilityService : AccessibilityService() {
                 )
                 if (stepResult is StepExecutionResult.Failed) {
                     LoftLog.warn("executor", "Step ${index + 1} failed: ${stepResult.reason}")
+                    triggerFeedback(FeedbackKind.ERROR)
                     if (::overlayBar.isInitialized) overlayBar.showError(stepResult.reason)
                     return stepResult
                 }
@@ -1593,5 +1794,6 @@ class LoftAccessibilityService : AccessibilityService() {
         private const val MAX_TIER2_ROUNDS = 3
         private const val TIER2_FOLLOWUP_SETTLE_MS = 350L
         private const val FOCUS_POST_REPLY_GRACE_MS = 12_000L
+        private const val UNDO_TTL_MS = 4_000L
     }
 }

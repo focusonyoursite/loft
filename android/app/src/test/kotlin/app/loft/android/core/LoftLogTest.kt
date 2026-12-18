@@ -202,4 +202,13 @@ class LoftLogTest {
         assertEquals("", LoftPrefs.normalizeElevenLabsVoiceId("short"))
         assertEquals("", LoftPrefs.normalizeElevenLabsVoiceId("invalid voice!"))
     }
+
+    @Test
+    fun loftPrefsUsesBraunNextDefaultsForFocusAndFeedback() {
+        assertEquals("braun_orange", LoftPrefs.DEFAULT_FOCUS_THEME)
+        assertEquals("dot_matrix", LoftPrefs.DEFAULT_FOCUS_VISUALIZER)
+        assertEquals("subtitles_chips", LoftPrefs.DEFAULT_FOCUS_TEXT_STYLE)
+        assertFalse(LoftPrefs.DEFAULT_EARCONS_ENABLED)
+        assertTrue(LoftPrefs.DEFAULT_HAPTICS_ENABLED)
+    }
 }

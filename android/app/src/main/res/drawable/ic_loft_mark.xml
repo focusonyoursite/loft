@@ -6,7 +6,7 @@
     android:viewportWidth="128"
     android:viewportHeight="128">
 
-    <!-- Rounded Graphite tile (rx=28) -->
+    <!-- Rounded Braun Matte Obsidian tile (rx=28) -->
     <path android:pathData="M28,0 H100 A28,28 0 0,1 128,28 V100 A28,28 0 0,1 100,128 H28 A28,28 0 0,1 0,100 V28 A28,28 0 0,1 28,0 Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -16,36 +16,36 @@
                 android:startY="0"
                 android:type="linear">
                 <item
-                    android:color="#FF22262E"
+                    android:color="#FF221F1D"
                     android:offset="0.0" />
                 <item
-                    android:color="#FF16191D"
+                    android:color="#FF181615"
                     android:offset="0.48" />
                 <item
-                    android:color="#FF111317"
+                    android:color="#FF121110"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Subtle architectural inner hairline -->
+    <!-- Subtle architectural ivory inner hairline -->
     <path
         android:fillColor="#00000000"
         android:pathData="M28,2 H100 A26,26 0 0,1 126,28 V100 A26,26 0 0,1 100,126 H28 A26,26 0 0,1 2,100 V28 A26,26 0 0,1 28,2 Z"
-        android:strokeColor="#1FFFFFFF"
+        android:strokeColor="#1FF4F1EC"
         android:strokeWidth="2" />
 
-    <!-- Bold white L -->
+    <!-- Warm ivory architectural L -->
     <path
-        android:fillColor="#FFF5F6F8"
+        android:fillColor="#FFF4F1EC"
         android:pathData="M30,28 H48 V80 H98 V98 H30 Z" />
 
-    <!-- Slate upper-right architectural frame -->
+    <!-- Anodized aluminum upper-right corner frame -->
     <path
-        android:fillColor="#FF9CA3AF"
+        android:fillColor="#FF9A9287"
         android:pathData="M58,28 H98 V58 H86 V40 H58 Z" />
 
-    <!-- Signal Emerald inner bar -->
+    <!-- Braun Safety Orange inner bar -->
     <path android:pathData="M61,65 H95 A3,3 0 0,1 98,68 V71 A3,3 0 0,1 95,74 H61 A3,3 0 0,1 58,71 V68 A3,3 0 0,1 61,65 Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -55,10 +55,10 @@
                 android:startY="69.5"
                 android:type="linear">
                 <item
-                    android:color="#FF34D399"
+                    android:color="#FFFF9B6B"
                     android:offset="0.0" />
                 <item
-                    android:color="#FF10B981"
+                    android:color="#FFFF5A1F"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
