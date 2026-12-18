@@ -19,7 +19,7 @@ function run(program, args, cwd) {
   });
   if (error?.code === "ENOENT")
     throw Error(
-      `${program} is required to build Opensky's servers. Install Git, CMake and a C++ toolchain (Xcode Command Line Tools or Visual Studio Build Tools).`,
+      `${program} is required to build Loft's servers. Install Git, CMake and a C++ toolchain (Xcode Command Line Tools or Visual Studio Build Tools).`,
     );
   if (error) throw error;
   if (status) throw Error(`${program} exited with ${status}.`);
@@ -51,7 +51,7 @@ function compile({ name, source, target, flags, builds, output }) {
   const options = [
     ...shared,
     ...(platform === "win32" ? windows : mac),
-    "-DOPENSKY_TARGET=" + target,
+    "-DLOFT_TARGET=" + target,
     "-DCMAKE_PROJECT_INCLUDE=" + join(recipe, "parent.cmake"),
     ...flags,
   ];
@@ -70,7 +70,7 @@ function compile({ name, source, target, flags, builds, output }) {
     fs.readFileSync(stamp, "utf8") === id
   )
     return console.log(name + " is up to date in " + output);
-  const work = fs.mkdtempSync(join(tmpdir(), "opensky-build-"));
+  const work = fs.mkdtempSync(join(tmpdir(), "loft-build-"));
   try {
     const checkout = join(work, "source");
     fs.mkdirSync(checkout);

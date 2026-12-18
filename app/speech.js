@@ -15,10 +15,17 @@ function wave(data, rate = 24000) {
   h.writeUInt32LE(data.length, 40);
   return "data:audio/wav;base64," + Buffer.concat([h, data]).toString("base64");
 }
-function isLoud(data) {
+const defaultNoiseFloor = 380 ** 2;
+const minNoiseFloor = 260 ** 2;
+
+function blockEnergy(data) {
+  if (!data?.length) return 0;
   let power = 0;
   for (let i = 0; i < data.length; i += 2) power += data.readInt16LE(i) ** 2;
-  return power > (data.length / 2) * 380 ** 2;
+  return power / (data.length / 2);
+}
+function isLoud(data, floor = defaultNoiseFloor) {
+  return blockEnergy(data) > floor;
 }
 function noTranscript(client) {
   // Clear any provisional words so they don't look like an accepted command.
@@ -31,13 +38,14 @@ class Speech {
   constructor(start, submit, prepare, rate = 24000) {
     this.rate = rate;
     this.pauseBlocks = 18;
+    this.noiseFloor = defaultNoiseFloor;
     this.prepare = prepare;
     this.start = start;
     this.submit = submit;
     this.reset();
   }
   useLocalTranscription(recognize, onPartial) {
-    this.pauseBlocks = 13;
+    this.pauseBlocks = 10;
     this.recognize = recognize;
     this.onPartial = onPartial;
   }
@@ -90,7 +98,18 @@ class Speech {
   push(bytes) {
     const data = Buffer.from(bytes);
     if (data.length !== this.rate / 25) return;
-    const loud = isLoud(data);
+    const energy = blockEnergy(data);
+    const loud = energy > this.noiseFloor;
+    if (!loud) {
+      const target = Math.min(
+        this.noiseFloor,
+        Math.max(minNoiseFloor, energy * 1.35),
+      );
+      this.noiseFloor = Math.max(
+        minNoiseFloor,
+        this.noiseFloor * 0.9 + target * 0.1,
+      );
+    }
     this.parts.push(data);
     if (!this.active) {
       if (this.parts.length > 14) this.parts.shift();
@@ -104,8 +123,7 @@ class Speech {
       }
     } else {
       if (loud && this.pending) this.discardTranscript();
-      if (!loud) this.discardPartial();
-      if (loud && !this.partialRequest) {
+      if (loud && !this.partialRequest && !this.pending) {
         this.partialBlocks++;
         if (this.partialBlocks >= 15) {
           this.partialBlocks = 0;
@@ -116,6 +134,7 @@ class Speech {
       // Hide the bar while waiting for the end of speech. The screenshot itself
       // is still acquired at submission so a resumed sentence gets a fresh view.
       if (this.quiet === this.pauseBlocks - 7) {
+        this.discardPartial();
         this.prepare?.();
         // Only Whisper can start early. Keep every action, screenshot and
         // remote request behind the normal end-of-speech boundary.
@@ -147,4 +166,12 @@ class Speech {
     }
   }
 }
-module.exports = { Speech, wave, isLoud, noTranscript };
+module.exports = {
+  Speech,
+  wave,
+  isLoud,
+  noTranscript,
+  blockEnergy,
+  defaultNoiseFloor,
+  minNoiseFloor,
+};

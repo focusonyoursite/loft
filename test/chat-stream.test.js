@@ -317,3 +317,55 @@ for (const Provider of [OpenRouter, Vercel]) {
     },
   );
 }
+
+test("allowStopWithToolCall accepts complete tool calls with stop finish_reason only when opted in", async () => {
+  const { wholeMessage } = require("../app/chat-stream");
+  const sseData =
+    delta(calls(tool(args.slice(0, 8)))) +
+    delta(calls({ index: 0, function: { arguments: args.slice(8) } }), "stop") +
+    "data: [DONE]\n\n";
+  await assert.rejects(readMessage(response(sseData)), {
+    message: "Unsupported tool request.",
+  });
+  const parsed = await readMessage(
+    response(sseData),
+    undefined,
+    undefined,
+    "Google",
+    {
+      allowStopWithToolCall: true,
+    },
+  );
+  assert.equal(parsed.tool_calls[0].id, "call-1");
+  assert.equal(parsed.tool_calls[0].function.name, "desktop");
+  assert.equal(parsed.tool_calls[0].function.arguments, args);
+
+  const badArgsData =
+    delta(calls(tool("{bad"))) + delta({}, "stop") + "data: [DONE]\n\n";
+  await assert.rejects(
+    readMessage(response(badArgsData), undefined, undefined, "Google", {
+      allowStopWithToolCall: true,
+    }),
+    { message: "Unsupported tool request." },
+  );
+
+  const singlePayload = {
+    choices: [
+      {
+        finish_reason: "stop",
+        message: {
+          role: "assistant",
+          tool_calls: [tool(args)],
+        },
+      },
+    ],
+  };
+  assert.throws(() => wholeMessage(singlePayload), {
+    message: "The model sent an invalid response.",
+  });
+  assert.equal(
+    wholeMessage(singlePayload, { allowStopWithToolCall: true }).tool_calls[0]
+      .function.name,
+    "desktop",
+  );
+});

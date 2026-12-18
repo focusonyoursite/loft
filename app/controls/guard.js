@@ -1,6 +1,9 @@
 const { setTimeout: wait } = require("node:timers/promises");
 const { controlMap, hints, hit, pointTarget, findLabel } = require("./map");
 const { cost, needsHand } = require("./cost");
+const { createLogger } = require("../logger");
+
+const log = createLogger("guard");
 
 const uncertain =
   "No visible change. Inspect the next image. Do not repeat this input or assume it worked.";
@@ -51,7 +54,8 @@ function repeats(attempt, retry) {
     Math.abs(attempt.y - retry.y) < 5
   );
 }
-const stale = () => {
+const stale = (reason, step) => {
+  log.debug("Target check stale", { reason, action: step?.action });
   throw Error("Paused · The target changed. Ask again.");
 };
 
@@ -66,6 +70,7 @@ class Guard {
     delay = wait,
     reviewMode = () => "all",
     front = () => null,
+    pinnedWindow = () => null,
   }) {
     Object.assign(this, {
       access,
@@ -77,6 +82,7 @@ class Guard {
       delay,
       reviewMode,
       front,
+      pinnedWindow,
     });
     this.reset();
   }
@@ -106,7 +112,7 @@ class Guard {
   get signal() {
     return this.controller.signal;
   }
-  // Remember what Opensky typed and in which window, so “Send” can show the
+  // Remember what Loft typed and in which window, so “Send” can show the
   // exact words. A window that can't be identified leaves them out. So does
   // typing twice, because the last words may be only part of the message.
   wrote(text) {
@@ -143,8 +149,9 @@ class Guard {
   }
   map() {
     const bounds = this.bounds();
+    const hwnd = this.pinnedWindow?.();
     const snapshot = bounds
-      ? this.access.run("snapshot")
+      ? this.access.run("snapshot", hwnd ? { hwnd } : {})
       : Promise.resolve(null);
     this.looked = snapshot.then(
       (s) => s?.window || "",
@@ -223,7 +230,7 @@ class Guard {
     await check();
     const frame = observation?.frame ?? (await this.read());
     signal.throwIfAborted();
-    if (!frame) stale();
+    if (!frame) stale("missing_frame", step);
     if (!observation && !this.observation)
       this.observation = { frame, map: null };
     // A saved sequence can outlive the connection for which someone
@@ -246,13 +253,18 @@ class Guard {
       };
       if (!(await this.approve(proposal))) throw Error("Action cancelled");
       signal.throwIfAborted();
-      await this.delay(85);
+      await this.delay(45);
       signal.throwIfAborted();
       await check(true);
       // The question was about this app. Never answer it in another one.
-      if (app && this.front()?.id !== app.id) stale();
+      // When Dual-Mode pins a specific target HWND, foreground may stay on the
+      // user's monitor while background UIA verifies the pinned window itself.
+      const pinnedHwnd = this.pinnedWindow?.();
+      if (!pinnedHwnd && app && this.front()?.id !== app.id)
+        stale("front_app_changed", step);
       // It also quoted words from one window, so the key must go to that one.
-      if (words && !(await this.inWindow(await typed.window, item))) stale();
+      if (words && !(await this.inWindow(await typed.window, item)))
+        stale("typed_window_changed", step);
       signal.throwIfAborted();
     }
     // A target must still look as it did in the proposal after confirmation.
@@ -260,7 +272,7 @@ class Guard {
     {
       const now = await this.read();
       signal.throwIfAborted();
-      if (!this.patchMatches(frame, now, step)) stale();
+      if (!this.patchMatches(frame, now, step)) stale("patch_mismatch", step);
     }
     await check();
     if (!item) return { frame };
@@ -281,7 +293,12 @@ class Guard {
       );
       let ok;
       try {
-        ok = await this.access.run("press", { ...item.target, check });
+        const hwnd = this.pinnedWindow?.();
+        ok = await this.access.run("press", {
+          ...item.target,
+          check,
+          ...(hwnd ? { hwnd } : {}),
+        });
       } finally {
         clearInterval(poll);
       }
@@ -298,11 +315,20 @@ class Guard {
   }
   async recheck({ target, frame }, step) {
     const { signal } = this;
-    if (target && !(await this.access.run("matches", target))) stale();
+    const hwnd = this.pinnedWindow?.();
+    if (
+      target &&
+      !(await this.access.run("matches", {
+        ...target,
+        ...(hwnd ? { hwnd } : {}),
+      }))
+    )
+      stale("target_access_mismatch", step);
     signal.throwIfAborted();
     const now = await this.read();
     signal.throwIfAborted();
-    if (!this.patchMatches(frame, now, step)) stale();
+    if (!this.patchMatches(frame, now, step))
+      stale("recheck_patch_mismatch", step);
   }
   async after(step, more) {
     if (!mutates(step)) return "";
@@ -327,7 +353,7 @@ class Guard {
     let frame = await next();
     let same = unchanged(frame);
     if (same) {
-      await this.delay(120);
+      await this.delay(60);
       frame = await next();
       same = unchanged(frame);
     }

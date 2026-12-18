@@ -1,17 +1,16 @@
 name: Improvement proposal
-description: Tell us what you’d like Opensky to do and why it’s hard today.
+description: Tell us what you’d like Loft to do and why it’s hard today.
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for the idea! Until 31 December 2026 we’re focusing on fixing bugs, and I’ll build new features myself so that everything fits together. [Here’s why](https://github.com/saadkamal/opensky/blob/main/ANNOUNCEMENT.md).
-        Check the [roadmap](https://github.com/saadkamal/opensky/blob/main/ROADMAP.md) and existing issues first.
-        Use invented examples. [Report vulnerabilities privately](https://github.com/saadkamal/opensky/security/advisories/new).
+        Check the [roadmap](https://github.com/focusonyoursite/loft/blob/main/ROADMAP.md) and existing issues first.
+        Use invented examples. [Report vulnerabilities privately](https://github.com/focusonyoursite/loft/security/advisories/new).
   - type: textarea
     id: problem
     attributes:
       label: What task is hard today?
-      description: Give one example, the desktop you use and what you would like Opensky to do.
+      description: Give one example, the desktop you use and what you would like Loft to do.
     validations:
       required: true
   - type: textarea

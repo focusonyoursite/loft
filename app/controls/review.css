@@ -4,11 +4,15 @@ main {
   width: 352px;
 }
 header {
+  -webkit-app-region: drag;
   align-items: center;
   display: flex;
   gap: 9px;
   height: 42px;
   padding: 0 6px 0 7px;
+}
+header button {
+  -webkit-app-region: no-drag;
 }
 header img {
   border-radius: var(--radius-small);
@@ -17,6 +21,7 @@ header img {
 }
 #waiting {
   flex: 1;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -31,6 +36,7 @@ section {
 #details {
   max-height: 160px;
   overflow: auto;
+  text-wrap: pretty;
   white-space: pre-wrap;
 }
 #picture {
@@ -62,8 +68,16 @@ section {
 #how {
   color: var(--color-text-2);
   font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
   padding-top: 12px;
+  text-wrap: pretty;
 }
 #how:empty {
   display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

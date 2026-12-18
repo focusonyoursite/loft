@@ -16,14 +16,12 @@ const {
 } = require("electron");
 // The request must survive failed session detection. Exit before registering
 // provider handlers or loading saved auto-listen preferences on any fallback.
-const waylandOnly = process.env.OPENSKY_WAYLAND_LOCAL === "1";
+const waylandOnly = process.env.LOFT_WAYLAND_LOCAL === "1";
 const linux = process.platform === "linux";
 const driver = linux ? require("./linux").linux() : require("./native");
 const { wayland } = driver;
 if (waylandOnly && !wayland) {
-  console.error(
-    "OPENSKY_WAYLAND_LOCAL requires a niri or Sway Wayland session.",
-  );
+  console.error("LOFT_WAYLAND_LOCAL requires a niri or Sway Wayland session.");
   return app.exit(1);
 }
 
@@ -38,10 +36,25 @@ const {
   languageInstructions,
   whisperLanguage,
 } = require("./languages");
-const { LocalCommands, folders, programs, validate } = require("./commands");
+const {
+  LocalCommands,
+  folders,
+  googleUrls,
+  programs,
+  validate,
+} = require("./commands");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
+const {
+  DEFAULT_MODEL: ELEVENLABS_DEFAULT_MODEL,
+  ALLOWED_MODELS: ELEVENLABS_ALLOWED_MODELS,
+  readElevenLabsKey,
+  saveElevenLabsKey,
+  listVoices: listElevenLabsVoices,
+  synthesize: synthesizeElevenLabs,
+  shouldSpeak,
+} = require("./elevenlabs");
 const LocalVision = require("./local-vision");
 const MiniCPM = require("./minicpm");
 const { Vercel, CustomGateway, gatewayModels } = require("./vercel");
@@ -52,8 +65,11 @@ const {
   transcribe,
   endpoint,
   usePackagedWhisper,
+  useServiceStarter,
+  setServiceEndpoint,
   WhisperUnavailable,
 } = require("./local-services");
+const { ServiceManager } = require("./service-manager");
 const { WhisperServer } = require("./whisper");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, OpenRouterText, catalog } = require("./openrouter");
@@ -73,17 +89,43 @@ const {
 const { setOption } = require("./options");
 const { checkKey, inspectServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
-const { serviceName, isLive } = require("./ai");
+const { serviceName, modelName, isLive } = require("./ai");
 const { Hotkey, labels } = require("./hotkey");
 const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
 const { OnDevice } = require("./on-device");
 const { Setup } = require("./setup-window");
+const { runSelfTest } = require("./self-test");
+const { createLogger, configureLogger, formatError } = require("./logger");
+
+const log = createLogger("main");
+const ipcLog = createLogger("ipc");
+const turnLog = createLogger("turn");
+const rendererLog = createLogger("renderer");
+
+if (typeof process.on === "function") {
+  process.on("unhandledRejection", (reason) => {
+    log.error("Unhandled promise rejection", { error: formatError(reason) });
+  });
+}
 const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds } = require("./bar-bounds");
+const { compact, clampScale, BarBounds } = require("./bar-bounds");
+const {
+  normalizeScope,
+  matchesTabTitle,
+  extractTabCore,
+  isBrowserWindow,
+  browserNameFrom,
+  friendlyWindowLabel,
+  computeDisplayMap,
+  isPointInScope,
+  isTypingInScope,
+} = require("./scope");
+const { parseSessionCommand, SessionControl } = require("./session-control");
+const { Speech } = require("./speech");
 const { Visibility, watchActiveWindow } = require("./visibility");
 const { Guard, needsReview } = require("./controls/guard");
 const { Answer } = require("./controls/answer");
@@ -111,11 +153,67 @@ const {
   typeWindowsText,
 } = require("./input-guard");
 const { language, translate } = require("./i18n");
+const {
+  NetworkGate,
+  isLoopbackHost,
+  isLanHost,
+  createGatedFetch,
+  installSessionGate,
+  networkStatus,
+} = require("./network-gate");
+const {
+  PROFILES,
+  getProfile,
+  selectGoogleModel,
+  matchProfileSwitch,
+  activeProfileFromConfig,
+} = require("./profiles");
+const { tryFastAction } = require("./fast-action");
+const { detectHardware, hardwareProfile } = require("./hardware");
+const { loadPolicy, applyPolicyToConfig } = require("./policy");
+const { AuditLog } = require("./audit-log");
+const { MacroRecorder } = require("./macro-recorder");
+const { listWorkflowEntries, saveWorkflowSteps } = require("./workflows");
+const { isKeyStoreReady, loadDotEnv, saveDotEnvKey } = require("./env");
+const allowedGoogleUrls = new Set(Object.values(googleUrls || {}));
 let locale = "en";
 const tr = (text, values) => translate(locale, text, values);
 let visibility;
-const provider = () =>
-  config.provider || availableKey(config, providerEnv) || "chatgpt";
+let policy = {
+  locked: false,
+  airGapped: false,
+  allowGoogle: true,
+  allowCloudProviders: true,
+  allowModelDownloads: true,
+  allowUpdateChecks: true,
+  allowLanHosts: [],
+  requireApprovalMode: null,
+};
+const networkGate = new NetworkGate({}, policy);
+const gatedFetch = (scope) =>
+  createGatedFetch(
+    () => networkGate,
+    scope,
+    (...args) => globalThis.fetch(...args),
+  );
+let hardwareInfo = { ramGB: 8, cpuCount: 4, threads: 4, vramMB: 0 };
+let hardware = hardwareProfile(hardwareInfo);
+let auditLog = null;
+const macroRecorder = new MacroRecorder();
+let recentCommands = [];
+const effectiveConfig = () => applyPolicyToConfig(config, policy);
+function syncGate() {
+  networkGate.update(effectiveConfig(), policy);
+}
+const provider = () => {
+  const eff = effectiveConfig();
+  if (eff.provider) return eff.provider;
+  const detected = availableKey(eff, providerEnv);
+  if (detected) return detected;
+  return eff.airGapped || policy.airGapped ? "ollama" : "google";
+};
+const activeModel = () =>
+  modelSettings(effectiveConfig(), providerEnv)[provider()] || "";
 let auth;
 async function account(login) {
   auth?.close("Sign-in cancelled.");
@@ -169,22 +267,32 @@ const shortcuts = new LocalCommands();
 const compositor = Boolean(driver.hypr || driver.gnome);
 if (compositor) app.commandLine.appendSwitch("ozone-platform", "x11");
 // Electron selects Wayland or X11 before running this file. Let the GNOME
-// relaunch pass the original environment to Opensky itself, once.
+// relaunch pass the original environment to Loft itself, once.
 const relaunch =
   driver.gnome &&
   !process.argv.includes("--stop") &&
   !process.argv.some((arg) => arg.startsWith("--ozone-platform="));
 const providerEnv = relaunch ? {} : takeProviderEnvironment(process.env);
 const mac = process.platform === "darwin";
+const sessionControl = new SessionControl();
+let lastLogicalBarSize = { ...compact },
+  activeScope = { kind: "desktop" },
+  lastExternalWindow = null,
+  sessionDisplayId = null,
+  supervisorSpeech = null,
+  supervisorMode = null,
+  speakingTts = false;
 let bar,
   overlay,
   presence,
   setup,
   hotkey,
   onDevice,
+  serviceManager = null,
   live,
   voice = false,
   busy = false,
+  paused = false,
   epoch = 0,
   previous,
   escapeTime = 0,
@@ -204,7 +312,7 @@ const packagedPrograms = (name) =>
         (mac ? "mac" : "win") + "-" + process.arch,
       );
 function packagedWhisper() {
-  if (linux || process.env.OPENSKY_WHISPER_PORT) return;
+  if (linux || process.env.LOFT_WHISPER_PORT) return;
   const server = new WhisperServer(packagedPrograms("whisper"));
   server.incomplete = !server.available();
   // From source, people may not have built it. An installed app always has it.
@@ -227,6 +335,11 @@ const status = (text) => {
 };
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 function end(kind, data) {
+  turnLog.debug("Turn end event", {
+    kind,
+    title: kind === "notice" ? data?.title : undefined,
+    text: kind === "notice" ? data?.text : data,
+  });
   ui("end", {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
@@ -251,8 +364,10 @@ function problem(message) {
     if (!answered || answered.why === "stop") return;
     return end("notice", unanswered(answered.why, answered.effect, tr));
   }
-  if (original === "Paused · You took control")
+  if (original === "Paused · You took control") {
+    paused = true;
     return end("paused", tr("Paused. You took over."));
+  }
   // There is nothing to carry on, set up or switch to in local-only mode.
   if (waylandOnly)
     return end("notice", {
@@ -281,15 +396,102 @@ function problem(message) {
     }),
   );
 }
-const primary = () => screen.getPrimaryDisplay();
+const fallbackDisplay = {
+  id: 0,
+  bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 0, y: 0, width: 1920, height: 1040 },
+};
+const primary = () => screen?.getPrimaryDisplay?.() || fallbackDisplay;
+const allDisplays = () => {
+  const list = screen?.getAllDisplays?.();
+  return Array.isArray(list) && list.length ? list : [primary()];
+};
+const displayById = (id) =>
+  id != null
+    ? allDisplays().find((d) => String(d.id) === String(id)) || null
+    : null;
+const boundWindowDipRect = () => {
+  if (!["window", "tab"].includes(activeScope?.kind) || !activeScope.hwnd)
+    return null;
+  const info = driver.windowInfo?.(activeScope.hwnd);
+  if (!info?.rect) return null;
+  if (process.platform === "win32" && screen?.screenToDipRect) {
+    try {
+      return screen.screenToDipRect(null, info.rect);
+    } catch {}
+  }
+  return info.rect;
+};
+const pinnedHwnd = () =>
+  config.dualMode &&
+  ["window", "tab"].includes(activeScope?.kind) &&
+  activeScope.hwnd
+    ? activeScope.hwnd
+    : null;
+const targetDisplay = () => {
+  if (activeScope?.kind === "display") {
+    return displayById(activeScope.displayId) || primary();
+  }
+  if (activeScope?.kind === "window" || activeScope?.kind === "tab") {
+    const dipRect = boundWindowDipRect();
+    if (dipRect && screen?.getDisplayMatching) {
+      try {
+        return screen.getDisplayMatching(dipRect);
+      } catch {}
+    }
+    return displayById(activeScope.displayId) || primary();
+  }
+  return primary();
+};
 // On GNOME the person picks which display to share.
 const shared = () => {
-  if (!driver.gnome) return primary();
-  const display = portalDisplay(screen.getAllDisplays(), driver.portal.bounds);
+  if (!driver.gnome) return targetDisplay();
+  const display = portalDisplay(allDisplays(), driver.portal.bounds);
   if (!display) throw Error("Can't verify the display selected in GNOME.");
   return display;
 };
-const apiKey = () => readKey(provider(), config, safeStorage, providerEnv);
+const barScale = () => clampScale(config.barScale ?? 1);
+const barBoundsOptions = () => ({
+  allowTaskbar: config.allowTaskbarOverlay !== false,
+  scale: barScale(),
+});
+function reassertTopmost(win) {
+  if (!win || win.isDestroyed?.() || typeof win.setAlwaysOnTop !== "function")
+    return;
+  if (process.platform === "win32" || mac) {
+    win.setAlwaysOnTop(true, "screen-saver", 1);
+  }
+}
+let cachedEncryptionAvailable = null;
+async function refreshEncryptionAvailable() {
+  if (typeof safeStorage.isAsyncEncryptionAvailable === "function") {
+    cachedEncryptionAvailable = await safeStorage.isAsyncEncryptionAvailable();
+    return cachedEncryptionAvailable;
+  }
+  cachedEncryptionAvailable = Boolean(safeStorage.isEncryptionAvailable?.());
+  return cachedEncryptionAvailable;
+}
+const keyStore = {
+  isEncryptionAvailable: () =>
+    cachedEncryptionAvailable !== null
+      ? cachedEncryptionAvailable
+      : Boolean(safeStorage.isEncryptionAvailable?.()),
+  getSelectedStorageBackend: () => safeStorage.getSelectedStorageBackend?.(),
+  encryptString: (text) => safeStorage.encryptString(text),
+  decryptString: (buf) => safeStorage.decryptString(buf),
+};
+const apiKey = () => readKey(provider(), config, keyStore, providerEnv);
+async function captureCleanFrame(token = epoch) {
+  const needsPark = process.platform !== "win32";
+  const parked = needsPark && !reviewing() && visibility?.park();
+  if (parked) await delay(55);
+  try {
+    if (token !== epoch || reviewing()) return "";
+    return await media("frame");
+  } finally {
+    if (parked && token === epoch && !reviewing()) visibility?.restore();
+  }
+}
 const guard = new Guard({
   access: platformAccess(),
   bounds: () => {
@@ -298,7 +500,7 @@ const guard = new Guard({
       (mac && !systemPreferences.isTrustedAccessibilityClient(false))
     )
       return null;
-    const display = primary();
+    const display = targetDisplay();
     if (mac) return display.bounds;
     if (linux && display.scaleFactor !== 1) return null;
     return linux
@@ -306,8 +508,9 @@ const guard = new Guard({
       : screen.dipToScreenRect(null, display.bounds);
   },
   showLabel: mark,
-  read: () => media("frame"),
+  read: () => captureCleanFrame(),
   front: frontApp,
+  pinnedWindow: pinnedHwnd,
   approve: async (proposal) => {
     let keyboard = false;
     const spoken = await canHearAnswer(proposal.signal);
@@ -316,14 +519,17 @@ const guard = new Guard({
       display: shared(),
       anchor: driver.gnome ? undefined : layout.anchor(),
       globalKeys: !driver.gnome,
+      passphrase: config.voicePassphrase || "",
       listen: spoken && listenForAnswer,
       onEnd: (why, question) => {
         answered = { why, question, effect: proposal.kind };
+        emitTelemetry();
       },
       onStop: () => stop(),
       onVisible: (visible) => {
         ui("review", visible);
         visibility.review(visible);
+        emitTelemetry();
       },
       onShortcut: () => {
         keyboard = true;
@@ -356,6 +562,7 @@ const guard = new Guard({
 });
 // People who set up an earlier version keep the questions they chose then.
 function reviewMode() {
+  if (policy.requireApprovalMode) return policy.requireApprovalMode;
   return config.reviewMode || (config.onboarded ? "all" : "matters");
 }
 // The answer to a question is always recognized on this computer. Without a
@@ -391,7 +598,7 @@ function listenForAnswer({ words, answer: reply, level }) {
 }
 const numbers = new Numbers({
   guard,
-  size: () => primary().bounds,
+  size: () => targetDisplay().bounds,
   show: (points) => mark({ action: "numbers", points }),
   hide: clearOverlay,
   click: (step) => act([step]),
@@ -428,6 +635,10 @@ const updates = new Updates({
   app,
   shell,
   Notification,
+  request: gatedFetch("updates"),
+  gate: {
+    assertAllowed: (url, scope) => networkGate.assertAllowed(url, scope),
+  },
   busy: () => busy || voice,
   beforeRestart: () => stop(),
   // The bar asks, so the answer is one of its two buttons.
@@ -457,10 +668,17 @@ let updateProgress = "";
 // Name GitHub before the first daily check. The bar shows this only when it
 // has nothing else to say, so it comes back until someone answers.
 function tellAboutUpdates() {
-  if (waylandOnly || !config.onboarded || setup?.active) return;
+  if (
+    waylandOnly ||
+    !config.onboarded ||
+    setup?.active ||
+    policy.airGapped ||
+    config.airGapped
+  )
+    return;
   if (!updates.shouldTell(config.automaticUpdates)) return;
   ui("offer", {
-    title: tr("Opensky checks for updates"),
+    title: tr("Loft checks for updates"),
     text: tr(
       "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.",
     ),
@@ -472,25 +690,49 @@ async function checkForUpdates() {
   await updates.check();
 }
 function write(next) {
-  fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
-  config = next;
+  const checked = applyPolicyToConfig(next, policy);
+  fs.writeFileSync(configPath, JSON.stringify(checked), { mode: 0o600 });
+  config = checked;
+  syncGate();
 }
 // The text of a setting's window never decides more than that setting.
 function change(name, value) {
   const next = setOption(config, name, value);
+  if (policy.locked && name === "airGapped" && !value)
+    throw Error("Air-gapped lock is enforced by policy.");
   // Sharing names is a choice for the current AI. Voice off means off.
   if (name === "voice" && !value) next.autoListen = false;
   if (name === "autoListen" && value && config.voice === false)
     throw Error("Turn on Voice first.");
+  if (name === "airGapped" && value) {
+    next.provider = "ollama";
+    next.profile = "local-private";
+    next.allowGoogle = false;
+    next.allowCloudProviders = false;
+    next.allowModelDownloads = false;
+    next.allowUpdateChecks = false;
+    next.automaticUpdates = false;
+  }
   write(next);
+  if (name === "language") locale = language(next.language || app.getLocale());
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "show") applyPresence();
+  if (name === "barScale" || name === "allowTaskbarOverlay") applyBarScale();
   // These shape a session, so the next request starts a new one.
   if (
-    ["language", "preferences", "speed", "localVoice", "voice"].includes(name)
+    [
+      "language",
+      "preferences",
+      "speed",
+      "localVoice",
+      "voice",
+      "airGapped",
+      "profile",
+    ].includes(name)
   )
     stop();
   refreshSettings();
+  emitTelemetry();
   return settings();
 }
 function settings() {
@@ -505,16 +747,41 @@ function settings() {
   // A broken autostart path must not stop the rest of Settings from loading.
   const loginStatus = login.status();
   const connection = provider();
+  const eff = effectiveConfig();
+  const activeProfile = activeProfileFromConfig(eff);
+  const netStatus = networkStatus(eff, policy);
   return {
     version: app.getVersion(),
     packaged: app.isPackaged,
-    automaticUpdates: config.automaticUpdates === true,
+    automaticUpdates: eff.automaticUpdates === true,
     updateProgress,
     provider: connection,
+    profile: activeProfile.id,
+    activeProfile,
+    profiles: Object.values(PROFILES),
+    network: netStatus,
+    policy,
+    hardware,
+    hardwareInfo,
+    airGapped: !!netStatus.locked || !!eff.airGapped,
+    allowGoogle: eff.allowGoogle !== false && !policy.airGapped,
+    allowCloudProviders: eff.allowCloudProviders !== false && !policy.airGapped,
+    allowModelDownloads: eff.allowModelDownloads !== false && !policy.airGapped,
+    allowUpdateChecks: eff.allowUpdateChecks === true && !policy.airGapped,
+    allowLanHosts: !!eff.allowLanHosts && !policy.airGapped,
+    barScale: barScale(),
+    allowTaskbarOverlay: config.allowTaskbarOverlay !== false,
+    dualMode: !!config.dualMode,
+    showProcessHud: config.showProcessHud === true,
+    voicePassphrase: config.voicePassphrase || "",
+    macroRecording: macroRecorder.recording
+      ? { name: macroRecorder.name, count: macroRecorder.listSteps().length }
+      : null,
     configured: configured(),
-    model: modelSettings(config, providerEnv)[connection] || chosen,
-    models: modelSettings(config, providerEnv),
+    model: modelSettings(eff, providerEnv)[connection] || chosen,
+    models: modelSettings(eff, providerEnv),
     locale,
+    keyStoreAvailable: isKeyStoreReady(keyStore),
     credentials: credentials(config, providerEnv),
     customBaseUrl: config.customBaseUrl || "",
     // Who turns speech into text: this computer or the AI itself.
@@ -539,6 +806,14 @@ function settings() {
     startedAtLogin,
     voice: config.voice !== false,
     autoListen: !!config.autoListen,
+    speechOutput: config.speechOutput || "auto",
+    elevenLabs: {
+      saved: !!config.elevenLabsSecret,
+      env: !!providerEnv.ELEVENLABS_API_KEY,
+      voiceId: config.elevenLabsVoiceId || "",
+      voiceName: config.elevenLabsVoiceName || "",
+      model: config.elevenLabsModel || ELEVENLABS_DEFAULT_MODEL,
+    },
     packagedVoice: !!whisper,
     onboarded: !!config.onboarded,
     setupStep: config.setupStep || "",
@@ -562,7 +837,7 @@ function refreshSettings() {
   ui("prefs", data);
   setup?.send("prefs", data);
 }
-// Handlers answer only Opensky's own bar and setup window, never a frame
+// Handlers answer only Loft's own bar and setup window, never a frame
 // inside them.
 const ours = (event) =>
   setup?.owns(event) ||
@@ -571,9 +846,22 @@ const ours = (event) =>
     event.sender === bar.webContents &&
     event.senderFrame === bar.webContents.mainFrame);
 function handle(name, fn) {
-  setupHandler(name, (event, ...args) => {
+  setupHandler(name, async (event, ...args) => {
     if (!ours(event)) throw Error("Unknown window.");
-    return fn(...args);
+    const started = Date.now();
+    ipcLog.debug("IPC invoke", { channel: name });
+    try {
+      const result = await fn(...args);
+      ipcLog.debug("IPC ok", { channel: name, ms: Date.now() - started });
+      return result;
+    } catch (error) {
+      ipcLog.error("IPC failed", {
+        channel: name,
+        ms: Date.now() - started,
+        error: formatError(error),
+      });
+      throw error;
+    }
   });
 }
 handle("set", change);
@@ -588,11 +876,18 @@ handle("startAtLogin", (enabled) => {
 handle("openLink", (address) => {
   const url = URL.parse(address);
   if (url?.protocol !== "https:" || url.username || url.password)
-    throw Error("Opensky only opens secure web addresses.");
+    throw Error("Loft only opens secure web addresses.");
   return shell.openExternal(url.href);
 });
 handle("openSetup", (step) => setup.open(step));
-// Setup reports where it is. Once somebody reaches the practice, Opensky is
+handle("openLog", async () => {
+  const logFile = path.join(app.getPath("userData"), "loft.log");
+  fs.mkdirSync(path.dirname(logFile), { recursive: true });
+  if (!fs.existsSync(logFile)) fs.writeFileSync(logFile, "", { mode: 0o600 });
+  await shell.openPath(logFile);
+  return logFile;
+});
+// Setup reports where it is. Once somebody reaches the practice, Loft is
 // ready to use, so closing the window there doesn't start it over next time.
 const onboard = (next) => ({
   ...next,
@@ -621,6 +916,23 @@ handle("setup", async (action, value) => {
   }
   if (action === "quiet") return setup.stopTrial();
   if (action === "showBar") return show();
+  if (action === "demo") {
+    const t0 = performance.now();
+    const hit = shortcuts.match(
+      locale === "nl" ? "scroll omlaag" : "scroll down",
+      config.language,
+    );
+    mark({
+      action: "label",
+      x: 500,
+      y: 120,
+      text: tr("Loft is working"),
+    });
+    return {
+      ok: Boolean(hit),
+      ms: Math.max(1, Math.round(performance.now() - t0)),
+    };
+  }
   if (action === "finish") {
     const next = onboard(config);
     delete next.setupStep;
@@ -649,7 +961,7 @@ handle("connector", async () => {
         {
           space: "There isn’t enough free space for the ChatGPT connector.",
           changed:
-            "The ChatGPT connector didn’t arrive intact, so Opensky threw it away. Try again.",
+            "The ChatGPT connector didn’t arrive intact, so Loft threw it away. Try again.",
         }[error.kind] ||
           "The ChatGPT connector couldn’t be downloaded. Check your internet connection.",
       );
@@ -677,6 +989,7 @@ handle("shortcut", async (action, value) => {
 // Connect only after the service accepted the key. Until then, the AI that
 // worked before stays in place.
 handle("connect", async (choice) => {
+  await refreshEncryptionAvailable();
   const { connection, model, key = "", address } = choice || {};
   if (typeof key !== "string" || typeof model !== "string")
     throw Error("Choose a model first.");
@@ -685,7 +998,12 @@ handle("connect", async (choice) => {
     ...config,
     provider: connection,
     model,
-    key: key.trim(),
+    key:
+      ["google", "gemini"].includes(connection) &&
+      providerEnv.GEMINI_API_KEY &&
+      key.trim() === providerEnv.GEMINI_API_KEY
+        ? ""
+        : key.trim(),
     baseUrl: address ?? config.customBaseUrl,
     preferences: config.preferences || "",
     reviewMode: reviewMode(),
@@ -694,18 +1012,56 @@ handle("connect", async (choice) => {
     shareControls: same ? config.shareControls : false,
   };
   // Check the form first, so a key is only ever sent to its own service.
-  const next = saveConfig(config, prefs, safeStorage, providerEnv);
-  const secret = readKey(connection, next, safeStorage, providerEnv);
-  if (slots[connection] && connection !== "custom" && (key || !same))
-    await checkKey(connection, model, secret).catch((error) => {
-      throw error.text ? Error(tr(error.text, error.values)) : error;
-    });
-  // Speech stays here whenever Opensky brings its own speech server.
+  const next = saveConfig(config, prefs, keyStore, providerEnv);
+  const secret = readKey(connection, next, keyStore, providerEnv);
+  const scope = ["google", "gemini"].includes(connection)
+    ? "google"
+    : connection === "custom"
+      ? "lan"
+      : "cloud";
+  if (slots[connection] && connection !== "custom" && (prefs.key || !same)) {
+    syncGate();
+    const prevGateConfig = networkGate.config;
+    networkGate.update({ ...next, provider: connection }, policy);
+    try {
+      await checkKey(connection, model, secret, gatedFetch(scope)).catch(
+        async (error) => {
+          if (
+            ["google", "gemini"].includes(connection) &&
+            /can’t use that model/i.test(error?.message || "")
+          ) {
+            const fallback = await pickGoogleModel(
+              secret,
+              {
+                id:
+                  connection === "gemini"
+                    ? "google-ultra-live"
+                    : "google-ultra-auto",
+                live: connection === "gemini",
+                provider: connection,
+                model,
+              },
+              gatedFetch("google"),
+            ).catch(() => null);
+            if (fallback) {
+              next.models = { ...(next.models || {}), [connection]: fallback };
+              return;
+            }
+          }
+          throw error.text ? Error(tr(error.text, error.values)) : error;
+        },
+      );
+    } finally {
+      networkGate.update(prevGateConfig, policy);
+    }
+  }
+  // Speech stays here whenever Loft brings its own speech server.
   next.routerAudio =
     connection === "openrouter" &&
     !whisper &&
     !!routerList?.find((m) => m.id === model)?.audio;
   next.onboarded = !!config.onboarded;
+  next.profile = activeProfileFromConfig(next).id;
   const before = reviewMode();
   write(next);
   chosen = "";
@@ -714,7 +1070,7 @@ handle("connect", async (choice) => {
   // “Never ask” was a choice for the AI they had. Say that it ended.
   if (next.reviewMode !== before)
     end("notice", {
-      title: tr("Opensky asks again"),
+      title: tr("Loft asks again"),
       text: tr(
         "You switched AI, so it checks with you before anything that matters.",
       ),
@@ -722,6 +1078,645 @@ handle("connect", async (choice) => {
       right: { label: tr("OK"), act: "dismiss" },
     });
   return settings();
+});
+function switchProfile(id, extra = {}) {
+  const prof = getProfile(id);
+  if (!prof) throw Error("Unknown profile.");
+  if ((policy.airGapped || config.airGapped) && !prof.local)
+    throw Error("Air-gapped lock allows only local profiles.");
+  if (prof.scope === "google" && policy.allowGoogle === false)
+    throw Error("Google access is disabled by policy.");
+  if (prof.scope === "cloud" && policy.allowCloudProviders === false)
+    throw Error("External cloud providers are disabled by policy.");
+  const next = {
+    ...config,
+    ...extra,
+    profile: prof.id,
+    provider: prof.provider,
+    models: {
+      ...(config.models || {}),
+      ...(prof.model ? { [prof.provider]: prof.model } : {}),
+    },
+    ...(prof.scope === "google" ? { allowGoogle: true } : {}),
+    ...(prof.scope === "cloud" ? { allowCloudProviders: true } : {}),
+  };
+  write(next);
+  chosen = "";
+  stop();
+  refreshSettings();
+  return settings();
+}
+handle("profiles", () => ({
+  active: activeProfileFromConfig(effectiveConfig()),
+  list: Object.values(PROFILES),
+  network: networkStatus(effectiveConfig(), policy),
+  policy,
+}));
+handle("switchProfile", (id) => switchProfile(id));
+handle("hardware", () => ({ info: hardwareInfo, profile: hardware }));
+handle("discoverLocal", async () => {
+  const [ollama, studio, speech] = await Promise.all([
+    discover("ollama", fetch, false),
+    discover("studio", fetch, false),
+    ready("whisper", fetch).then(
+      () => true,
+      () => false,
+    ),
+  ]);
+  return { ollama, studio, speech, hardware };
+});
+async function pickGoogleModel(secret, prof, request) {
+  const res = await request(
+    "https://generativelanguage.googleapis.com/v1beta/models",
+    {
+      headers: { "x-goog-api-key": secret },
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    },
+  );
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  const models = Array.isArray(data?.models) ? data.models : [];
+  const ids = models
+    .filter(
+      (m) =>
+        typeof m?.name === "string" &&
+        Array.isArray(m.supportedGenerationMethods) &&
+        (prof.live
+          ? m.supportedGenerationMethods.includes("bidiGenerateContent")
+          : m.supportedGenerationMethods.includes("generateContent")),
+    )
+    .map((m) => m.name.replace(/^models\//, ""))
+    .filter(
+      (id) =>
+        /^gemini-/i.test(id) &&
+        !/embedding|tts|imagen|aqa|robotics|computer-use/i.test(id),
+    );
+  if (!ids.length) return null;
+  if (prof.live) return ids.find((id) => /live/i.test(id)) || ids[0];
+  if (prof.id === "google-ultra-deep")
+    return (
+      ids.find((id) => /carbon|pro/i.test(id)) ||
+      ids.find((id) => /flash|neon/i.test(id)) ||
+      ids[0]
+    );
+  return (
+    ids.find((id) => /neon|flash/i.test(id)) ||
+    ids.find((id) => /pro|carbon/i.test(id)) ||
+    ids[0]
+  );
+}
+async function verifyGoogleKey(secret, prof) {
+  let verifiedModel = prof.model;
+  networkGate.update(
+    applyPolicyToConfig({ ...config, allowGoogle: true }, policy),
+    policy,
+  );
+  try {
+    await checkKey(
+      prof.provider,
+      prof.model,
+      secret,
+      gatedFetch("google"),
+    ).catch(async (error) => {
+      if (/can’t use that model/i.test(error?.message || "")) {
+        const fallback = await pickGoogleModel(
+          secret,
+          prof,
+          gatedFetch("google"),
+        ).catch(() => null);
+        if (fallback) {
+          verifiedModel = fallback;
+          return;
+        }
+      }
+      throw error.text ? Error(tr(error.text, error.values)) : error;
+    });
+  } finally {
+    syncGate();
+  }
+  return verifiedModel;
+}
+handle(
+  "verifyKey",
+  async ({ profileId = "google-ultra-auto", key = "" } = {}) => {
+    await refreshEncryptionAvailable();
+    const cleanKey = typeof key === "string" ? key.trim() : "";
+    const prof = getProfile(profileId) || PROFILES["google-ultra-auto"];
+    const keyStoreAvailable = isKeyStoreReady(keyStore);
+    if (!cleanKey) return { ok: false, error: "", keyStoreAvailable };
+    if (policy.airGapped || config.airGapped || policy.allowGoogle === false) {
+      return {
+        ok: false,
+        error: tr(
+          "Google access is disabled. Enable it in Settings → Privacy.",
+        ),
+        keyStoreAvailable,
+      };
+    }
+    if (!/^(?:AIza|AQ\.)/.test(cleanKey)) {
+      return {
+        ok: false,
+        error: tr("Use a Gemini API key from Google AI Studio."),
+        keyStoreAvailable,
+      };
+    }
+    try {
+      const model = await verifyGoogleKey(cleanKey, prof);
+      return { ok: true, model, keyStoreAvailable };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error?.message || tr("That didn’t work"),
+        keyStoreAvailable,
+      };
+    }
+  },
+);
+handle("selfTest", async () => {
+  await refreshEncryptionAvailable();
+  const id = provider();
+  const currentSettings = settings();
+  return runSelfTest({
+    configured: configured(),
+    voice: config.voice !== false,
+    hearsDirectly: hearsDirectly(),
+    liveLabel: tr("{service} · {model}", {
+      service: serviceName(id),
+      model: activeModel(),
+    }),
+    shortcutKeys: currentSettings.shortcutKeys,
+    tr,
+    checkAi: async () => {
+      if (id === "google" || id === "gemini") {
+        const secret = readKey(id, config, keyStore, providerEnv);
+        if (!secret)
+          throw Error(tr("Add a Google Gemini API key in Settings."));
+        if (id === "google") {
+          const prof =
+            getProfile(config.profile) || PROFILES["google-ultra-auto"];
+          const verified = await verifyGoogleKey(secret, prof);
+          return {
+            model: verified,
+            label: serviceName(id) + " · " + verified,
+          };
+        }
+        await checkKey("gemini", activeModel(), secret, gatedFetch("google"));
+        return {
+          model: activeModel(),
+          label: serviceName(id) + " · " + activeModel(),
+        };
+      }
+      if (id === "ollama") {
+        const info = await discover("ollama", fetch, false);
+        const picked = config.models?.ollama || info.models?.[0];
+        if (!picked)
+          throw Error(
+            info.error || tr("Install a local vision model in Ollama."),
+          );
+        return { model: picked, label: "Ollama · " + picked };
+      }
+      if (id === "here") {
+        const st = onDevice?.state();
+        if (st?.state !== "ready")
+          throw Error(tr("Local model is not downloaded yet."));
+        return {
+          model: "Qwen3-VL 2B",
+          label: tr("On this computer") + " · Qwen3-VL 2B",
+        };
+      }
+      if (id === "studio" || id === "minicpm") {
+        const info = await discover(id, fetch, false);
+        if (info.error) throw Error(info.error);
+        return { label: serviceName(id) };
+      }
+      if (id === "chatgpt") {
+        const list = await account(false);
+        return {
+          label:
+            "ChatGPT · " + (activeModel() || list?.[0]?.id || tr("Signed in")),
+        };
+      }
+      if (id === "custom") {
+        const secret = readKey("custom", config, keyStore, providerEnv);
+        await checkKey(
+          "custom",
+          activeModel(),
+          secret,
+          gatedFetch("lan"),
+          config.customBaseUrl,
+        );
+        return { label: config.customBaseUrl || "LAN Server" };
+      }
+      const secret = readKey(id, config, safeStorage, providerEnv);
+      if (!secret) throw Error(tr("Enter your API key."));
+      await checkKey(id, activeModel(), secret, gatedFetch("cloud"));
+      return {
+        model: activeModel(),
+        label: serviceName(id) + " · " + activeModel(),
+      };
+    },
+    checkWhisper: async () => {
+      const url = (await ready("whisper", fetch)) || endpoint("whisper");
+      let port = "";
+      try {
+        port = new URL(url).port || "";
+      } catch {}
+      return { url, port };
+    },
+    checkDesktop: async () => {
+      const hit = shortcuts.match(
+        locale === "nl" ? "scroll omlaag" : "scroll down",
+        config.language,
+      );
+      const perms = permissionState();
+      const count = screen.getAllDisplays().length;
+      if (!mac && perms.input === "ready" && perms.screen === "ready" && hit) {
+        return {
+          status: "ok",
+          detail: tr("{count} display(s) · instant commands ready", { count }),
+          badge: tr("Ready"),
+        };
+      }
+      if (perms.input !== "ready" || perms.screen !== "ready") {
+        return {
+          status: "warn",
+          detail:
+            perms.input === "help" && perms.detail
+              ? tr(perms.detail)
+              : tr("Turn on screen or input access"),
+          badge: tr("Action needed"),
+          action: "access",
+        };
+      }
+      return {
+        status: hit ? "ok" : "warn",
+        detail: tr("{count} display(s) · instant commands ready", { count }),
+        badge: tr("Ready"),
+      };
+    },
+  });
+});
+handle("applyProfile", async (payload = {}) => {
+  await refreshEncryptionAvailable();
+  const {
+    profileId = "google-ultra-auto",
+    key = "",
+    address = "",
+    language: lang,
+    voice: voiceOn,
+    airGapped,
+    allowUpdateChecks,
+    saveToLocalEnv = false,
+    finishSetup = true,
+  } = payload;
+  const prof = getProfile(profileId) || PROFILES["google-ultra-auto"];
+  const next = {
+    ...config,
+    ...(lang ? { language: languageCode(lang) } : {}),
+    ...(typeof voiceOn === "boolean" ? { voice: voiceOn } : {}),
+    ...(typeof airGapped === "boolean" && !policy.locked ? { airGapped } : {}),
+    ...(typeof allowUpdateChecks === "boolean" && !policy.locked
+      ? { allowUpdateChecks, automaticUpdates: allowUpdateChecks }
+      : {}),
+  };
+  let confirmedModel = prof.model || "";
+  if (prof.local || next.airGapped) {
+    next.profile = "local-private";
+    next.provider = prof.provider === "here" ? "here" : "ollama";
+    if (payload.model)
+      next.models = { ...(next.models || {}), [next.provider]: payload.model };
+    confirmedModel = next.models?.[next.provider] || "100% Local";
+  } else if (prof.provider === "custom") {
+    const saved = saveConfig(
+      next,
+      {
+        ...next,
+        provider: "custom",
+        model: payload.model || next.model || "",
+        key: typeof key === "string" ? key.trim() : "",
+        baseUrl: address || next.customBaseUrl || "",
+        preferences: next.preferences || "",
+        reviewMode: reviewMode(),
+      },
+      keyStore,
+      providerEnv,
+    );
+    Object.assign(next, saved, { profile: "lan-server", allowLanHosts: true });
+    confirmedModel = next.models?.custom || "LAN Server";
+  } else if (typeof key === "string" && key.trim()) {
+    const cleanKey = key.trim();
+    if (
+      prof.scope === "google" &&
+      saveToLocalEnv === true &&
+      !isKeyStoreReady(keyStore)
+    ) {
+      if (!/^(?:AIza|AQ\.)/.test(cleanKey))
+        throw Error(tr("Use a Gemini API key from Google AI Studio."));
+      const verifiedModel = await verifyGoogleKey(cleanKey, prof);
+      saveDotEnvKey(
+        path.join(app.getPath("userData"), ".env"),
+        "GEMINI_API_KEY",
+        cleanKey,
+      );
+      providerEnv.GEMINI_API_KEY = cleanKey;
+      next.provider = prof.provider;
+      next.profile = prof.id;
+      next.allowGoogle = true;
+      next.reviewMode = next.reviewMode || reviewMode();
+      next.models = {
+        ...(next.models || {}),
+        [prof.provider]: verifiedModel,
+      };
+      confirmedModel = verifiedModel;
+    } else {
+      const saved = saveConfig(
+        next,
+        {
+          ...next,
+          provider: prof.provider,
+          model: prof.model,
+          key: cleanKey,
+          preferences: next.preferences || "",
+          reviewMode: reviewMode(),
+        },
+        keyStore,
+        providerEnv,
+      );
+      Object.assign(next, saved, {
+        profile: prof.id,
+        ...(prof.scope === "google"
+          ? { allowGoogle: true }
+          : { allowCloudProviders: true }),
+      });
+      const secret = readKey(prof.provider, next, keyStore, providerEnv);
+      if (prof.scope === "google") {
+        const verifiedModel = await verifyGoogleKey(secret, prof);
+        next.models = {
+          ...(next.models || {}),
+          [prof.provider]: verifiedModel,
+        };
+        confirmedModel = verifiedModel;
+      } else {
+        networkGate.update(applyPolicyToConfig(next, policy), policy);
+        try {
+          await checkKey(
+            prof.provider,
+            prof.model,
+            secret,
+            gatedFetch("cloud"),
+          ).catch((error) => {
+            throw error.text ? Error(tr(error.text, error.values)) : error;
+          });
+        } finally {
+          syncGate();
+        }
+      }
+    }
+  } else {
+    next.profile = prof.id;
+    next.provider = prof.provider;
+    if (prof.model)
+      next.models = { ...(next.models || {}), [prof.provider]: prof.model };
+    if (prof.scope === "google") next.allowGoogle = true;
+  }
+  if (finishSetup) {
+    next.onboarded = true;
+    delete next.setupStep;
+    updates.later = true;
+  }
+  write(next);
+  if (next.language) locale = language(next.language);
+  if (finishSetup && setup?.active) setup.close();
+  refreshSettings();
+  if (finishSetup) {
+    await show();
+    if (confirmedModel)
+      finish(tr("Connected · {model}", { model: confirmedModel }), "done");
+  }
+  return settings();
+});
+handle("suggestions", (rawQuery = "") => {
+  const q = typeof rawQuery === "string" ? rawQuery.trim().toLowerCase() : "";
+  const isNl = locale === "nl";
+  const items = [];
+  const quick = [
+    {
+      id: "t0-gemini",
+      title: isNl
+        ? "Open Gemini (Deep Research)"
+        : "Open Gemini (Deep Research)",
+      command: "open gemini",
+      category: "Google Ultra",
+      latency: "<20 ms",
+    },
+    {
+      id: "t0-notebooklm",
+      title: "Open NotebookLM",
+      command: "open notebooklm",
+      category: "Google Ultra",
+      latency: "<20 ms",
+    },
+    {
+      id: "t0-aistudio",
+      title: "Open Google AI Studio",
+      command: "open ai studio",
+      category: "Google Ultra",
+      latency: "<20 ms",
+    },
+    {
+      id: "t0-flow",
+      title: "Open Google Flow",
+      command: "open google flow",
+      category: "Google Ultra",
+      latency: "<20 ms",
+    },
+    {
+      id: "t0-colab",
+      title: "Open Google Colab",
+      command: "open colab",
+      category: "Google Ultra",
+      latency: "<20 ms",
+    },
+    {
+      id: "t0-scroll-down",
+      title: isNl ? "Scroll omlaag" : "Scroll down",
+      command: isNl ? "scroll omlaag" : "scroll down",
+      category: isNl ? "Snel" : "Instant",
+      latency: "<20 ms",
+    },
+    {
+      id: "t0-snap-left",
+      title: isNl ? "Venster links" : "Snap window left",
+      command: isNl ? "venster links" : "snap left",
+      category: isNl ? "Venster" : "Window",
+      latency: "<20 ms",
+    },
+    {
+      id: "t0-snap-right",
+      title: isNl ? "Venster rechts" : "Snap window right",
+      command: isNl ? "venster rechts" : "snap right",
+      category: isNl ? "Venster" : "Window",
+      latency: "<20 ms",
+    },
+    {
+      id: "ctx-summarize",
+      title: isNl ? "Vat actief venster samen" : "Summarize active window",
+      command: isNl
+        ? "Vat het actieve venster kort samen"
+        : "Summarize the active window",
+      category: isNl ? "Context" : "Context",
+      latency: "AI",
+    },
+  ];
+  for (const item of quick) items.push(item);
+  try {
+    for (const entry of listWorkflowEntries(app.getPath("userData"))) {
+      items.push({
+        id: "macro-" + entry.name,
+        title: (isNl ? "Macro: " : "Macro: ") + entry.name,
+        command: (isNl ? "start macro " : "run macro ") + entry.name,
+        category: "Macro",
+        latency: "UIA",
+      });
+    }
+  } catch {}
+  for (const cmd of recentCommands.slice(0, 5)) {
+    items.push({
+      id: "recent-" + cmd,
+      title: cmd,
+      command: cmd,
+      category: isNl ? "Recent" : "Recent",
+      latency: "",
+    });
+  }
+  const active = activeProfileFromConfig(effectiveConfig());
+  for (const prof of Object.values(PROFILES).slice(0, 6)) {
+    if (prof.id === active.id) continue;
+    items.push({
+      id: "prof-" + prof.id,
+      title: (isNl ? "Schakel naar " : "Switch to ") + prof.name,
+      command: "__profile__:" + prof.id,
+      category: isNl ? "Profiel" : "Profile",
+      latency: prof.local ? "Local" : "Ultra",
+    });
+  }
+  const filtered = q
+    ? items.filter(
+        (i) =>
+          i.title.toLowerCase().includes(q) ||
+          i.command.toLowerCase().includes(q) ||
+          i.category.toLowerCase().includes(q),
+      )
+    : items;
+  return filtered.slice(0, 6);
+});
+handle("auditLog", (limit = 50) => (auditLog ? auditLog.recent(limit) : []));
+handle("elevenLabs", async (action, payload = {}) => {
+  await refreshEncryptionAvailable();
+  if (action === "saveKey") {
+    const key = typeof payload?.key === "string" ? payload.key.trim() : "";
+    if (!key) throw Error(tr("Enter your API key."));
+    const voices = await listElevenLabsVoices(key, gatedFetch("cloud"));
+    const next = saveElevenLabsKey(config, key, keyStore, providerEnv);
+    if (!next.elevenLabsVoiceId && voices[0]) {
+      next.elevenLabsVoiceId = voices[0].id;
+      next.elevenLabsVoiceName = voices[0].name;
+    }
+    next.speechOutput = "elevenlabs";
+    write(next);
+    refreshSettings();
+    return { settings: settings(), voices };
+  }
+  if (action === "removeKey") {
+    stopSpeech();
+    const next = saveElevenLabsKey(config, "", keyStore, providerEnv);
+    if (!providerEnv.ELEVENLABS_API_KEY) {
+      delete next.elevenLabsVoiceId;
+      delete next.elevenLabsVoiceName;
+      if (next.speechOutput === "elevenlabs") next.speechOutput = "auto";
+    }
+    write(next);
+    refreshSettings();
+    return { settings: settings() };
+  }
+  if (action === "voices") {
+    const key = readElevenLabsKey(config, keyStore, providerEnv);
+    if (!key) throw Error(tr("Add your ElevenLabs API key first."));
+    const voices = await listElevenLabsVoices(key, gatedFetch("cloud"));
+    return { voices };
+  }
+  if (action === "test") {
+    const key = readElevenLabsKey(config, keyStore, providerEnv);
+    if (!key) throw Error(tr("Add your ElevenLabs API key first."));
+    const voiceId =
+      typeof payload?.voiceId === "string" && payload.voiceId
+        ? payload.voiceId
+        : config.elevenLabsVoiceId;
+    const model =
+      typeof payload?.model === "string" &&
+      ELEVENLABS_ALLOWED_MODELS.includes(payload.model)
+        ? payload.model
+        : config.elevenLabsModel || ELEVENLABS_DEFAULT_MODEL;
+    stopSpeech();
+    const { data, mime, ms } = await synthesizeElevenLabs(
+      {
+        apiKey: key,
+        voiceId,
+        model,
+        text:
+          locale === "nl"
+            ? "Hallo, je hoort nu je ElevenLabs-stem in Loft."
+            : "Hello, your ElevenLabs voice is working in Loft.",
+      },
+      gatedFetch("cloud"),
+    );
+    ui("speakAudio", { data, mime });
+    return { ok: true, ms };
+  }
+  throw Error("Unsupported ElevenLabs action.");
+});
+handle("auditExport", () =>
+  auditLog
+    ? { csv: auditLog.exportCsv(500), count: auditLog.recent(500).length }
+    : { csv: "", count: 0 },
+);
+handle("macro", (action, payload = {}) => {
+  const dir = app.getPath("userData");
+  if (action === "list") return listWorkflowEntries(dir);
+  if (action === "start") {
+    const name = macroRecorder.start(payload.name || "nieuwe-macro");
+    refreshSettings();
+    return { recording: true, name, steps: [] };
+  }
+  if (action === "record") {
+    const step = macroRecorder.recordStep(payload.step);
+    refreshSettings();
+    return {
+      recording: true,
+      name: macroRecorder.name,
+      step,
+      steps: macroRecorder.listSteps(),
+    };
+  }
+  if (action === "remove") {
+    macroRecorder.removeStep(payload.index);
+    refreshSettings();
+    return {
+      recording: true,
+      name: macroRecorder.name,
+      steps: macroRecorder.listSteps(),
+    };
+  }
+  if (action === "stop") {
+    const { name, lines } = macroRecorder.stop();
+    if (payload.save !== false && lines.length) {
+      saveWorkflowSteps(dir, name, lines, { overwrite: true });
+    }
+    refreshSettings();
+    return { recording: false, name, lines };
+  }
+  throw Error("Unsupported macro action.");
 });
 handle("forgetKey", () => {
   const slot = slots[provider()];
@@ -733,31 +1728,254 @@ handle("forgetKey", () => {
   refreshSettings();
   return settings();
 });
-handle("inspectServer", (address, key, name) =>
-  inspectServer(
+async function listScopeTargets() {
+  const prim = primary();
+  const displays = allDisplays();
+  const displayList = displays.map((d, i) => ({
+    id: String(d.id),
+    shortLabel: `M${i + 1}`,
+    label: `M${i + 1}${d.id === prim.id ? " · " + tr("Primary") : ""}`,
+    bounds: d.bounds,
+    primary: d.id === prim.id,
+  }));
+  const displayMap = computeDisplayMap(displays, prim.id);
+  const sources =
+    typeof desktopCapturer?.getSources === "function"
+      ? await Promise.race([
+          desktopCapturer
+            .getSources({
+              types: ["window"],
+              thumbnailSize: { width: 160, height: 96 },
+              fetchWindowIcons: false,
+            })
+            .catch(() => []),
+          delay(700).then(() => []),
+        ])
+      : [];
+  const thumbByHwnd = new Map();
+  for (const s of sources) {
+    const hwnd = /^window:(\d+):/.exec(String(s.id || ""))?.[1];
+    if (!hwnd || !s.thumbnail || s.thumbnail.isEmpty?.()) continue;
+    thumbByHwnd.set(hwnd, s.thumbnail.toDataURL());
+  }
+  let rawWindows = driver.listWindows?.() || [];
+  if (!rawWindows.length && sources.length) {
+    rawWindows = sources
+      .filter((s) => s.name && s.name !== "Loft" && !/^screen:/i.test(s.id))
+      .slice(0, 20)
+      .map((s) => ({
+        hwnd: /^window:(\d+):/.exec(String(s.id || ""))?.[1] || s.id,
+        pid: 0,
+        processName: "",
+        title: s.name,
+        rect: null,
+      }));
+  }
+  const tabs = [];
+  const windows = [];
+  for (const w of rawWindows) {
+    if (!w?.title || w.title === "Loft") continue;
+    const dipRect =
+      w.rect && process.platform === "win32" && screen?.screenToDipRect
+        ? screen.screenToDipRect(null, w.rect)
+        : w.rect;
+    const disp =
+      dipRect && screen?.getDisplayMatching
+        ? screen.getDisplayMatching(dipRect)
+        : prim;
+    const thumbnail = thumbByHwnd.get(String(w.hwnd)) || "";
+    if (isBrowserWindow(w)) {
+      const tabTitle = extractTabCore(w.title) || w.title;
+      tabs.push({
+        hwnd: String(w.hwnd),
+        pid: w.pid || 0,
+        processName: w.processName || "",
+        browserName: browserNameFrom(w),
+        title: w.title,
+        tabTitle,
+        displayId: String(disp.id),
+        thumbnail,
+      });
+    } else {
+      const label = friendlyWindowLabel(w) || w.processName || w.title;
+      windows.push({
+        hwnd: String(w.hwnd),
+        pid: w.pid || 0,
+        processName: w.processName || "",
+        label,
+        title: w.title,
+        displayId: String(disp.id),
+        thumbnail,
+      });
+    }
+  }
+  return {
+    scope: activeScope,
+    dualMode: !!config.dualMode,
+    lastWindow: lastExternalWindow
+      ? {
+          hwnd: lastExternalWindow.hwnd,
+          processName: lastExternalWindow.processName,
+          label: friendlyWindowLabel(lastExternalWindow),
+          title: lastExternalWindow.title,
+        }
+      : null,
+    displays: displayList,
+    displayMap,
+    tabs,
+    windows,
+  };
+}
+handle("scope", async (action, payload = {}) => {
+  if (action === "get") {
+    return {
+      scope: activeScope,
+      dualMode: !!config.dualMode,
+    };
+  }
+  if (action === "listDisplays" || action === "listTargets") {
+    return listScopeTargets();
+  }
+  if (action === "bindDesktop") return applyScope({ kind: "desktop" });
+  if (action === "bindDisplay") {
+    const displays = allDisplays();
+    const index = displays.findIndex(
+      (d) => String(d.id) === String(payload?.displayId),
+    );
+    const chosen = index >= 0 ? displays[index] : targetDisplay();
+    const label = `M${index >= 0 ? index + 1 : 1}`;
+    return applyScope({
+      kind: "display",
+      displayId: String(chosen.id),
+      displayLabel: label,
+    });
+  }
+  if (action === "bindWindowById" || action === "bindTabById") {
+    const kind = action === "bindTabById" ? "tab" : "window";
+    const info = payload?.hwnd ? driver.windowInfo?.(payload.hwnd) : null;
+    const title = info?.title || String(payload?.title || "").trim();
+    const processName =
+      info?.processName || String(payload?.processName || "").trim();
+    if (!title && !processName)
+      throw Error(tr("Click the target window first, then bind."));
+    const dipRect =
+      info?.rect && process.platform === "win32" && screen?.screenToDipRect
+        ? screen.screenToDipRect(null, info.rect)
+        : info?.rect;
+    const disp =
+      dipRect && screen?.getDisplayMatching
+        ? screen.getDisplayMatching(dipRect)
+        : displayById(payload?.displayId) || targetDisplay();
+    return applyScope({
+      kind,
+      hwnd: info?.hwnd || String(payload?.hwnd || ""),
+      pid: info?.pid || Number(payload?.pid) || 0,
+      processName,
+      title,
+      tabTitle:
+        kind === "tab"
+          ? extractTabCore(title) || String(payload?.tabTitle || title)
+          : undefined,
+      displayId: String(disp.id),
+    });
+  }
+  if (action === "bindActiveWindow" || action === "bindActiveTab") {
+    const info = lastExternalWindow || driver.activeWindowInfo?.();
+    if (!info || info.pid === process.pid)
+      throw Error(tr("Click the target window first, then bind."));
+    const disp =
+      info.rect && screen?.getDisplayMatching
+        ? screen.getDisplayMatching(
+            process.platform === "win32" && screen.screenToDipRect
+              ? screen.screenToDipRect(null, info.rect)
+              : info.rect,
+          )
+        : targetDisplay();
+    return applyScope({
+      kind: action === "bindActiveTab" ? "tab" : "window",
+      hwnd: info.hwnd,
+      pid: info.pid,
+      processName: info.processName,
+      title: info.title,
+      displayId: String(disp.id),
+    });
+  }
+  if (action === "setDualMode") {
+    change("dualMode", Boolean(payload?.enabled));
+    return {
+      scope: activeScope,
+      dualMode: !!config.dualMode,
+    };
+  }
+  throw Error("Unsupported scope action.");
+});
+handle("control", async (action) => {
+  if (action === "takeover") {
+    await handleSessionCommand({ type: "takeover" });
+    return sessionControl.snapshot({
+      dualMode: !!config.dualMode,
+      scope: activeScope,
+      tr,
+    });
+  }
+  if (action === "handback") {
+    await handleSessionCommand({ type: "handback" });
+    return sessionControl.snapshot({
+      dualMode: !!config.dualMode,
+      scope: activeScope,
+      tr,
+    });
+  }
+  if (action === "status") {
+    syncOwnerState();
+    return sessionControl.snapshot({
+      dualMode: !!config.dualMode,
+      scope: activeScope,
+      tr,
+    });
+  }
+  throw Error("Unsupported control action.");
+});
+function addressScope(address) {
+  const u = URL.parse(String(address || ""));
+  if (!u || !u.hostname) return "cloud";
+  if (isLoopbackHost(u.hostname)) return "loopback";
+  if (isLanHost(u.hostname)) return "lan";
+  return "cloud";
+}
+handle("inspectServer", (address, key, name) => {
+  const scope = addressScope(address);
+  return inspectServer(
     address,
     typeof key === "string" && key ? key.trim() : readSavedServerKey(address),
-    fetch,
+    gatedFetch(scope),
     name,
   ).catch((error) => {
     throw error.text ? Error(tr(error.text, error.values)) : error;
-  }),
-);
+  });
+});
+function isLoopbackOrLocalUrl(address) {
+  const u = URL.parse(String(address || ""));
+  return u ? isLoopbackHost(u.hostname) : false;
+}
 // A saved key belongs to one address and is never sent to another.
 function readSavedServerKey(address) {
   const next = { ...config, customBaseUrl: normalizeBaseUrl(address) };
-  return readKey("custom", next, safeStorage, providerEnv) || "";
+  return readKey("custom", next, keyStore, providerEnv) || "";
 }
 let routerList;
 // Everything the current service offers, for people who want another model.
 handle("models", async () => {
   const id = provider();
   const list = {
-    openrouter: async () => (routerList = await catalog()),
+    openrouter: async () => (routerList = await catalog(gatedFetch("cloud"))),
     trustedrouter: trustedRouterModels,
     vercel: gatewayModels,
     deepseek: async () =>
-      deepseekModels(readKey("deepseek", config, safeStorage, providerEnv)),
+      deepseekModels(
+        readKey("deepseek", config, keyStore, providerEnv),
+        gatedFetch("cloud"),
+      ),
     chatgpt: () => account(false),
     ollama: async () =>
       (await discover("ollama", fetch, false)).models.map((id) => ({ id })),
@@ -766,6 +1984,7 @@ handle("models", async () => {
         await inspectServer(
           config.customBaseUrl,
           readSavedServerKey(config.customBaseUrl),
+          gatedFetch(addressScope(config.customBaseUrl)),
         )
       ).models.filter((m) => m.sees !== false),
   }[id];
@@ -811,7 +2030,7 @@ handle("permissions", async (action) => {
     shell.openExternal("ms-settings:privacy-microphone");
   if (action === "help" && linux)
     shell.openExternal(
-      "https://github.com/saadkamal/opensky/blob/main/docs/linux.md",
+      "https://github.com/focusonyoursite/loft/blob/main/docs/linux.md",
     );
   return permissionState();
 });
@@ -820,7 +2039,7 @@ handle("testAccess", async () => {
   if (driver.gnome) await testSharing();
   const frame = await media("frame");
   const image = nativeImage.createFromDataURL(frame);
-  if (image.isEmpty()) throw Error("Opensky couldn’t see the screen.");
+  if (image.isEmpty()) throw Error("Loft couldn’t see the screen.");
   if (!busy && !voice) ui("release");
   const state = permissionState();
   if (config.voice !== false && !hearsDirectly() && !linux)
@@ -830,12 +2049,245 @@ handle("testAccess", async () => {
 });
 const layout = new BarBounds();
 function position(size) {
+  if (!bar || bar.isDestroyed?.()) return;
+  const scale = barScale();
   const bounds = bar.getBounds();
-  const next = layout.fit(screen, bounds, size);
+  const scaled = size
+    ? {
+        width: Math.round(size.width * scale),
+        height: Math.round(size.height * scale),
+      }
+    : undefined;
+  const next = layout.fit(screen, bounds, scaled, barBoundsOptions());
   if (Object.keys(next).some((key) => next[key] !== bounds[key]))
     bar.setBounds(next);
   // macOS draws the shadow from the shape of the window's contents.
   if (mac) bar.invalidateShadow();
+}
+function applyBarScale(scale = barScale(), logical = lastLogicalBarSize) {
+  if (!bar || bar.isDestroyed?.()) return;
+  const clamped = clampScale(scale);
+  if (typeof bar.webContents?.setZoomFactor === "function")
+    bar.webContents.setZoomFactor(clamped);
+  const scaled = logical
+    ? {
+        width: Math.round(logical.width * clamped),
+        height: Math.round(logical.height * clamped),
+      }
+    : undefined;
+  const bounds = bar.getBounds();
+  const next = layout.fit(screen, bounds, scaled, {
+    allowTaskbar: config.allowTaskbarOverlay !== false,
+    scale: clamped,
+  });
+  if (Object.keys(next).some((key) => next[key] !== bounds[key]))
+    bar.setBounds(next);
+  if (mac) bar.invalidateShadow();
+  emitTelemetry(clamped);
+}
+function syncOwnerState() {
+  const rev = reviewing();
+  const owner = !paused && (busy || rev || voice) ? "system" : "user";
+  const phase = rev
+    ? "reviewing"
+    : paused
+      ? "paused"
+      : busy
+        ? "working"
+        : voice
+          ? "listening"
+          : "idle";
+  sessionControl.setState({ owner, phase });
+}
+function activeSttLabel() {
+  if (waylandOnly || config.voice === false) return "";
+  if (hearsDirectly()) return "Gemini Live";
+  if (whisper || serviceManager) {
+    const url = endpoint?.("whisper") || "";
+    const port = url ? /:(\d+)/.exec(url)?.[1] : "";
+    return port ? `Whisper :${port}` : "Whisper";
+  }
+  return "";
+}
+function activeTtsLabel() {
+  const out = activeSpeechOutput();
+  if (out === "elevenlabs") {
+    const model = config.elevenLabsModel || ELEVENLABS_DEFAULT_MODEL;
+    if (model === "eleven_v4_turbo") return "Eleven v4 Turbo";
+    if (model === "eleven_v4") return "Eleven v4";
+    return model;
+  }
+  if (out === "gemini") return "Gemini Live";
+  return "";
+}
+function emitTelemetry(scaleOverride) {
+  if (waylandOnly || !bar || bar.isDestroyed?.()) return;
+  syncOwnerState();
+  let stt = activeSttLabel();
+  let tts = speakingTts ? activeTtsLabel() || "ElevenLabs" : activeTtsLabel();
+  if (stt && tts && stt === tts) {
+    stt = tr("Live audio (in/out)");
+    tts = "";
+  }
+  const snap = sessionControl.snapshot({
+    dualMode: !!config.dualMode,
+    scope: activeScope,
+    ai: modelName(activeModel()) || serviceName(provider()),
+    stt,
+    tts,
+    step: doingNow || "",
+    scale: scaleOverride ?? barScale(),
+    tr,
+  });
+  ui("telemetry", snap);
+}
+function applyScope(nextScope) {
+  const beforeDisplay = targetDisplay()?.id;
+  activeScope = normalizeScope(nextScope);
+  const afterDisplay = targetDisplay()?.id;
+  if (beforeDisplay !== afterDisplay) {
+    sharing.end();
+    ui("displayChanged");
+  }
+  emitTelemetry();
+  return { scope: activeScope, dualMode: !!config.dualMode };
+}
+function resetSupervisorSpeech() {
+  supervisorSpeech?.reset?.();
+  supervisorSpeech = null;
+  supervisorMode = null;
+}
+function ensureSupervisorSpeech(mode) {
+  if (
+    waylandOnly ||
+    config.voice === false ||
+    !whisperLanguage(config.language)
+  )
+    return null;
+  supervisorMode = mode;
+  if (supervisorSpeech) return supervisorSpeech;
+  const language = languageCode(config.language);
+  const speech = new Speech(
+    () => {},
+    async (audio) => {
+      if (!voice || reviewing()) return;
+      const text = await transcribe(
+        audio,
+        fetch,
+        undefined,
+        language,
+        tr,
+      ).catch(() => "");
+      if (!text || !text.trim() || supervisorSpeech !== speech) return;
+      const cmd = parseSessionCommand(text);
+      if (cmd) {
+        await handleSessionCommand(cmd);
+        return;
+      }
+      if (
+        supervisorMode === "supervisor" &&
+        busy &&
+        !paused &&
+        text.trim().length >= 2
+      ) {
+        if (sessionControl.enqueueGuidance(text)) {
+          turnLog.info("Supervisor guidance queued", {
+            chars: text.trim().length,
+          });
+          emitTelemetry();
+        }
+      }
+    },
+    undefined,
+    live?.rate || 24000,
+  );
+  supervisorSpeech = speech;
+  return speech;
+}
+async function handleSessionCommand(cmd) {
+  if (!cmd) return false;
+  if (cmd.type === "takeover") {
+    stopSpeech();
+    live?.interrupt?.();
+    finish(tr("Paused. You took over."), "paused");
+    return true;
+  }
+  if (cmd.type === "handback") {
+    paused = false;
+    emitTelemetry();
+    if (voice) {
+      await release().catch(() => {});
+      if (
+        process.platform === "win32" &&
+        bar &&
+        !bar.isDestroyed() &&
+        bar.isVisible() &&
+        bar.isFocused()
+      ) {
+        bar.hide();
+        if (!bar.isDestroyed()) bar.showInactive();
+      }
+      ui("listening");
+    } else {
+      ui("listen");
+    }
+    return true;
+  }
+  if (cmd.type === "bindWindow" || cmd.type === "bindTab") {
+    const info = lastExternalWindow || driver.activeWindowInfo?.();
+    if (!info || info.pid === process.pid) {
+      end("note", tr("Click the target window first, then bind."));
+      return true;
+    }
+    const disp =
+      info.rect && screen?.getDisplayMatching
+        ? screen.getDisplayMatching(
+            process.platform === "win32" && screen.screenToDipRect
+              ? screen.screenToDipRect(null, info.rect)
+              : info.rect,
+          )
+        : targetDisplay();
+    applyScope({
+      kind: cmd.type === "bindTab" ? "tab" : "window",
+      hwnd: info.hwnd,
+      pid: info.pid,
+      processName: info.processName,
+      title: info.title,
+      displayId: String(disp.id),
+    });
+    end(
+      "note",
+      tr("Bound to {target}", {
+        target: info.title || info.processName || tr("Window"),
+      }),
+    );
+    return true;
+  }
+  if (cmd.type === "bindDisplay") {
+    const displays = allDisplays();
+    const pt = screen?.getCursorScreenPoint?.() || { x: 0, y: 0 };
+    const chosen = screen?.getDisplayNearestPoint?.(pt) || targetDisplay();
+    const idx = displays.findIndex((d) => String(d.id) === String(chosen.id));
+    const label = `M${idx >= 0 ? idx + 1 : 1}`;
+    applyScope({
+      kind: "display",
+      displayId: String(chosen.id),
+      displayLabel: label,
+    });
+    end("note", tr("Bound to {target}", { target: label }));
+    return true;
+  }
+  if (cmd.type === "unbindScope") {
+    applyScope({ kind: "desktop" });
+    end("note", tr("Scope reset to all screens"));
+    return true;
+  }
+  if (cmd.type === "dualMode") {
+    change("dualMode", Boolean(cmd.enabled));
+    end("note", tr(cmd.enabled ? "Dual Mode on" : "Dual Mode off"));
+    return true;
+  }
+  return false;
 }
 // The icon, the shortcut and a second launch all lead here.
 function open() {
@@ -988,9 +2440,9 @@ const sharing = createShare(async () => {
     thumbnailSize: { width: 0, height: 0 },
   });
   if (!driver.gnome)
-    return primarySource(sources, primary().id, driver.primaryScreen);
+    return primarySource(sources, targetDisplay().id, driver.primaryScreen);
   return selected === driver.portal.bounds
-    ? portalSource(sources, screen.getAllDisplays(), selected)
+    ? portalSource(sources, allDisplays(), selected)
     : null;
 });
 function cancel() {
@@ -1002,11 +2454,17 @@ function cancel() {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  if (message) turnLog.warn("Session stopped", { message });
+  else turnLog.debug("Session stopped");
   numbers.clear();
   shortcuts.reset();
+  sessionControl.clearGuidance();
+  resetSupervisorSpeech();
+  sessionDisplayId = null;
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
   cancel();
+  stopSpeech();
   sharing.end();
   live?.close();
   live = null;
@@ -1014,30 +2472,104 @@ function stop(message = "") {
   driver.close?.();
   // Release the OCR pool with the session; a new one is built on demand.
   closeLabelWorker();
-  voice = busy = false;
+  voice = busy = paused = false;
+  doingNow = "";
   visibility?.restore();
-  presence?.setToolTip("Opensky");
+  presence?.setToolTip("Loft");
   globalShortcut.unregister("Escape");
   ui("reset");
+  emitTelemetry();
   if (message) problem(message);
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
-    ? tr("Opensky · Sharing screen and microphone")
-    : tr("Opensky · Listening");
+    ? tr("Loft · Sharing screen and microphone")
+    : tr("Loft · Listening");
+}
+let ttsController = null;
+function stopSpeech() {
+  if (ttsController) {
+    ttsController.abort();
+    ttsController = null;
+  }
+  ui("speakStop");
+}
+function activeSpeechOutput() {
+  if (waylandOnly || config.voice === false) return "off";
+  const mode = config.speechOutput || "auto";
+  if (mode === "off") return "off";
+  const eff = effectiveConfig();
+  const elevenAllowed =
+    !eff.airGapped &&
+    eff.allowCloudProviders !== false &&
+    !!readElevenLabsKey(config, keyStore, providerEnv) &&
+    !!config.elevenLabsVoiceId;
+  if (mode === "elevenlabs") return elevenAllowed ? "elevenlabs" : "off";
+  const hasGemini = Boolean(liveModels[provider()]);
+  if (mode === "gemini") return hasGemini ? "gemini" : "off";
+  return elevenAllowed ? "elevenlabs" : hasGemini ? "gemini" : "off";
+}
+async function speakWithElevenLabs(text) {
+  if (activeSpeechOutput() !== "elevenlabs" || !shouldSpeak(text)) return;
+  const apiKey = readElevenLabsKey(config, keyStore, providerEnv);
+  if (!apiKey || !config.elevenLabsVoiceId) return;
+  ttsController?.abort();
+  const controller = new AbortController();
+  ttsController = controller;
+  speakingTts = true;
+  emitTelemetry();
+  try {
+    const requestedModel = config.elevenLabsModel || ELEVENLABS_DEFAULT_MODEL;
+    const { data, mime, model, fallbackUsed } = await synthesizeElevenLabs(
+      {
+        apiKey,
+        voiceId: config.elevenLabsVoiceId,
+        text,
+        model: requestedModel,
+      },
+      gatedFetch("cloud"),
+      controller.signal,
+    );
+    if (fallbackUsed) {
+      turnLog.warn("ElevenLabs model unavailable on account; used fallback", {
+        requestedModel,
+        fallbackModel: model,
+      });
+    }
+    if (ttsController === controller && !controller.signal.aborted) {
+      ui("speakAudio", { data, mime });
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      turnLog.warn("ElevenLabs speech failed", {
+        error: error?.message || String(error),
+      });
+    }
+  } finally {
+    if (ttsController === controller) ttsController = null;
+    speakingTts = false;
+    emitTelemetry();
+  }
 }
 function finish(message, kind = "done") {
+  turnLog.info("Session finished", { kind, message });
   if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
     message = unsure(tr);
   }
   guard.reset(numbers.active);
   visibility?.restore();
-  presence?.setToolTip(voice ? listeningTip() : "Opensky");
+  presence?.setToolTip(voice ? listeningTip() : "Loft");
   disarm();
   busy = false;
+  doingNow = "";
+  paused = kind === "paused";
+  if (paused) sessionControl.clearGuidance();
   end(kind, message);
+  if (["done", "reply"].includes(kind) && activeSpeechOutput() === "elevenlabs")
+    void speakWithElevenLabs(message);
   ui("busy", false);
+  emitTelemetry();
   if (!voice) {
     if (!numbers.active) globalShortcut.unregister("Escape");
     ui("release");
@@ -1046,6 +2578,15 @@ function finish(message, kind = "done") {
       live?.close();
       live = null;
     }, 90000);
+  }
+  if (["done", "reply"].includes(kind) && !paused) {
+    const queued = sessionControl.shiftGuidance();
+    if (queued) {
+      emitTelemetry();
+      setImmediate(() => {
+        if (!busy && !paused) void run(queued);
+      });
+    }
   }
 }
 // Only monitor physical input while a model is deciding what to do.
@@ -1056,8 +2597,61 @@ function disarm() {
   clearInterval(monitor);
   monitor = null;
 }
+function isTakeoverBlocked(isMoved, current) {
+  const dual = !!config.dualMode;
+  const typingNow = driver.typing?.() ?? false;
+  const focused = Boolean(bar && !bar.isDestroyed?.() && bar.isFocused?.());
+  if (!dual) {
+    return {
+      takeover: isMoved || typingNow || focused,
+      moved: isMoved,
+      typing: typingNow,
+      barFocused: focused,
+    };
+  }
+  const disp = targetDisplay();
+  const sessionDisp = displayById(sessionDisplayId) || disp;
+  const inPointerScope = isPointInScope(current, {
+    scope: activeScope,
+    dualMode: true,
+    displayBounds: disp?.bounds,
+    windowRect: boundWindowDipRect(),
+    sessionDisplayBounds: sessionDisp?.bounds,
+  });
+  let inTypingScope = false;
+  if (typingNow) {
+    const activePtr = driver.active?.();
+    const activeHwnd = driver.hwndToken?.(activePtr) || "";
+    const activeWinRect =
+      activeHwnd && driver.windowInfo?.(activeHwnd)?.rect
+        ? process.platform === "win32" && screen?.screenToDipRect
+          ? screen.screenToDipRect(null, driver.windowInfo(activeHwnd).rect)
+          : driver.windowInfo(activeHwnd).rect
+        : null;
+    const activeDisplay =
+      activeWinRect && screen?.getDisplayMatching
+        ? screen.getDisplayMatching(activeWinRect)
+        : screen?.getDisplayNearestPoint?.(current);
+    inTypingScope = isTypingInScope({
+      activeHwnd,
+      activeDisplayId:
+        activeDisplay?.id != null ? String(activeDisplay.id) : null,
+      scope: activeScope,
+      dualMode: true,
+      sessionDisplayId:
+        sessionDisplayId != null ? String(sessionDisplayId) : null,
+    });
+  }
+  return {
+    takeover: (isMoved && inPointerScope) || inTypingScope,
+    moved: isMoved && inPointerScope,
+    typing: inTypingScope,
+    barFocused: false,
+  };
+}
 function arm() {
   disarm();
+  sessionDisplayId = targetDisplay().id;
   const moved = watchMovement(config.pointerMode);
   let reading = false;
   const id = (monitor = setInterval(
@@ -1074,8 +2668,16 @@ function arm() {
         reading = false;
       }
       if (id !== monitor) return;
-      if (bar.isDestroyed()) return disarm();
-      if (moved(current) || driver.typing() || bar.isFocused()) {
+      if (!bar || bar.isDestroyed?.()) return disarm();
+      const isMoved = moved(current);
+      const state = isTakeoverBlocked(isMoved, current);
+      if (state.takeover) {
+        turnLog.info("Takeover detected", {
+          moved: state.moved,
+          typing: state.typing,
+          barFocused: state.barFocused,
+        });
+        stopSpeech();
         live?.interrupt();
         finish(tr("Paused. You took over."), "paused");
       }
@@ -1099,6 +2701,13 @@ async function capture() {
   return img;
 }
 async function media(kind, arg) {
+  const isLocalModel = ["here", "ollama", "studio", "minicpm"].includes(
+    provider(),
+  );
+  const maxEdge = isLocalModel ? hardware.maxImageEdge || 1024 : 1440;
+  const quality = isLocalModel
+    ? Math.round((hardware.jpegQuality || 0.72) * 100)
+    : 78;
   if (driver.gnome && kind === "record") shared();
   if (compositor && kind !== "record") {
     let img = await capture();
@@ -1115,9 +2724,11 @@ async function media(kind, arg) {
         })
         .toDataURL();
     }
-    if (Math.max(width, height) > 1440)
-      img = img.resize(width >= height ? { width: 1440 } : { height: 1440 });
-    return "data:image/jpeg;base64," + img.toJPEG(78).toString("base64");
+    if (Math.max(width, height) > maxEdge)
+      img = img.resize(
+        width >= height ? { width: maxEdge } : { height: maxEdge },
+      );
+    return "data:image/jpeg;base64," + img.toJPEG(quality).toString("base64");
   }
   return new Promise((resolve, reject) => {
     const id = ++requestId;
@@ -1131,7 +2742,14 @@ async function media(kind, arg) {
       if (error) reject(Error(error));
       else resolve(value);
     });
-    ui("media", { id, kind, arg, fresh: driver.gnome && kind === "record" });
+    ui("media", {
+      id,
+      kind,
+      arg,
+      maxEdge,
+      quality: quality / 100,
+      fresh: driver.gnome && kind === "record",
+    });
   });
 }
 function mark(s) {
@@ -1152,24 +2770,33 @@ async function openProgram(name) {
   if (process.platform === "win32" && windowsApps.includes(name))
     return openWindowsApp(name);
   const target = programs[name][mac ? 0 : 1];
-  if (mac) await promisify(execFile)("/usr/bin/open", ["-a", target]);
-  else if (target.endsWith(".exe"))
-    await new Promise((resolve, reject) => {
-      const child = require("node:child_process").spawn(target, [], {
-        detached: true,
-        stdio: "ignore",
+  try {
+    if (mac) await promisify(execFile)("/usr/bin/open", ["-a", target]);
+    else if (target.endsWith(".exe"))
+      await new Promise((resolve, reject) => {
+        const child = require("node:child_process").spawn(target, [], {
+          detached: true,
+          stdio: "ignore",
+        });
+        child.once("error", reject);
+        child.once("spawn", () => {
+          child.unref();
+          resolve();
+        });
       });
-      child.once("error", reject);
-      child.once("spawn", () => {
-        child.unref();
-        resolve();
-      });
-    });
-  else await shell.openExternal(target);
+    else await shell.openExternal(target);
+  } catch {
+    throw Error("Could not open " + name + ". Check that it is installed.");
+  }
+}
+async function openSafeUrl(url) {
+  if (!allowedGoogleUrls.has(url))
+    throw Error("Only allowlisted Google AI Ultra URLs can be opened.");
+  await shell.openExternal(url);
 }
 // What the bar says while something happens. Never the words being typed.
 function doing({ action, text }) {
-  if (action === "open")
+  if (action === "open" || action === "open_url")
     return tr("Opening {name}", {
       name: text.replace(/^\w/, (c) => c.toUpperCase()),
     });
@@ -1236,7 +2863,9 @@ async function execute(steps, localOnly, resolveStep) {
   if (!localOnly) shortcuts.reset();
   const token = epoch;
   const { signal } = guard;
-  const bounds = compositor ? await driver.monitor() : primary().bounds;
+  const activeDisplay = targetDisplay();
+  sessionDisplayId = activeDisplay.id;
+  const bounds = compositor ? await driver.monitor() : activeDisplay.bounds;
   const mode = pointerMode(config.pointerMode);
   let last = await cursor(),
     result = "";
@@ -1245,12 +2874,9 @@ async function execute(steps, localOnly, resolveStep) {
     const current = await cursor();
     if (reviewed) last = current;
     if (token !== epoch) throw Error("Cancelled");
-    if (
-      movedDuringAction(mode, last, current) ||
-      bar.isFocused() ||
-      driver.typing()
-    )
-      throw Error("Paused · You took control");
+    const moved = movedDuringAction(mode, last, current);
+    const state = isTakeoverBlocked(moved, current);
+    if (state.takeover) throw Error("Paused · You took control");
     return current;
   };
   for (const [index, step] of steps.entries()) {
@@ -1264,11 +2890,29 @@ async function execute(steps, localOnly, resolveStep) {
     }
     const a = s.action;
     if (token !== epoch) throw Error("Cancelled");
+    if (
+      activeScope?.kind === "tab" &&
+      activeScope.hwnd &&
+      !["label", "line", "box", "wait"].includes(a)
+    ) {
+      const info = driver.windowInfo?.(activeScope.hwnd);
+      if (
+        info &&
+        (!info.visible ||
+          info.minimized ||
+          !matchesTabTitle(info.title, activeScope.tabTitle))
+      ) {
+        throw Error(
+          tr("Paused · Bound tab is not active. Switch back to continue."),
+        );
+      }
+    }
     const pointerInput = a.includes("click") || a === "scroll";
     let observed;
     if (!["label", "line", "box", "open", "record"].includes(a))
       observed = await check();
     status(doing(s));
+    emitTelemetry();
     // Approval may move the pointer. Preserve the original destination for
     // model clicks that omitted a position. Explicit built-in commands keep
     // their existing behavior, including the local scroll shortcut.
@@ -1276,11 +2920,18 @@ async function execute(steps, localOnly, resolveStep) {
       const x = ((last.x - bounds.x) * 1000) / bounds.width,
         y = ((last.y - bounds.y) * 1000) / bounds.height;
       if (!(x >= 0 && y >= 0 && x < 1000 && y < 1000))
-        throw Error("Pointer outside the primary display.");
+        throw Error("Pointer outside the target display.");
       s = { ...s, x, y };
     }
     // Bind each key step before review. An earlier click may legitimately
     // select a window, but approval must never transfer to another one.
+    const dualActive = !!config.dualMode;
+    const pinnedTargetHwnd =
+      dualActive &&
+      ["window", "tab"].includes(activeScope?.kind) &&
+      activeScope.hwnd
+        ? activeScope.hwnd
+        : null;
     const target =
       a === "type" || a === "press" ? await keyboardTarget(signal) : null;
     const checkKeys = async () => {
@@ -1290,9 +2941,12 @@ async function execute(steps, localOnly, resolveStep) {
         (await keyboardTarget(signal)) !== target
       )
         throw Error(tr("Paused · The target changed. Ask again."));
-      // A focus lookup can itself await a helper. Check takeover again.
       await check();
-      if (process.platform === "win32" && driver.active() !== target)
+      if (
+        !pinnedTargetHwnd &&
+        process.platform === "win32" &&
+        driver.active() !== target
+      )
         throw Error(tr("Paused · The target changed. Ask again."));
     };
     const before = localOnly
@@ -1336,7 +2990,7 @@ async function execute(steps, localOnly, resolveStep) {
       if (token !== epoch) return;
       const file = path.join(
         app.getPath("videos"),
-        "Opensky-" + Date.now() + ".webm",
+        "Loft-" + Date.now() + ".webm",
       );
       await fs.promises.writeFile(file, Buffer.from(data));
       result = localOnly
@@ -1346,7 +3000,14 @@ async function execute(steps, localOnly, resolveStep) {
     }
     if (a === "open") {
       await openProgram(s.text);
-      if (!localOnly) await delay(220);
+      if (!localOnly) await delay(config.slow ? 220 : 35);
+      await verify();
+      if (guard.unverified) break;
+      continue;
+    }
+    if (a === "open_url") {
+      await openSafeUrl(s.url);
+      if (!localOnly) await delay(config.slow ? 220 : 35);
       await verify();
       if (guard.unverified) break;
       continue;
@@ -1357,111 +3018,164 @@ async function execute(steps, localOnly, resolveStep) {
     }
     if (mac && !systemPreferences.isTrustedAccessibilityClient(false))
       throw Error("Allow Accessibility in Settings to control apps.");
-    if (s.x != null && (a === "move" || pointerInput)) {
-      const p = {
-        x:
-          bounds.x +
-          Math.min(bounds.width - 1, Math.round((s.x * bounds.width) / 1000)),
-        y:
-          bounds.y +
-          Math.min(bounds.height - 1, Math.round((s.y * bounds.height) / 1000)),
-      };
-      const start = last;
-      const frames = config.slow ? 16 : 1;
-      for (let i = 1; i <= frames; i++) {
-        await check();
-        last = {
-          x: Math.round(start.x + ((p.x - start.x) * i) / frames),
-          y: Math.round(start.y + ((p.y - start.y) * i) / frames),
-        };
-        await driver.move(
-          mac || compositor ? last : screen.dipToScreenPoint(last),
-        );
-        if (frames > 1) await delay(12);
-      }
-      if (a.includes("click")) await delay(15);
-      if (
-        a.includes("click") ||
-        (a === "scroll" && process.platform === "win32")
-      )
-        observed = await check();
-    }
-    if (pointerInput) {
-      if (visibility.park(last)) {
-        await delay(35);
-        observed = await check();
-      }
-      if (process.platform === "win32")
-        alignWindowsPointer(last, observed, screen, driver.move, mode);
-    }
-    if (a.includes("click")) {
-      if (!localOnly) {
-        await guard.recheck(before, s);
-        const current = await check();
-        if (process.platform === "win32")
-          alignWindowsPointer(last, current, screen, driver.move, mode);
-      }
-      await driver.click(
-        last,
-        a === "right_click" ? "right" : "left",
-        a === "double_click" ? 2 : 1,
-      );
-    }
-    if (a === "scroll") {
-      await check();
-      await driver.scroll(s.dy);
-    }
-    if (a === "press") {
-      await checkKeys();
-      // Otherwise our global stop shortcut intercepts Escape before it
-      // reaches the active app (e.g. leaving a text box in Excalidraw).
-      const sendEscape =
-        s.text.trim().toLowerCase() === "escape" &&
-        globalShortcut.isRegistered("Escape");
-      if (sendEscape) globalShortcut.unregister("Escape");
-      try {
-        await driver.press(s.text, signal);
-      } finally {
-        if (sendEscape && token === epoch && (busy || voice)) watchEscape();
-      }
-    }
-    if (a === "type" && driver.gnome && !(await driver.typable(s.text)))
-      // Terminals paste from the selection, other apps from the clipboard.
-      await paste(s.text, {
-        places: [clipboard, clipboard.selection],
-        ClipboardItem,
-        signal,
-        beforeSend: async () => {
-          await delay(60);
-          await checkKeys();
-        },
-        send: async () => {
-          await driver.paste();
-          await delay(250);
-        },
+
+    // In Dual Mode, if the user is working outside the bound scope, snapshot
+    // cursor/focus right before physical input and restore them cleanly after.
+    let savedCursor = null;
+    let savedWin = null;
+    let restoreNeeded = false;
+    const needsPhysical =
+      a === "move" || pointerInput || a === "press" || a === "type";
+    if (dualActive && needsPhysical && process.platform === "win32") {
+      const nowCursor = await cursor();
+      const disp = targetDisplay();
+      const sessionDisp = displayById(sessionDisplayId) || disp;
+      const insidePointer = isPointInScope(nowCursor, {
+        scope: activeScope,
+        dualMode: true,
+        displayBounds: disp?.bounds,
+        windowRect: boundWindowDipRect(),
+        sessionDisplayBounds: sessionDisp?.bounds,
       });
-    else if (a === "type" && process.platform === "win32")
-      await typeWindowsText(
-        s.text,
-        driver,
-        check,
-        (ms) => {
-          if (!localOnly && token === epoch) live?.typingPause?.(ms);
-          return delay(ms);
-        },
-        target,
-      );
-    else if (a === "type") {
-      for (const chunk of linux && !driver.gnome
-        ? [s.text]
-        : s.text.match(/.{1,60}/gsu)) {
-        await checkKeys();
-        await driver.type(chunk, signal);
-        await delay(12);
+      const currentWin = driver.active?.();
+      const currentToken = currentWin ? driver.hwndToken?.(currentWin) : "";
+      if (
+        !insidePointer ||
+        (pinnedTargetHwnd && currentToken && currentToken !== pinnedTargetHwnd)
+      ) {
+        restoreNeeded = true;
+        savedCursor = driver.cursorPhysical?.() || null;
+        savedWin = currentWin || null;
+        if (pinnedTargetHwnd && currentToken !== pinnedTargetHwnd) {
+          driver.focus?.(pinnedTargetHwnd);
+          await delay(20);
+        }
       }
     }
-    if (a === "type") guard.wrote(s.text);
-    if (!localOnly) await delay(config.slow ? 250 : 55);
+
+    try {
+      if (s.x != null && (a === "move" || pointerInput)) {
+        const p = {
+          x:
+            bounds.x +
+            Math.min(bounds.width - 1, Math.round((s.x * bounds.width) / 1000)),
+          y:
+            bounds.y +
+            Math.min(
+              bounds.height - 1,
+              Math.round((s.y * bounds.height) / 1000),
+            ),
+        };
+        const start = last;
+        const frames = config.slow ? 16 : 1;
+        for (let i = 1; i <= frames; i++) {
+          await check();
+          last = {
+            x: Math.round(start.x + ((p.x - start.x) * i) / frames),
+            y: Math.round(start.y + ((p.y - start.y) * i) / frames),
+          };
+          await driver.move(
+            mac || compositor ? last : screen.dipToScreenPoint(last),
+          );
+          if (frames > 1) await delay(12);
+        }
+        if (a.includes("click")) await delay(15);
+        if (
+          a.includes("click") ||
+          (a === "scroll" && process.platform === "win32")
+        )
+          observed = await check();
+      }
+      if (pointerInput) {
+        if (visibility.park(last)) {
+          await delay(35);
+          observed = await check();
+        }
+        if (process.platform === "win32")
+          alignWindowsPointer(last, observed, screen, driver.move, mode);
+      }
+      if (a.includes("click")) {
+        if (!localOnly) {
+          await guard.recheck(before, s);
+          const current = await check();
+          if (process.platform === "win32")
+            alignWindowsPointer(last, current, screen, driver.move, mode);
+        }
+        await driver.click(
+          last,
+          a === "right_click" ? "right" : "left",
+          a === "double_click" ? 2 : 1,
+        );
+      }
+      if (a === "scroll") {
+        await check();
+        await driver.scroll(s.dy);
+      }
+      if (a === "press") {
+        await checkKeys();
+        // Otherwise our global stop shortcut intercepts Escape before it
+        // reaches the active app (e.g. leaving a text box in Excalidraw).
+        const sendEscape =
+          s.text.trim().toLowerCase() === "escape" &&
+          globalShortcut.isRegistered("Escape");
+        if (sendEscape) globalShortcut.unregister("Escape");
+        try {
+          await driver.press(s.text, signal);
+        } finally {
+          if (sendEscape && token === epoch && (busy || voice)) watchEscape();
+        }
+      }
+      if (a === "type" && driver.gnome && !(await driver.typable(s.text)))
+        // Terminals paste from the selection, other apps from the clipboard.
+        await paste(s.text, {
+          places: [clipboard, clipboard.selection],
+          ClipboardItem,
+          signal,
+          beforeSend: async () => {
+            await delay(60);
+            await checkKeys();
+          },
+          send: async () => {
+            await driver.paste();
+            await delay(250);
+          },
+        });
+      else if (a === "type" && process.platform === "win32")
+        await typeWindowsText(
+          s.text,
+          driver,
+          check,
+          (ms) => {
+            if (!localOnly && token === epoch) live?.typingPause?.(ms);
+            return delay(ms);
+          },
+          target,
+        );
+      else if (a === "type") {
+        for (const chunk of linux && !driver.gnome
+          ? [s.text]
+          : s.text.match(/.{1,60}/gsu)) {
+          await checkKeys();
+          await driver.type(chunk, signal);
+          await delay(12);
+        }
+      }
+      if (a === "type") guard.wrote(s.text);
+    } finally {
+      if (restoreNeeded && savedCursor) {
+        await delay(25);
+        try {
+          driver.move?.(savedCursor);
+        } catch {}
+        if (savedWin) {
+          try {
+            driver.focus?.(savedWin);
+          } catch {}
+        }
+        last = await cursor();
+      }
+    }
+    if (!localOnly) await delay(config.slow ? 250 : 30);
     await verify();
     if (guard.unverified) break;
   }
@@ -1483,6 +3197,44 @@ function connect() {
   clearTimeout(idleTimer);
   if (live) return live;
   const mode = provider();
+  const eff = effectiveConfig();
+  if (
+    (policy.airGapped || eff.airGapped) &&
+    !["here", "ollama", "studio", "minicpm"].includes(mode)
+  ) {
+    throw Error(
+      tr("Air-gapped lock is enabled. Switch to 100% Local mode in Settings."),
+    );
+  }
+  const scope = ["google", "gemini"].includes(mode)
+    ? "google"
+    : mode === "custom"
+      ? isLoopbackOrLocalUrl(eff.customBaseUrl)
+        ? "loopback"
+        : "lan"
+      : ["here", "ollama", "studio", "minicpm"].includes(mode)
+        ? "loopback"
+        : "cloud";
+  if (
+    scope === "google" &&
+    (policy.allowGoogle === false || eff.allowGoogle === false)
+  )
+    throw Error(
+      tr("Google access is disabled. Enable it in Settings → Privacy."),
+    );
+  if (
+    scope === "cloud" &&
+    (policy.allowCloudProviders === false || eff.allowCloudProviders === false)
+  )
+    throw Error(
+      tr(
+        "External cloud providers are disabled. Enable them in Settings → Privacy.",
+      ),
+    );
+  if (scope === "lan" && !eff.allowLanHosts && !policy.allowLanHosts)
+    throw Error(
+      tr("LAN server access is disabled. Enable it in Settings → Privacy."),
+    );
   const key = apiKey();
   if (slots[mode] && mode !== "custom" && !key)
     throw Error("Check your " + serviceName(mode) + " API key.");
@@ -1503,19 +3255,22 @@ function connect() {
     deepseek: DeepSeek,
     custom: CustomGateway,
   }[mode];
-  let settled;
   function prepare() {
-    if (!reviewing() && visibility.park()) {
-      presence?.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
-      settled = delay(55);
-    }
+    if (!reviewing())
+      presence?.setToolTip(voice ? listeningTip() : tr("Loft · Working"));
   }
   return (live = new Client(key, {
     prepare,
     tr: trace,
     provider: mode,
-    model: modelSettings(config, providerEnv)[mode],
-    ...(mode === "custom" ? { baseUrl: config.customBaseUrl } : {}),
+    model: modelSettings(eff, providerEnv)[mode],
+    profile: activeProfileFromConfig(eff).id,
+    delta: (text) => ui("answering", text),
+    audioOut: (data, rate) => {
+      if (activeSpeechOutput() === "gemini") ui("audioChunk", { data, rate });
+    },
+    audioStop: stopSpeech,
+    ...(mode === "custom" ? { baseUrl: eff.customBaseUrl } : {}),
     ...(mode === "here" ? { server: () => onDevice.start() } : {}),
     speed: config.speed,
     selected: (model) => {
@@ -1567,13 +3322,14 @@ function connect() {
     },
     frame: async (background = false) => {
       const token = epoch;
-      // Keep the sharing indicator and Stop button visible between commands.
-      if (background !== true) prepare();
-      await settled;
       if (token !== epoch || reviewing()) return "";
       const count = reviewCount();
+      const cached = background !== true ? guard.takeFrame() : null;
+      if (cached) return cached;
       const frame =
-        (background !== true && guard.takeFrame()) || (await media("frame"));
+        background === true && process.platform !== "win32"
+          ? await media("frame")
+          : await captureCleanFrame(token);
       return token === epoch && count === reviewCount() && !reviewing()
         ? frame
         : "";
@@ -1581,7 +3337,10 @@ function connect() {
     arm,
   }));
 }
-ipcMain.handle("settings", settings);
+ipcMain.handle("settings", async () => {
+  await refreshEncryptionAvailable();
+  return settings();
+});
 const links = {
   openai: "https://platform.openai.com/api-keys",
   google: "https://aistudio.google.com/apikey",
@@ -1590,7 +3349,7 @@ const links = {
     "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
   deepseek: "https://platform.deepseek.com/api_keys",
   trustedrouter: "https://trustedrouter.com/console/api-keys",
-  voiceGuide: "https://github.com/saadkamal/opensky/blob/main/docs/linux.md",
+  voiceGuide: "https://github.com/focusonyoursite/loft/blob/main/docs/linux.md",
 };
 handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
@@ -1604,7 +3363,18 @@ ipcMain.on("resize", (event, width, height) => {
     !Number.isFinite(height)
   )
     return;
-  position({ width, height });
+  lastLogicalBarSize = { width, height };
+  position(lastLogicalBarSize);
+});
+ipcMain.on("setScale", (event, value) => {
+  if (
+    !bar ||
+    bar.isDestroyed() ||
+    event.sender !== bar.webContents ||
+    !Number.isFinite(value)
+  )
+    return;
+  applyBarScale(value);
 });
 ipcMain.on("stop", (event, reason) => {
   if (setup?.trial) return setup.failedTrial();
@@ -1624,7 +3394,16 @@ ipcMain.on("audio", (_, bytes) => {
   if (!voice) return;
   // While a question is open, nothing said reaches the AI.
   if (reviewing()) answer?.audio(bytes);
-  else live?.audio(bytes);
+  else if (paused) {
+    ensureSupervisorSpeech("control-only")?.push(Buffer.from(bytes));
+  } else {
+    live?.audio(bytes);
+    if (busy) {
+      ensureSupervisorSpeech(
+        hearsDirectly() ? "control-only" : "supervisor",
+      )?.push(Buffer.from(bytes));
+    }
+  }
 });
 ipcMain.handle("voice", async (event, automatic = false) => {
   if (event.sender !== bar?.webContents) return;
@@ -1657,7 +3436,7 @@ async function startListening(requested, automatic) {
   }
   if (!hearsDirectly() && !whisperLanguage(config.language))
     throw Error(
-      "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.",
+      "Loft can’t turn this language into text on this computer yet. Type instead, or choose another language.",
     );
   if (mac)
     await requestMicrophone(systemPreferences, null).catch((error) => {
@@ -1721,7 +3500,9 @@ async function startListening(requested, automatic) {
     }
   }
   voice = true;
+  paused = false;
   ui("busy", false);
+  emitTelemetry();
   presence?.setToolTip(listeningTip());
   watchEscape();
   return { capture: !compositor, rate: client.rate || 24000 };
@@ -1786,6 +3567,7 @@ async function waylandCommand(event, input) {
   const token = epoch;
   busy = true;
   ui("busy", true);
+  emitTelemetry();
   try {
     validate([step]);
     if (step.action === "open" || step.action === "label") {
@@ -1794,7 +3576,7 @@ async function waylandCommand(event, input) {
       else mark(step);
     } else {
       if (previous?.error) throw previous.error;
-      if (!previous) throw Error("Focus a window before opening Opensky.");
+      if (!previous) throw Error("Focus a window before opening Loft.");
       await wayland.send(step, previous, guard.signal, () => {
         if (!bar.isFocused() || !previous)
           throw Error("Paused · The target changed. Ask again.");
@@ -1835,7 +3617,7 @@ ipcMain.on("command", (event, input) => {
 });
 // Buttons in the bar only name a step. They never carry a request or approve.
 let confirmUpdate;
-ipcMain.on("next", (event, act) => {
+ipcMain.on("next", async (event, act) => {
   if (event.sender !== bar?.webContents || typeof act !== "string") return;
   const answer = confirmUpdate;
   confirmUpdate = null;
@@ -1849,10 +3631,31 @@ ipcMain.on("next", (event, act) => {
     return;
   }
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
-  if (act === "listen") return ui("listen");
+  if (act === "listen") {
+    paused = false;
+    return ui("listen");
+  }
   if (act !== "retry" && act !== "carry") return;
+  paused = false;
   // A live conversation has no words to repeat.
-  if (!request) return ui("listen");
+  if (!request) {
+    if (voice) {
+      await release();
+      if (
+        process.platform === "win32" &&
+        !bar.isDestroyed() &&
+        bar.isVisible() &&
+        bar.isFocused()
+      ) {
+        bar.hide();
+        if (!bar.isDestroyed()) bar.showInactive();
+      }
+      ui("listening");
+    } else {
+      ui("listen");
+    }
+    return;
+  }
   const local =
     shortcuts.match(request, config.language) || isWorkflow(request);
   run(
@@ -1862,8 +3665,75 @@ ipcMain.on("next", (event, act) => {
           request,
   );
 });
+function recordAudit(tier, action, decision, startedAt) {
+  if (!auditLog) return;
+  try {
+    const net = networkStatus(effectiveConfig(), policy);
+    auditLog.record({
+      tier,
+      action,
+      targetApp: frontApp()?.name || "",
+      decision,
+      networkMode: net.mode,
+      profile: activeProfileFromConfig(effectiveConfig()).id,
+      latencyMs: Math.round(performance.now() - startedAt),
+    });
+  } catch {}
+}
+function rememberRecent(input) {
+  const clean = typeof input === "string" ? input.trim() : "";
+  if (!clean || clean.length > 120) return;
+  if (/\b(?:sk-|AIza|AQ\.|vck[_-])/i.test(clean)) return;
+  recentCommands = [clean, ...recentCommands.filter((c) => c !== clean)].slice(
+    0,
+    12,
+  );
+}
+ipcMain.on("switchProfile", (event, id) => {
+  if (event.sender !== bar?.webContents || typeof id !== "string") return;
+  try {
+    switchProfile(id);
+    finish(tr("Switched profile"), "note");
+  } catch (e) {
+    problem(e.message);
+  }
+});
+ipcMain.on("clearRecent", (event) => {
+  if (event.sender !== bar?.webContents) return;
+  recentCommands = [];
+});
 async function run(input) {
+  const startedAt = performance.now();
   acted = false;
+  paused = false;
+  stopSpeech();
+  rememberRecent(input);
+  turnLog.info("Command submitted", {
+    chars: typeof input === "string" ? input.length : 0,
+    provider: provider(),
+    model: activeModel(),
+  });
+  const profileSwitchId = matchProfileSwitch(input);
+  if (profileSwitchId) {
+    try {
+      const updated = switchProfile(profileSwitchId);
+      recordAudit(
+        "tier0",
+        "switchProfile:" + profileSwitchId,
+        "auto",
+        startedAt,
+      );
+      finish(updated.activeProfile?.name || tr("Done"), "done");
+    } catch (e) {
+      problem(e.message);
+    }
+    return;
+  }
+  const sessionCmd = parseSessionCommand(input);
+  if (sessionCmd) {
+    await handleSessionCommand(sessionCmd);
+    return;
+  }
   const command = numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();
   const step =
@@ -1886,6 +3756,7 @@ async function run(input) {
   const token = epoch;
   busy = true;
   ui("busy", true);
+  emitTelemetry();
   try {
     // Only grant a release window to Enter already held at submission.
     // A button submit or a later keypress must use the normal input guard.
@@ -1901,17 +3772,26 @@ async function run(input) {
     }
 
     if (saved) {
-      await delay(35);
+      turnLog.info("Dispatching tier", { tier: "macro" });
+      await delay(20);
       if (token !== epoch) return;
       const { signal } = guard;
       let kind = "done";
       const result = await runWorkflow(input, false, () => (kind = "reply"));
       if (token !== epoch || signal.aborted) return;
+      recordAudit(
+        "macro",
+        "workflow",
+        result.startsWith("Paused · ") ? "paused" : "approved",
+        startedAt,
+      );
       // Taking over pauses a workflow like any other request.
       if (result.startsWith("Paused · ")) stop(result);
       else finish(tr(result), kind);
     } else if (step) {
-      if (!["label", "open", "record"].includes(step.action)) await delay(35);
+      turnLog.info("Dispatching tier", { tier: "tier0", action: step.action });
+      if (!["label", "open", "open_url", "record"].includes(step.action))
+        await delay(20);
       if (token !== epoch) return;
       const result =
         step.action === "numbers"
@@ -1919,6 +3799,7 @@ async function run(input) {
           : await act([step], true);
       if (token === epoch) {
         shortcuts.completed(step);
+        recordAudit("tier0", step.action, "auto", startedAt);
         const done = tr("Done");
         // Advice about the numbers isn't a success. It goes in the bar.
         const note = step.action === "numbers" && result && result !== done;
@@ -1930,8 +3811,28 @@ async function run(input) {
         status(tr("Looking at your screen"));
       }
       if (await guard.point(input, config.language)) {
+        turnLog.info("Dispatching tier", { tier: "tier1-point" });
+        recordAudit("tier1", "point", "auto", startedAt);
         if (token === epoch) finish(tr("Marked"));
         return;
+      }
+      if (!target && !compositor) {
+        const fast = await tryFastAction(input, {
+          guard,
+          act: (steps) => act(steps, false),
+          language: config.language,
+          signal: guard.signal,
+        });
+        if (token !== epoch) return;
+        if (fast) {
+          turnLog.info("Dispatching tier", {
+            tier: "tier1-fast",
+            action: fast.action,
+          });
+          recordAudit("tier1", fast.action, "approved", startedAt);
+          finish(fast.result || tr("Done"));
+          return;
+        }
       }
       if (token !== epoch) return;
       if (!configured()) {
@@ -1939,16 +3840,59 @@ async function run(input) {
         return;
       }
       const client = connect();
-      const request = client.ask(input);
+      const eff = effectiveConfig();
+      const requestArg =
+        provider() === "google" &&
+        activeProfileFromConfig(eff).id === "google-ultra-auto"
+          ? {
+              text: input,
+              model: selectGoogleModel(input, "google-ultra-auto"),
+            }
+          : input;
+      turnLog.info("Dispatching tier", {
+        tier: "tier2",
+        provider: provider(),
+        model:
+          typeof requestArg === "object" ? requestArg.model : activeModel(),
+      });
+      const request = client.ask(requestArg);
       // Realtime starts its own epoch synchronously inside ask().
       const requestEpoch = epoch;
       await request.catch((e) => {
+        turnLog.error("AI request failed", {
+          provider: provider(),
+          error: formatError(e),
+        });
         if (requestEpoch === epoch) client.fail(e.message);
       });
+      recordAudit("tier2", "ai:" + provider(), "completed", startedAt);
     }
   } catch (e) {
+    turnLog.error("Command run exception", { error: formatError(e) });
     if (token === epoch) stop(e.message);
   }
+}
+function attachRendererLogs(win, label) {
+  const rlog = rendererLog.child(label);
+  win.webContents.on("console-message", (event) => {
+    const lvl = event.level;
+    const msg = event.message;
+    const src = event.sourceId;
+    const ln = event.lineNumber;
+    const method =
+      lvl === 3 || lvl === "error"
+        ? "error"
+        : lvl === 2 || lvl === "warning"
+          ? "warn"
+          : "info";
+    rlog[method](msg, {
+      source: src ? path.basename(src) : "",
+      line: ln || 0,
+    });
+  });
+  win.webContents.on("render-process-gone", (_, details) => {
+    rlog.error("Renderer process gone", details);
+  });
 }
 function windowFor(file, options) {
   const win = new BrowserWindow({
@@ -1967,14 +3911,18 @@ function windowFor(file, options) {
     },
     ...options,
   });
-  win.setAlwaysOnTop(true, "floating");
+  win.setAlwaysOnTop(true, "screen-saver", 1);
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
+  attachRendererLogs(win, file);
   win.loadFile(path.join(__dirname, file + ".html"));
   return win;
 }
 function cleanup() {
+  log.info("Shutting down Loft");
+  resetSupervisorSpeech();
+  sessionControl.clearGuidance();
   numbers.clear();
   guard.reset();
   epoch++;
@@ -1992,6 +3940,9 @@ function cleanup() {
   auth?.close();
   auth = null;
   whisper?.close();
+  serviceManager?.close();
+  serviceManager = null;
+  useServiceStarter(null);
   onDevice?.close();
   setup?.close();
 }
@@ -2008,10 +3959,26 @@ if (relaunch) {
 )
   app.quit();
 else
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    const logFile = path.join(app.getPath("userData"), "loft.log");
+    configureLogger({ file: logFile });
+    await refreshEncryptionAvailable();
     startedAtLogin = login.launchedAtLogin();
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
+    const loadedEnv = loadDotEnv([
+      path.join(app.getPath("userData"), ".env"),
+      path.join(__dirname, "..", ".env"),
+    ]);
+    for (const [k, v] of Object.entries(takeProviderEnvironment(loadedEnv))) {
+      if (providerEnv[k] === undefined) providerEnv[k] = v;
+    }
+    policy = loadPolicy();
+    hardwareInfo = detectHardware();
+    hardware = hardwareProfile(hardwareInfo);
+    auditLog = new AuditLog({
+      file: path.join(app.getPath("userData"), "audit.jsonl"),
+    });
     if (driver.gnome) {
       const file = path.join(app.getPath("userData"), "gnome-session");
       driver.portal.token = {
@@ -2038,7 +4005,36 @@ else
         console.warn("Could not read preferences. Using defaults.");
       }
     }
+    config = applyPolicyToConfig(config, policy);
+    log.info("Loft started", {
+      version: app.getVersion(),
+      platform: process.platform,
+      arch: process.arch,
+      electron: process.versions.electron,
+      node: process.versions.node,
+      profile: activeProfileFromConfig(config).id,
+      provider: provider(),
+      model: activeModel(),
+      networkMode: networkStatus(config, policy).mode,
+      hardware: hardware.id,
+      logFile: path.join(app.getPath("userData"), "loft.log"),
+    });
+    syncGate();
+    installSessionGate(session.defaultSession, () => networkGate);
     packagedWhisper();
+    if (!waylandOnly && process.env.LOFT_NO_AUTOSTART !== "1") {
+      serviceManager = new ServiceManager({
+        userDataDir: app.getPath("userData"),
+        vendorDir: path.join(__dirname, "../vendor"),
+        onEndpoint: (service, url) => setServiceEndpoint(service, url),
+      });
+      useServiceStarter((service, opts) =>
+        serviceManager.ensure(service, opts),
+      );
+      if (config.voice !== false && !hearsDirectly() && !whisper) {
+        serviceManager.ensure("whisper").catch(() => {});
+      }
+    }
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
@@ -2060,20 +4056,47 @@ else
       ...compact,
       ...(mac ? { type: "panel" } : type),
     });
+    if (
+      process.platform === "win32" &&
+      typeof bar.setContentProtection === "function"
+    )
+      bar.setContentProtection(true);
     visibility = new Visibility(bar);
-    if (waylandOnly)
-      bar.on("blur", () => {
-        previous = undefined;
-      });
-    bar.setBounds(layout.place(primary().workArea, null));
+    bar.on("blur", () => {
+      if (waylandOnly) previous = undefined;
+      reassertTopmost(bar);
+    });
+    bar.on("moved", () => {
+      if (!bar || bar.isDestroyed?.()) return;
+      layout.fit(screen, bar.getBounds(), undefined, barBoundsOptions());
+    });
+    bar.webContents.on("did-finish-load", () => {
+      applyBarScale();
+      emitTelemetry();
+    });
+    bar.setBounds(
+      layout.place(
+        primary().workArea,
+        null,
+        {
+          width: Math.round(compact.width * barScale()),
+          height: Math.round(compact.height * barScale()),
+        },
+        barBoundsOptions(),
+      ),
+    );
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
         previous = driver.active();
+        const info = driver.activeWindowInfo?.();
+        if (info && info.pid !== process.pid) lastExternalWindow = info;
       });
     if (!waylandOnly) {
       onDevice = new OnDevice({
         programs: packagedPrograms("llama"),
         folder: path.join(app.getPath("userData"), "models"),
+        request: gatedFetch("downloads"),
+        profile: hardware,
         changed: (state) => setup?.send("onDevice", state),
       });
       setup = new Setup({

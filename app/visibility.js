@@ -33,11 +33,17 @@ class Visibility {
     if (visible) this.win.showInactive();
     else if (!this.win.isFocused()) this.win.hide();
   }
-  restore() {
+  restore(platform = process.platform) {
     if (!this.parked) return;
     this.parked = false;
-    if (!this.win.isDestroyed() && !this.win.isVisible())
-      this.win.showInactive();
+    if (!this.win.isDestroyed()) {
+      if (!this.win.isVisible()) this.win.showInactive();
+      if (
+        (platform === "win32" || platform === "darwin") &&
+        typeof this.win.setAlwaysOnTop === "function"
+      )
+        this.win.setAlwaysOnTop(true, "screen-saver", 1);
+    }
   }
 }
 

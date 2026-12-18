@@ -1,34 +1,34 @@
 [← Lugha](README.md) · Kiswahili · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — Mbadala bora wa OpenAI Skydive wenye msimbo huria
+# Loft — Mbadala bora wa OpenAI Skydive wenye msimbo huria
 
-**Opensky ni msaidizi wa AI wa bila malipo kwa macOS, Windows na Linux.** Mwombe kwa sauti au maandishi afungue programu, abofye vitufe na aandike kwenye madirisha tofauti. Tumia [ChatGPT](#connections) kupitia Codex au chagua [Gemini Live](#connections). Tumia [Ollama](#local) na [Whisper](#local) kufanya kazi bila intaneti.
+**Loft ni msaidizi wa AI wa bila malipo kwa macOS, Windows na Linux.** Mwombe kwa sauti au maandishi afungue programu, abofye vitufe na aandike kwenye madirisha tofauti. Tumia [ChatGPT](#connections) kupitia Codex au chagua [Gemini Live](#connections). Tumia [Ollama](#local) na [Whisper](#local) kufanya kazi bila intaneti.
 
-**[Pakua](#download)** · [Nunua kwa sauti · 33 s](https://saadkamal.github.io/opensky/#demo) · [Anza kutumia Opensky](#quick-start) · [Ulinganisho wa Opensky na OpenAI Skydive](#compare)
+**[Pakua](#download)** · [Nunua kwa sauti · 33 s](https://focusonyoursite.github.io/loft/#demo) · [Anza kutumia Loft](#quick-start) · [Ulinganisho wa Loft na OpenAI Skydive](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Nunua kwa sauti · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Nunua kwa sauti · 33 s"></a>
 </p>
 
-**“Unaweza kunionyesha maoni ya wanunuzi?”** Opensky inatambua kuwa maoni pekee kwenye ukurasa wa kamera ya waridi yanahusu kamera nyeupe.
+**“Unaweza kunionyesha maoni ya wanunuzi?”** Loft inatambua kuwa maoni pekee kwenye ukurasa wa kamera ya waridi yanahusu kamera nyeupe.
 
-[Amri za ndani](#commands) · [Chagua muunganisho](#connections) · [Endesha modeli ndani ya kompyuta](#local) · [Opensky hujibu kwa kasi gani?](#latency) · [Gharama](#costs) · [Jenga kutoka kwenye msimbo chanzo](#build-from-source)
+[Amri za ndani](#commands) · [Chagua muunganisho](#connections) · [Endesha modeli ndani ya kompyuta](#local) · [Loft hujibu kwa kasi gani?](#latency) · [Gharama](#costs) · [Jenga kutoka kwenye msimbo chanzo](#build-from-source)
 
 <a id="download"></a>
 
 ## Pakua
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 | Mfumo | Pakua | Usakinishaji |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | Fungua DMG na uburute Opensky hadi kwenye **Applications**. |
-| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | Endesha `Setup.exe`. Ukitumia ZIP, toa folda yote, kisha fungua `Opensky.exe`. |
-| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | Sakinisha [zana za eneo-kazi](../linux.md), toa faili kutoka kwenye kumbukumbu, kisha endesha `./opensky`. Kuendesha AppImage (`chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`). |
+| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | Fungua DMG na uburute Loft hadi kwenye **Applications**. |
+| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | Endesha `Setup.exe`. Ukitumia ZIP, toa folda yote, kisha fungua `Loft.exe`. |
+| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | Sakinisha [zana za eneo-kazi](../linux.md), toa faili kutoka kwenye kumbukumbu, kisha endesha `./loft`. Kuendesha AppImage (`chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`). |
 
 Faili za Mac na Windows zimesainiwa. Apple imeidhinisha programu ya Mac na picha yake ya diski. X11 hutumia `xdotool`. Kwa Omarchy, fuata mwongozo wa Hyprland ili upau uelee na uweze kuweka njia za mkato. Ukitumia Hyprland, washa skrini moja tu.
 
@@ -36,17 +36,17 @@ Faili za Mac na Windows zimesainiwa. Apple imeidhinisha programu ya Mac na picha
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-Tafuta masasisho kwenye trei au katika **Settings → More → Updates**. Opensky inaweza kuangalia GitHub mara moja kwa siku, na huuliza kwanza. Sasisha `tar.gz` mwenyewe.
+Tafuta masasisho kwenye trei au katika **Settings → More → Updates**. Loft inaweza kuangalia GitHub mara moja kwa siku, na huuliza kwanza. Sasisha `tar.gz` mwenyewe.
 
 <a id="quick-start"></a>
 
-## Anza kutumia Opensky
+## Anza kutumia Loft
 
-1. Fungua Opensky na ufuate hatua za usanidi. Hujaribu maikrofoni, hukusaidia kuchagua AI, na huomba ruhusa inazohitaji.
+1. Fungua Loft na ufuate hatua za usanidi. Hujaribu maikrofoni, hukusaidia kuchagua AI, na huomba ruhusa inazohitaji.
 2. Huna akaunti? Chagua **Decide later** na ukamilishe usanidi. Kisha andika `label Habari` kwenye upau na ubonyeze <kbd>Enter</kbd>. Lebo itaonekana kwa muda mfupi. [`open downloads`](../commands.md) hufungua folda ya vipakuliwa.
-3. Opensky huuliza kabla ya kutuma, kununua, kufuta, kuhamisha au kurekodi kitu. Bonyeza au sema **Allow**. Kulipa au kufuta kunahitaji kubofya au kubonyeza vitufe.
+3. Loft huuliza kabla ya kutuma, kununua, kufuta, kuhamisha au kurekodi kitu. Bonyeza au sema **Allow**. Kulipa au kufuta kunahitaji kubofya au kubonyeza vitufe.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Sauti imejumuishwa kwenye Mac na Windows. Huko, kwa kawaida maneno yako hubadilishwa kuwa maandishi kwenye kompyuta yako. Katika mazungumzo ya moja kwa moja, sauti yako huenda kwa AI hiyo. ChatGPT pia hukusikia moja kwa moja ikiwa **Turn speech into text on this computer** imezimwa, kama ilivyo mwanzoni kwenye Linux. Angalia **Settings → Voice** kabla ya kuzungumza. Ikiwa maikrofoni imezimwa, fungua **Settings → Access**.
 
@@ -73,25 +73,25 @@ Fungua **Settings → Voice → Language**. Acha **Automatic** ili kubadili lugh
 
 [**`open downloads` · `next tab` · `zoom in` · `a little more`**](../commands.md)
 
-Kabla ya kuandika amri za ndani, bonyeza **Stop** kwenye upau au trei ili kukatisha mtiririko unaoendelea. <kbd>Esc</kbd> husimamisha kazi ikiwa njia za mkato za mfumo zinafanya kazi. Ukiibonyeza tena ndani ya sekunde moja, upau hujificha. Kwenye Hyprland tumia [Super + Alt + Esc](../../packaging/omarchy/opensky.lua) au `opensky --stop`. Kubofya au kuandika kulikokwisha kufanyika hakuwezi kutenguliwa kwa **Stop**.
+Kabla ya kuandika amri za ndani, bonyeza **Stop** kwenye upau au trei ili kukatisha mtiririko unaoendelea. <kbd>Esc</kbd> husimamisha kazi ikiwa njia za mkato za mfumo zinafanya kazi. Ukiibonyeza tena ndani ya sekunde moja, upau hujificha. Kwenye Hyprland tumia [Super + Alt + Esc](../../packaging/omarchy/loft.lua) au `loft --stop`. Kubofya au kuandika kulikokwisha kufanyika hakuwezi kutenguliwa kwa **Stop**.
 
 ## Nunua kwa sauti
 
-Katika onyesho, Opensky ilipata Instax Mini 13 ya waridi kwenye JB Hi-Fi, ikafungua maoni ya wanunuzi, kisha ikaongeza kamera kwenye kikapu ilipoombwa. Jaribio la Linux kwa GPT-6.3 Astra katika hali ya **Fast** lilichukua sekunde 73. Vipindi vya kusubiri vilipunguzwa na masimulizi pamoja na muziki vikaongezwa.
+Katika onyesho, Loft ilipata Instax Mini 13 ya waridi kwenye JB Hi-Fi, ikafungua maoni ya wanunuzi, kisha ikaongeza kamera kwenye kikapu ilipoombwa. Jaribio la Linux kwa GPT-6.3 Astra katika hali ya **Fast** lilichukua sekunde 73. Vipindi vya kusubiri vilipunguzwa na masimulizi pamoja na muziki vikaongezwa.
 
-[![Nunua kwa sauti · 33 s](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Nunua kwa sauti · 33 s](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[**Nunua kwa sauti · 33 s**](https://saadkamal.github.io/opensky/#demo) · [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+[**Nunua kwa sauti · 33 s**](https://focusonyoursite.github.io/loft/#demo) · [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![3:40 · 2048 → LibreOffice → Excalidraw → mandharinyuma mapya ya eneo-kazi](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![3:40 · 2048 → LibreOffice → Excalidraw → mandharinyuma mapya ya eneo-kazi](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[**3:40 · 2048 → LibreOffice → Excalidraw → mandharinyuma mapya ya eneo-kazi**](https://saadkamal.github.io/opensky/#stargazing)
+[**3:40 · 2048 → LibreOffice → Excalidraw → mandharinyuma mapya ya eneo-kazi**](https://focusonyoursite.github.io/loft/#stargazing)
 
-### Madirisha ya Opensky
+### Madirisha ya Loft
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -99,9 +99,9 @@ Katika onyesho, Opensky ilipata Instax Mini 13 ya waridi kwenye JB Hi-Fi, ikafun
 
 <a id="compare"></a>
 
-## Ulinganisho wa Opensky na OpenAI Skydive
+## Ulinganisho wa Loft na OpenAI Skydive
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | Pakua | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Chagua muunganisho | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -111,9 +111,9 @@ Katika onyesho, Opensky ilipata Instax Mini 13 ya waridi kwenye JB Hi-Fi, ikafun
 
 **Je, ninaweza kutoa amri kwa sauti bila intaneti?** Ndiyo. **Keep it on this Mac** / **this PC** — Ya faragha na bila malipo baada ya kupakua GB 1.9 mara moja. [Endesha modeli ndani ya kompyuta](#local)
 
-**Ninaweza kuiomba Opensky ifanye nini?** “Nionyeshe kitufe cha kunyamazisha maikrofoni.”
+**Ninaweza kuiomba Loft ifanye nini?** “Nionyeshe kitufe cha kunyamazisha maikrofoni.”
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -149,21 +149,21 @@ Katika onyesho, Opensky ilipata Instax Mini 13 ya waridi kwenye JB Hi-Fi, ikafun
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
 
 ## Faragha
 
-Gemini Live na MiniCPM Live zinaendelea kushiriki skrini kuu na sauti hata wakati wa ukimya. MiniCPM huchakata ndani ya kompyuta na inaweza kuacha faili za muda ikikatizwa. **Start listening when Opensky opens** ikiwashwa, kushiriki huanza unapofungua programu. Funga madirisha ya faragha na fuatilia kila tendo. Modeli inaweza kuchagua lengo lisilofaa au kutafsiri maandishi ya ukurasa kama maagizo. Njia za ndani hazihamii kwa mtoa huduma wa wingu zenyewe.
+Gemini Live na MiniCPM Live zinaendelea kushiriki skrini kuu na sauti hata wakati wa ukimya. MiniCPM huchakata ndani ya kompyuta na inaweza kuacha faili za muda ikikatizwa. **Start listening when Loft opens** ikiwashwa, kushiriki huanza unapofungua programu. Funga madirisha ya faragha na fuatilia kila tendo. Modeli inaweza kuchagua lengo lisilofaa au kutafsiri maandishi ya ukurasa kama maagizo. Njia za ndani hazihamii kwa mtoa huduma wa wingu zenyewe.
 
 [SECURITY.md](../../SECURITY.md) · [Linux / Omarchy](../linux.md)
 
 <a id="latency"></a>
 
-## Opensky hujibu kwa kasi gani?
+## Loft hujibu kwa kasi gani?
 
 Katika jaribio la eneo-kazi lililoigizwa, mandharinyuma yalibadilika kutoka bluu hadi nyekundu sauti ilipokuwa ikicheza. Majibu yote manane yalitaja nyekundu. Muda wa kati wa kuunganisha na muda kutoka mwisho wa sauti hadi ombi la kwanza la tendo ulikuwa sekunde 0.83 na 1.31 kwa Gemini 4 Live ya Google, au 3.47 na 1.16 kwa Gemini 3.8 Live ya OpenRouter. Muda wa kubofya haukujumuishwa. Gemini Live ina kikomo cha [picha moja kwa sekunde](https://aistudio.google.com/docs/live-api/capabilities#sending-video). [Skydive](https://learn.chatgpt.com/docs/features/skydive) hutazama na kusikiliza wakati ikitenda. Kipimo cha OpenAI kinahusisha kuona badiliko na kubofya.
 
@@ -177,13 +177,13 @@ Kwenye M3 Max yenye GB 48 za kumbukumbu, Whisper iliyo tayari ilifikisha amri ya
 | Qwen3-VL 4B · Ollama | 2.33 s | 7/7 |
 | Qwen3-VL 8B · Ollama | 4.94 s | 7/7 |
 
-[Opensky](https://saadkamal.github.io/opensky/inside-opensky/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
+[Loft](https://focusonyoursite.github.io/loft/inside-loft/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
 
 <a id="costs"></a>
 
 ## Gharama
 
-Opensky ni bure. Amri na modeli za ndani hazina ada za API. ChatGPT hutumia mgao wa Codex. Makadirio ya USD yanatumia amri 30 za sekunde sita kwa saa, tendo moja na ufuatiliaji kwa kila amri, na kikao kipya baada ya amri tatu. Safu mbili za Gemini Live zina idadi sawa ya amri, lakini muda tofauti wa kushiriki. Gharama halisi hutegemea matumizi.
+Loft ni bure. Amri na modeli za ndani hazina ada za API. ChatGPT hutumia mgao wa Codex. Makadirio ya USD yanatumia amri 30 za sekunde sita kwa saa, tendo moja na ufuatiliaji kwa kila amri, na kikao kipya baada ya amri tatu. Safu mbili za Gemini Live zina idadi sawa ya amri, lakini muda tofauti wa kushiriki. Gharama halisi hutegemea matumizi.
 
 | Muunganisho | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ Opensky ni bure. Amri na modeli za ndani hazina ada za API. ChatGPT hutumia mgao
 
 ## Utatuzi wa matatizo
 
-Sauti imejumuishwa kwenye Mac na Windows. Huko, kwa kawaida maneno yako hubadilishwa kuwa maandishi kwenye kompyuta yako. Katika mazungumzo ya moja kwa moja, sauti yako huenda kwa AI hiyo. ChatGPT pia hukusikia moja kwa moja ikiwa **Turn speech into text on this computer** imezimwa, kama ilivyo mwanzoni kwenye Linux. Angalia **Settings → Voice** kabla ya kuzungumza. Ikiwa maikrofoni imezimwa, fungua **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Sauti imejumuishwa kwenye Mac na Windows. Huko, kwa kawaida maneno yako hubadilishwa kuwa maandishi kwenye kompyuta yako. Katika mazungumzo ya moja kwa moja, sauti yako huenda kwa AI hiyo. ChatGPT pia hukusikia moja kwa moja ikiwa **Turn speech into text on this computer** imezimwa, kama ilivyo mwanzoni kwenye Linux. Angalia **Settings → Voice** kabla ya kuzungumza. Ikiwa maikrofoni imezimwa, fungua **Settings → Access**. [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
 <a id="build-from-source"></a>
 
@@ -209,8 +209,8 @@ Programu, majaribio na vifurushi vilitengenezwa kwa [GPT-6.3 Astra](https://deve
 Tumia Node.js 24 na npm. Kwenye Linux, sakinisha [zana za eneo-kazi](../linux.md) kwanza.
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -219,6 +219,6 @@ Tumia `npm run check` kukagua umbizo na kuendesha majaribio bila intaneti, `npm 
 
 ## Michango na leseni
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
+[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
 
-Opensky ni mradi huru chini ya leseni ya MIT. Unaweza kuitumia, kuibadilisha na kutengeneza nakala yako. Akaunti ya Opensky wala seva binafsi haihitajiki. Huduma na modeli za wahusika wengine zina masharti yao. Hakimiliki 2026 Saad Kamal na wachangiaji wa Opensky.
+Loft ni mradi huru chini ya leseni ya MIT. Unaweza kuitumia, kuibadilisha na kutengeneza nakala yako. Akaunti ya Loft wala seva binafsi haihitajiki. Huduma na modeli za wahusika wengine zina masharti yao. Hakimiliki 2026 Saad Kamal na wachangiaji wa Loft.

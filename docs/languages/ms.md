@@ -1,20 +1,20 @@
 [← Bahasa](README.md) · Bahasa Melayu · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — Alternatif sumber terbuka terbaik untuk OpenAI Skydive
+# Loft — Alternatif sumber terbuka terbaik untuk OpenAI Skydive
 
-**Opensky ialah ejen AI desktop percuma untuk macOS, Windows dan Linux.** Gunakan suara atau teks untuk memintanya membuka aplikasi, mengklik butang dan menaip dalam tetingkap yang berbeza. Gunakan [ChatGPT](#connections) melalui Codex atau pilih [Gemini Live](#connections). Untuk bekerja di luar talian, gunakan [Ollama](#local) dan [Whisper](#local).
+**Loft ialah ejen AI desktop percuma untuk macOS, Windows dan Linux.** Gunakan suara atau teks untuk memintanya membuka aplikasi, mengklik butang dan menaip dalam tetingkap yang berbeza. Gunakan [ChatGPT](#connections) melalui Codex atau pilih [Gemini Live](#connections). Untuk bekerja di luar talian, gunakan [Ollama](#local) dan [Whisper](#local).
 
-**[Muat turun](#download)** · [Membeli-belah dengan suara · 33 s](https://saadkamal.github.io/opensky/#demo) · [Permulaan pantas](#quick-start) · [Perbandingan Opensky dengan OpenAI Skydive](#compare)
+**[Muat turun](#download)** · [Membeli-belah dengan suara · 33 s](https://focusonyoursite.github.io/loft/#demo) · [Permulaan pantas](#quick-start) · [Perbandingan Loft dengan OpenAI Skydive](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Membeli-belah dengan suara · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Membeli-belah dengan suara · 33 s"></a>
 </p>
 
-**“Boleh tunjukkan ulasan pembeli?”** Opensky mendapati bahawa satu-satunya ulasan pada halaman kamera merah jambu adalah untuk model putih.
+**“Boleh tunjukkan ulasan pembeli?”** Loft mendapati bahawa satu-satunya ulasan pada halaman kamera merah jambu adalah untuk model putih.
 
 [Pilih sambungan dan model](#connections) · [Jalankan secara setempat](#local) · [Kelajuan tindak balas](#latency) · [Kos penggunaan](#costs) · [Bina daripada kod sumber](#build-from-source)
 
@@ -22,17 +22,17 @@
 
 ## Muat turun
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-Cari kemas kini dari dulang sistem atau di **Settings → More → Updates**. Opensky boleh menyemak GitHub sekali sehari dan akan bertanya dahulu. Kemas kini `tar.gz` sendiri.
+Cari kemas kini dari dulang sistem atau di **Settings → More → Updates**. Loft boleh menyemak GitHub sekali sehari dan akan bertanya dahulu. Kemas kini `tar.gz` sendiri.
 
 | OS | Muat turun | Pemasangan |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [DMG](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | Buka DMG dan seret Opensky ke folder **Applications**. |
-| Windows · x64 · 0.9.0 | [Setup EXE](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | Jalankan pemasang. Jika menggunakan ZIP, ekstrak seluruh folder lalu buka `Opensky.exe`. |
-| Linux · x64 · 0.9.0 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | Untuk AppImage `chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`. **tar.gz** · Pasang [alatan meja kerja](../linux.md), ekstrak arkib dan jalankan `./opensky`. |
+| macOS · Apple Silicon · 0.9.0 | [DMG](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | Buka DMG dan seret Loft ke folder **Applications**. |
+| Windows · x64 · 0.9.0 | [Setup EXE](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | Jalankan pemasang. Jika menggunakan ZIP, ekstrak seluruh folder lalu buka `Loft.exe`. |
+| Linux · x64 · 0.9.0 | [AppImage](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | Untuk AppImage `chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`. **tar.gz** · Pasang [alatan meja kerja](../linux.md), ekstrak arkib dan jalankan `./loft`. |
 
 Pakej Mac dan Windows telah ditandatangani. Apple juga mengesahkan aplikasi dan imej cakera Mac melalui proses notari. Aktifkan satu paparan sahaja apabila menggunakan Omarchy / Hyprland. X11 menggunakan `xdotool`.
 
@@ -40,30 +40,30 @@ Pakej Mac dan Windows telah ditandatangani. Apple juga mengesahkan aplikasi dan 
 
 ## Membeli-belah dengan suara
 
-Saya meminta Opensky mencari Instax Mini 13 merah jambu di JB Hi-Fi, membuka ulasan dan memasukkan kamera itu ke troli sebelum berhenti. Video bersari kata sepanjang 33 saat. Percubaan sebenar pada Linux menggunakan ChatGPT dan GPT-6.3 Astra **Fast** mengambil masa 73 saat. Saya memendekkan jeda dan menambah alih suara sintetik serta muzik. [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+Saya meminta Loft mencari Instax Mini 13 merah jambu di JB Hi-Fi, membuka ulasan dan memasukkan kamera itu ke troli sebelum berhenti. Video bersari kata sepanjang 33 saat. Percubaan sebenar pada Linux menggunakan ChatGPT dan GPT-6.3 Astra **Fast** mengambil masa 73 saat. Saya memendekkan jeda dan menambah alih suara sintetik serta muzik. [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![Membeli-belah dengan suara](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Membeli-belah dengan suara](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[![Demo meja kerja · 3 minit 40 saat · 2048 → LibreOffice → Excalidraw → latar belakang](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![Demo meja kerja · 3 minit 40 saat · 2048 → LibreOffice → Excalidraw → latar belakang](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[Demo meja kerja · 3 minit 40 saat · 2048 → LibreOffice → Excalidraw → latar belakang](https://saadkamal.github.io/opensky/#stargazing)
+[Demo meja kerja · 3 minit 40 saat · 2048 → LibreOffice → Excalidraw → latar belakang](https://focusonyoursite.github.io/loft/#stargazing)
 
 <a id="quick-start"></a>
 
 ## Permulaan pantas
 
-1. Buka Opensky dan ikut persediaannya. Ia mencuba mikrofon, membantu anda memilih AI dan meminta akses yang diperlukan.
+1. Buka Loft dan ikut persediaannya. Ia mencuba mikrofon, membantu anda memilih AI dan meminta akses yang diperlukan.
 2. Tiada akaun? Pilih **Decide later** dan lengkapkan persediaan. Kemudian taip `label Helo` pada bar dan tekan <kbd>Enter</kbd>. Satu label muncul seketika. [`open downloads`](../commands.md) membuka folder Muat Turun.
-3. Opensky bertanya sebelum menghantar, membeli, memadam, memindahkan atau merakam sesuatu. Tekan atau sebut **Allow**. Untuk membayar atau memadam, anda perlu klik atau tekan kekunci.
+3. Loft bertanya sebelum menghantar, membeli, memadam, memindahkan atau merakam sesuatu. Tekan atau sebut **Allow**. Untuk membayar atau memadam, anda perlu klik atau tekan kekunci.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Suara disertakan pada Mac dan Windows. Di situ, pertuturan anda secara lalai ditukar kepada teks pada komputer anda. Dalam perbualan langsung, suara anda dihantar kepada AI itu. ChatGPT juga mendengar anda terus jika **Turn speech into text on this computer** dimatikan, seperti keadaan awal pada Linux. Semak **Settings → Voice** sebelum bercakap. Jika mikrofon dimatikan, buka **Settings → Access**.
 
 > [!IMPORTANT]
-> Pilih **Stop** pada bar atau dulang untuk tamatkan sesi. Jika pintasan global berfungsi, tekan <kbd>Esc</kbd> untuk berhenti dan sekali lagi dalam satu saat untuk menyembunyikan bar. Pada Hyprland, tetapkan `opensky --stop`, misalnya pada <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>. **Gemini Live dan MiniCPM Live berkongsi mikrofon dan paparan utama walaupun semasa senyap.** MiniCPM memproses data pada komputer ini. **Start listening when Opensky opens** memulakan perkongsian sebaik aplikasi dibuka. Tutup tetingkap peribadi dan pantau tindakan. Tindakan yang sudah berlaku tidak boleh diundur dengan **Stop**.
+> Pilih **Stop** pada bar atau dulang untuk tamatkan sesi. Jika pintasan global berfungsi, tekan <kbd>Esc</kbd> untuk berhenti dan sekali lagi dalam satu saat untuk menyembunyikan bar. Pada Hyprland, tetapkan `loft --stop`, misalnya pada <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>. **Gemini Live dan MiniCPM Live berkongsi mikrofon dan paparan utama walaupun semasa senyap.** MiniCPM memproses data pada komputer ini. **Start listening when Loft opens** memulakan perkongsian sebaik aplikasi dibuka. Tutup tetingkap peribadi dan pantau tindakan. Tindakan yang sudah berlaku tidak boleh diundur dengan **Stop**.
 
-[Opensky · Security](../../SECURITY.md)
+[Loft · Security](../../SECURITY.md)
 
 ### Guna bahasa anda
 
@@ -71,11 +71,11 @@ Buka **Settings → Voice → Language**. Pilih **Automatic** untuk bertukar bah
 
 [**Language**](../screenshots/settings-voice.png) · [Whisper](../local.md#add-voice-with-whisper) · [`phrases.json`](../../app/phrases.json)
 
-## Paparan Opensky
+## Paparan Loft
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -83,9 +83,9 @@ Buka **Settings → Voice → Language**. Pilih **Automatic** untuk bertukar bah
 
 <a id="compare"></a>
 
-## Perbandingan Opensky dengan OpenAI Skydive
+## Perbandingan Loft dengan OpenAI Skydive
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | Muat turun | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Pilih sambungan dan model | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -95,9 +95,9 @@ Buka **Settings → Voice → Language**. Pilih **Automatic** untuk bertukar bah
 
 **Bolehkah saya menggunakan arahan suara di luar talian?** Boleh. **Keep it on this Mac** / **this PC** — Peribadi dan percuma selepas satu muat turun 1.9 GB. [Jalankan secara setempat](#local)
 
-**Apa yang boleh saya minta daripada Opensky?** “Tunjukkan butang untuk membisukan mikrofon.”
+**Apa yang boleh saya minta daripada Loft?** “Tunjukkan butang untuk membisukan mikrofon.”
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -133,8 +133,8 @@ Buka **Settings → Voice → Language**. Pilih **Automatic** untuk bertukar bah
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
@@ -143,9 +143,9 @@ npm run opensky -- whisper
 
 ## Kelajuan tindak balas
 
-Saya menulis tentang cara aplikasi memilih masa untuk mengambil tangkapan skrin, sebab beberapa model terlepas kotak semak yang sama dan hasil ujian audio serta video langsung. [Catatan teknikal](https://saadkamal.github.io/opensky/inside-opensky/)
+Saya menulis tentang cara aplikasi memilih masa untuk mengambil tangkapan skrin, sebab beberapa model terlepas kotak semak yang sama dan hasil ujian audio serta video langsung. [Catatan teknikal](https://focusonyoursite.github.io/loft/inside-loft/)
 
-Skydive terus melihat dan mendengar semasa bertindak. Saya tidak menemui API awam OpenAI untuk sesi meja kerja penuh. Gemini Live menerima kemas kini semasa tindakan, pada had satu bingkai sesaat. Opensky menyemak arahan terbina dalam dahulu dan mengambil tangkapan skrin apabila perlu.
+Skydive terus melihat dan mendengar semasa bertindak. Saya tidak menemui API awam OpenAI untuk sesi meja kerja penuh. Gemini Live menerima kemas kini semasa tindakan, pada had satu bingkai sesaat. Loft menyemak arahan terbina dalam dahulu dan mengambil tangkapan skrin apabila perlu.
 
 Dalam ujian, skrin simulasi berubah daripada biru kepada merah semasa klip suara. Kedua-dua model memilih merah dalam kesemua lapan percubaan. Median sambungan Gemini 4 Live dan Gemini 3.8 Live ialah 0.83 dan 3.47 saat. Median dari akhir ucapan hingga permintaan tindakan ialah 1.31 dan 1.16 saat. Ujian menggunakan audio sintetik dan API sebenar, dan masa dihentikan sebelum klik atau ketukan kekunci.
 
@@ -167,7 +167,7 @@ MiniCPM Live menamakan warna baharu dalam kesemua enam percubaan dengan model se
 
 ## Kos penggunaan
 
-Opensky percuma. Model setempat dan arahan terbina dalam tiada yuran API. ChatGPT menggunakan kuota Codex. Anggaran dalam USD menggunakan 30 arahan suara 6 saat sejam, satu tindakan dan satu susulan bagi setiap arahan serta sesi baharu setiap tiga arahan. Kedua-dua anggaran Gemini Live menggunakan bilangan arahan sama dan tempoh perkongsian berbeza.
+Loft percuma. Model setempat dan arahan terbina dalam tiada yuran API. ChatGPT menggunakan kuota Codex. Anggaran dalam USD menggunakan 30 arahan suara 6 saat sejam, satu tindakan dan satu susulan bagi setiap arahan serta sesi baharu setiap tiga arahan. Kedua-dua anggaran Gemini Live menggunakan bilangan arahan sama dan tempoh perkongsian berbeza.
 
 | API | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -192,9 +192,9 @@ Cuba juga `next tab`, `zoom in`, `open downloads`, `select all` dan `bold the se
 
 ## Penyelesaian masalah
 
-Suara disertakan pada Mac dan Windows. Di situ, pertuturan anda secara lalai ditukar kepada teks pada komputer anda. Dalam perbualan langsung, suara anda dihantar kepada AI itu. ChatGPT juga mendengar anda terus jika **Turn speech into text on this computer** dimatikan, seperti keadaan awal pada Linux. Semak **Settings → Voice** sebelum bercakap. Jika mikrofon dimatikan, buka **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Suara disertakan pada Mac dan Windows. Di situ, pertuturan anda secara lalai ditukar kepada teks pada komputer anda. Dalam perbualan langsung, suara anda dihantar kepada AI itu. ChatGPT juga mendengar anda terus jika **Turn speech into text on this computer** dimatikan, seperti keadaan awal pada Linux. Semak **Settings → Voice** sebelum bercakap. Jika mikrofon dimatikan, buka **Settings → Access**. [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
-[Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
+[Linux / Omarchy](../linux.md) · [`loft.lua`](../../packaging/omarchy/loft.lua) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml)
 
 <a id="build-from-source"></a>
 
@@ -205,8 +205,8 @@ Aplikasi, ujian dan pakej tiga platform dibangunkan dengan [GPT-6.3 Astra](https
 Gunakan Node.js 24 dan npm. Pada Linux, pasang [alatan meja kerja](../linux.md) dahulu.
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -215,6 +215,6 @@ npm start
 
 [CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/`](../../app/) · [MIT](../../LICENSE)
 
-Opensky ialah projek bebas yang boleh digunakan, diubah suai atau dicabang mengikut [lesen MIT](../../LICENSE). Akaun Opensky dan pelayan persendirian tidak diperlukan. Model serta perkhidmatan pihak ketiga mempunyai syarat sendiri. [Penghargaan ujian](../../demo/README.md#credits).
+Loft ialah projek bebas yang boleh digunakan, diubah suai atau dicabang mengikut [lesen MIT](../../LICENSE). Akaun Loft dan pelayan persendirian tidak diperlukan. Model serta perkhidmatan pihak ketiga mempunyai syarat sendiri. [Penghargaan ujian](../../demo/README.md#credits).
 
 © 2026 Saad Kamal

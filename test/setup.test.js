@@ -14,7 +14,7 @@ const { trouble, unanswered } = require("../app/trouble");
 const { setOption } = require("../app/options");
 
 const folder = (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-setup-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "loft-setup-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 };
@@ -230,7 +230,7 @@ test("a stopped model download says so and keeps its place", async (t) => {
   device.close();
 });
 
-test("the model server is private to Opensky and never goes online", () => {
+test("the model server is private to Loft and never goes online", () => {
   const args = new ModelServer("programs", "models").args(9, "/secret");
   const after = (name) => args[args.indexOf(name) + 1];
   assert.equal(after("--host"), "127.0.0.1");

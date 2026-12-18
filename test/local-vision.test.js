@@ -205,7 +205,7 @@ test("closed LocalVision client ignores ask, audio, and repeated fail calls", as
   assert.deepEqual(errors, []);
 });
 
-test("LocalVision gives the model one retry when Opensky rejects its steps", async () => {
+test("LocalVision gives the model one retry when Loft rejects its steps", async () => {
   const replies = [
     { answer: "", steps: [{ action: "open", text: "YouTube" }] },
     { answer: "", steps: [{ action: "open", text: "Safari" }] },
@@ -325,19 +325,16 @@ function onDevice(replies, overrides) {
 test("a question to the private model is answered and can never click", async () => {
   // Even a reply that looks like an action stays words on the screen.
   const click = '{"steps":[{"action":"click","x":500,"y":500}]}';
-  const { client, errors, done, requests, actions } = onDevice([
-    { kind: "question" },
-    click,
-  ]);
+  const { client, errors, done, requests, actions } = onDevice([click]);
   await client.ask("Where did I go over budget?");
   assert.deepEqual(errors, []);
   assert.deepEqual(done, [click]);
   assert.deepEqual(actions, []);
-  // Sorting the words doesn't need a picture. Answering does.
+  // Heuristic routes questions directly to look() with the screenshot in one call.
   const pictures = requests.map((r) =>
     JSON.stringify(r.messages).includes("image_url"),
   );
-  assert.deepEqual(pictures, [false, true]);
+  assert.deepEqual(pictures, [true]);
   assert(requests.every((r) => r.url.startsWith("http://127.0.0.1:1/secret/")));
 });
 
@@ -346,7 +343,6 @@ test("the private model never repeats a click, or claims that it worked", async 
     steps: [{ action: "click", x: 500, y: 500, effect: "none" }],
   };
   const { client, errors, done, actions } = onDevice([
-    { kind: "task" },
     step,
     { steps: [{ ...step.steps[0], x: 510, y: 495 }] },
   ]);
@@ -358,7 +354,6 @@ test("the private model never repeats a click, or claims that it worked", async 
 
 test("the private model finishes when it says so", async () => {
   const { client, done, actions } = onDevice([
-    { kind: "task" },
     { steps: [{ action: "scroll", dy: 600, effect: "none" }] },
     { answer: "Done" },
   ]);
@@ -367,12 +362,11 @@ test("the private model finishes when it says so", async () => {
   assert.deepEqual(done, ["Done"]);
 });
 
-test("stopping the private model while it sorts prevents everything after it", async () => {
+test("stopping the private model while connecting prevents everything after it", async () => {
   let client;
-  const setupResult = onDevice([{ kind: "task" }], {
+  const setupResult = onDevice([], {
     server: async () => {
-      if (client.stopNow) client.close();
-      client.stopNow = true;
+      client.close();
       return "http://127.0.0.1:1/secret";
     },
   });

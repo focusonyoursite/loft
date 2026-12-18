@@ -3,38 +3,38 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Opensky design prototype</title>
+    <title>Loft design prototype</title>
     <style>
       /* tokens:start */
       /* Generated from design/tokens.json by `npm run design`. Do not edit. */
       :root {
-        --color-text: #ffffff;
-        --color-text-2: #d3e3fad9;
-        --color-text-3: #c9dcf8b8;
-        --color-on-light: #0a2350;
-        --color-surface-top: #22365ff7;
-        --color-surface-bottom: #101c3afa;
-        --color-surface-solid: #1a2a4d;
-        --color-well: #04102c99;
-        --color-line: #ffffff1f;
-        --color-fill: #ffffff1c;
-        --color-fill-hover: #ffffff30;
-        --color-primary: #ffffff;
-        --color-accent: #1763e6;
-        --color-sky: #268bff;
-        --color-ice: #66d7ff;
-        --color-indigo: #3844df;
-        --color-ok: #4fe0b0;
-        --color-warn: #ffc861;
-        --color-stop: #ff8d85;
-        --color-shadow: #020715a6;
-        --color-glow: #7cc4ff80;
-        --color-outline: #ffffff80;
-        --color-off: #59637a;
-        --color-key-face: #d7e7fa;
-        --color-key-side: #7f9fc6;
-        --color-daylight: #eef6ff;
-        --color-on-light-2: #2b4a76;
+        --color-text: #f5f6f8;
+        --color-text-2: #b5bcc7e6;
+        --color-text-3: #a2aab8d9;
+        --color-on-light: #111317;
+        --color-surface-top: #17191df7;
+        --color-surface-bottom: #111317fa;
+        --color-surface-solid: #16181c;
+        --color-well: #0b0d10cc;
+        --color-line: #ffffff18;
+        --color-fill: #ffffff14;
+        --color-fill-hover: #ffffff24;
+        --color-primary: #f5f6f8;
+        --color-accent: #0b7552;
+        --color-sky: #10b981;
+        --color-ice: #5eead4;
+        --color-indigo: #065f46;
+        --color-ok: #34d399;
+        --color-warn: #f5b942;
+        --color-stop: #ff837c;
+        --color-shadow: #000000b8;
+        --color-glow: #34d39955;
+        --color-outline: #ffffff73;
+        --color-off: #4b5260;
+        --color-key-face: #e5e7eb;
+        --color-key-side: #8a92a0;
+        --color-daylight: #f4f5f6;
+        --color-on-light-2: #434954;
         --size-display: 36px;
         --size-title: 26px;
         --size-heading: 17px;
@@ -50,41 +50,40 @@
         --space-5: 20px;
         --space-6: 24px;
         --space-8: 40px;
-        --radius-window: 24px;
-        --radius-sheet: 22px;
-        --radius-card: 20px;
-        --radius-tile: 14px;
-        --radius-control: 10px;
+        --radius-window: 16px;
+        --radius-sheet: 14px;
+        --radius-card: 12px;
+        --radius-tile: 10px;
+        --radius-control: 8px;
         --radius-small: 6px;
         --radius-pill: 999px;
-        --motion-quick: 200ms;
-        --motion-move: 400ms;
-        --motion-arrive: 700ms;
-        --motion-climb: 1400ms;
-        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --motion-quick: 150ms;
+        --motion-move: 220ms;
+        --motion-arrive: 280ms;
+        --motion-climb: 400ms;
+        --ease-out: cubic-bezier(0.2, 0, 0, 1);
       }
       .win {
-        --radius-window: 8px;
-        --radius-sheet: 12px;
+        --radius-window: 10px;
+        --radius-sheet: 10px;
         --radius-card: 8px;
         --radius-tile: 8px;
         --radius-control: 6px;
         --radius-small: 4px;
-        --radius-pill: 8px;
+        --radius-pill: 6px;
       }
       /* tokens:end */
-      /* Layout idea: one window, one continuous climb. The scene fills the window;
-   the left rail is an altimeter that shows progress. Copy sits low and left. */
+      /* Layout idea: architectural graphite instruments with signal emerald focus. */
       :root {
         color-scheme: light dark;
-        --ink: #071126;
+        --ink: #111317;
         --ui:
           -apple-system, BlinkMacSystemFont, "SF Pro Display",
           "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-        --fg: var(--foreground, light-dark(#1a2436, #e6edfa));
-        --mut: var(--muted-foreground, light-dark(#5d6b82, #93a2bb));
+        --fg: var(--foreground, light-dark(#1a2436, #f5f6f8));
+        --mut: var(--muted-foreground, light-dark(#5d6b82, #a2aab8));
         --ln: var(--border, light-dark(#1a243622, var(--color-fill)));
-        --pn: var(--card, light-dark(#ffffff, #161d2b));
+        --pn: var(--card, light-dark(#ffffff, #16181c));
       }
       :root {
         --surface: linear-gradient(
@@ -140,9 +139,13 @@
         user-select: none;
         -webkit-user-select: none;
         background:
-          radial-gradient(900px 500px at 15% 0%, #4b6c96 0, transparent 70%),
-          radial-gradient(800px 600px at 100% 100%, #1d3557 0, transparent 70%),
-          #2d4666;
+          radial-gradient(900px 500px at 15% 0%, #232730 0, transparent 70%),
+          radial-gradient(
+            800px 600px at 100% 100%,
+            #0b755224 0,
+            transparent 70%
+          ),
+          #181b20;
       }
       #stage :focus-visible {
         outline: 2px solid #fff;
@@ -152,7 +155,7 @@
         position: absolute;
         inset: 0 0 auto;
         height: 26px;
-        background: #0b152a59;
+        background: #0b0d1080;
         backdrop-filter: blur(20px);
         display: flex;
         align-items: center;
@@ -317,7 +320,7 @@
         height: 3px;
         border-radius: var(--radius-small);
         background: #fff;
-        box-shadow: 0 0 14px #bfe6ff;
+        box-shadow: 0 0 14px #5eead4;
         transition: top 1.4s var(--ease-out);
       }
       .bright #rail .tick,
@@ -487,12 +490,12 @@
       }
 
       .glass {
-        background: linear-gradient(#1b2f5cb3, #0d1a3ac7);
-        backdrop-filter: blur(28px) saturate(1.5);
+        background: var(--surface);
+        backdrop-filter: blur(28px) saturate(1.2);
         box-shadow:
           0 0 0 1px var(--color-fill),
-          inset 0 1px 0 #ffffff2e,
-          0 24px 50px -16px #02071599;
+          inset 0 1px 0 #ffffff1c,
+          0 24px 50px -16px #000000b8;
       }
       .demo,
       .demo.paper {
@@ -567,8 +570,8 @@
       .rnd.mic {
         background: linear-gradient(
           160deg,
-          var(--color-ice),
-          var(--color-sky) 60%,
+          var(--color-sky),
+          var(--color-accent) 60%,
           var(--color-indigo)
         );
       }
@@ -963,11 +966,16 @@
       .way.big {
         grid-row: 1/3;
         padding: 26px;
-        background: linear-gradient(165deg, #3d9bff, #1e63e6 55%, #2b3fcb);
+        background: linear-gradient(
+          165deg,
+          var(--color-sky),
+          var(--color-accent) 55%,
+          var(--color-indigo)
+        );
         box-shadow:
-          0 0 0 1px #ffffff40,
-          inset 0 1px 0 #ffffff66,
-          0 30px 60px -18px #0b3fae;
+          0 0 0 1px #ffffff30,
+          inset 0 1px 0 #ffffff40,
+          0 30px 60px -18px #065f4699;
       }
       .way.big strong {
         font-size: var(--size-title);
@@ -976,7 +984,7 @@
       }
       .way.big p {
         font-size: var(--size-body);
-        color: #eaf4ff;
+        color: #f5f6f8e6;
       }
       .way.big svg.i {
         width: 34px;
@@ -1310,9 +1318,9 @@
       }
       .list.hot {
         box-shadow:
-          0 0 0 2.5px #4da3ff,
-          0 0 40px #268bff66;
-        background: #2c3b58;
+          0 0 0 2.5px #10b981,
+          0 0 40px #10b98166;
+        background: #1c2824;
       }
       .app {
         display: flex;
@@ -1505,11 +1513,11 @@
         transform: translateY(11px);
         box-shadow:
           inset 0 2px 0 #fff,
-          inset 0 -2px 6px #8fb3de88,
-          0 3px 0 #8eacd2,
-          0 4px 0 1px #6b8cb8,
-          0 14px 24px -4px #020715cc,
-          0 0 70px #66d7ffaa;
+          inset 0 -2px 6px #8a92a088,
+          0 3px 0 #8a92a0,
+          0 4px 0 1px #6b7280,
+          0 14px 24px -4px #000000cc,
+          0 0 70px #5eead4aa;
       }
       .win .kc {
         border-radius: 12px;
@@ -1549,8 +1557,8 @@
         border: 3px solid var(--color-sky);
         border-radius: var(--radius-card);
         box-shadow:
-          0 0 0 5px #268bff33,
-          0 0 30px #268bff88;
+          0 0 0 5px #10b98133,
+          0 0 30px #10b98188;
         animation: ring 0.6s var(--ease-out);
         pointer-events: none;
         z-index: 3;
@@ -2237,17 +2245,17 @@
         border-radius: 50%;
         background: linear-gradient(
           160deg,
-          #8be4ff,
-          var(--color-sky) 55%,
+          var(--color-sky),
+          var(--color-accent) 55%,
           var(--color-indigo)
         );
         display: grid;
         place-items: center;
         box-shadow:
-          inset 0 2px 0 #ffffff80,
-          0 0 0 12px #66d7ff1f,
-          0 0 0 28px #66d7ff12,
-          0 30px 60px #0b3fae;
+          inset 0 2px 0 #ffffff55,
+          0 0 0 12px #10b98122,
+          0 0 0 28px #10b98114,
+          0 30px 60px #065f46cc;
         transition: transform 0.3s var(--ease-out);
       }
       .micbig:hover {
@@ -2263,16 +2271,16 @@
       @keyframes call {
         0% {
           box-shadow:
-            inset 0 2px 0 #ffffff80,
-            0 0 0 0 #66d7ff88,
-            0 30px 60px #0b3fae;
+            inset 0 2px 0 #ffffff55,
+            0 0 0 0 #5eead488,
+            0 30px 60px #065f46cc;
         }
         70%,
         100% {
           box-shadow:
-            inset 0 2px 0 #ffffff80,
-            0 0 0 46px #66d7ff00,
-            0 30px 60px #0b3fae;
+            inset 0 2px 0 #ffffff55,
+            0 0 0 46px #5eead400,
+            0 30px 60px #065f46cc;
         }
       }
       .micbig.no {
@@ -2352,8 +2360,8 @@
         position: relative;
         border-radius: 10px;
         box-shadow:
-          0 0 0 2.5px #4da3ff,
-          0 0 34px #268bff77;
+          0 0 0 2.5px #10b981,
+          0 0 34px #10b98177;
         cursor: pointer;
         width: 100%;
         text-align: left;
@@ -2779,7 +2787,7 @@
         top: 2px;
         width: 26px;
         height: 26px;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='10 18 106 84'%3E%3Cpath fill='%231763e6' stroke='%23fff' stroke-width='8' stroke-linejoin='round' d='M18 87 65 29q4-5 7 1l37 57-38-24z'/%3E%3C/svg%3E")
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='10 18 106 84'%3E%3Cpath fill='%230b7552' stroke='%23fff' stroke-width='8' stroke-linejoin='round' d='M18 87 65 29q4-5 7 1l37 57-38-24z'/%3E%3C/svg%3E")
           center/contain no-repeat;
       }
       .mk.pt.up::before {
@@ -2794,7 +2802,7 @@
         border-radius: var(--radius-control);
         box-shadow:
           0 0 0 2px #ffffffd9,
-          0 0 24px #268bff66;
+          0 0 24px #10b98166;
       }
       .mk.li {
         height: 4px;
@@ -2926,13 +2934,128 @@
       html.shots .proto {
         display: none !important;
       }
+
+      /* Loft Command Palette, Privacy/Profile indicators & 1-Screen Setup */
+      .palette {
+        border-top: 1px solid var(--color-line);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-3) var(--space-3);
+      }
+      .palette-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        max-height: 260px;
+        overflow: auto;
+      }
+      .palette-row {
+        align-items: center;
+        border-radius: var(--radius-control);
+        color: var(--color-text);
+        display: flex;
+        font-size: var(--size-label);
+        gap: var(--space-3);
+        min-height: 36px;
+        padding: var(--space-1) var(--space-3);
+        text-align: left;
+        width: 100%;
+      }
+      .palette-row.active {
+        background: color-mix(
+          in srgb,
+          var(--color-accent) 26%,
+          var(--color-fill-hover)
+        );
+        box-shadow: inset 0 0 0 1px
+          color-mix(in srgb, var(--color-sky) 45%, transparent);
+      }
+      .palette-meta {
+        color: var(--color-text-3);
+        font-size: var(--size-caption);
+        font-variant-numeric: tabular-nums;
+        margin-left: auto;
+      }
+      .privacy-pill {
+        align-items: center;
+        background: var(--color-well);
+        border-radius: var(--radius-pill);
+        box-shadow: inset 0 0 0 1px var(--color-line);
+        color: var(--color-text-2);
+        display: inline-flex;
+        font-size: var(--size-caption);
+        font-variant-numeric: tabular-nums;
+        gap: var(--space-2);
+        min-height: 26px;
+        padding: 0 var(--space-3);
+      }
+      .privacy-dot {
+        background: var(--color-ok);
+        border-radius: 50%;
+        height: 7px;
+        width: 7px;
+      }
+      .profile-chip {
+        align-items: center;
+        background: var(--color-fill);
+        border-radius: var(--radius-pill);
+        box-shadow: inset 0 0 0 1px var(--color-line);
+        color: var(--color-text);
+        display: inline-flex;
+        font-size: var(--size-caption);
+        font-variant-numeric: tabular-nums;
+        min-height: 26px;
+        padding: 0 var(--space-3);
+      }
+      .setup-shell {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+        height: 100%;
+        padding: var(--space-8) var(--space-8) var(--space-6);
+      }
+      .setup-grid {
+        background: var(--color-surface-solid);
+        border-radius: var(--radius-card);
+        box-shadow: inset 0 0 0 1px var(--color-line);
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        overflow: auto;
+        padding: var(--space-2) var(--space-5);
+      }
+      .setup-row {
+        align-items: center;
+        border-radius: var(--radius-control);
+        display: flex;
+        gap: var(--space-4);
+        min-height: 52px;
+        padding: var(--space-3) var(--space-2);
+      }
+      .setup-badge {
+        background: var(--color-fill);
+        border-radius: var(--radius-pill);
+        color: var(--color-text-2);
+        font-size: var(--size-caption);
+        font-variant-numeric: tabular-nums;
+        margin-left: auto;
+        min-height: 26px;
+        padding: 0 var(--space-3);
+      }
+      .setup-footer {
+        align-items: center;
+        display: flex;
+        gap: var(--space-4);
+        justify-content: space-between;
+      }
     </style>
   </head>
   <body>
     <div id="fit">
       <div id="stage">
         <div id="menubar">
-          <b class="m">Opensky</b><span class="m">File</span
+          <b class="m">Loft</b><span class="m">File</span
           ><span class="m">Edit</span><span class="m">View</span
           ><span class="w" style="--c: #58b6ff"></span
           ><span class="w" style="--c: #e9eef6"></span
@@ -2942,12 +3065,20 @@
             class="w"
             id="tb"
             data-a="openbar"
-            aria-label="Opensky in the taskbar"
+            aria-label="Loft in the taskbar"
           ></button
-          ><button id="tray" data-a="tray" aria-label="Opensky menu">
-            <svg viewBox="14 22 98 78">
-              <path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z" />
-              <path fill="#ffffffa6" d="m38 95 33-24 23 17-24-6z" />
+          ><button id="tray" data-a="tray" aria-label="Loft menu">
+            <svg viewBox="0 0 128 128">
+              <path fill="#f5f6f8" d="M24 22h20v60h60v20H24z" />
+              <path fill="#9ca3af" d="M56 22h48v34H90V36H56z" />
+              <rect
+                x="56"
+                y="64"
+                width="48"
+                height="10"
+                rx="3"
+                fill="#10b981"
+              />
             </svg></button
           ><i>9:41</i>
         </div>
@@ -2992,7 +3123,7 @@
       const ICON =
         "data:image/svg+xml," +
         encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="s" x2=".8" y2="1"><stop stop-color="#66d7ff"/><stop offset=".55" stop-color="#268bff"/><stop offset="1" stop-color="#3844df"/></linearGradient></defs><rect width="128" height="128" rx="32" fill="url(#s)"/><path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/><path fill="#b8ebff" d="m38 95 33-24 23 17-24-6z"/></svg>',
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#22262e"/><stop offset="1" stop-color="#111317"/></linearGradient><linearGradient id="e" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#34d399"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs><rect width="128" height="128" rx="28" fill="url(#g)"/><rect x="2" y="2" width="124" height="124" rx="26" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/><path fill="#f5f6f8" d="M30 28h18v52h50v18H30z"/><path fill="#9ca3af" d="M58 28h40v30H86V40H58z"/><rect x="58" y="65" width="40" height="9" rx="3" fill="url(#e)"/></svg>',
         );
       const img = `<img src="${ICON}" alt="">`;
       const I = {
@@ -3011,7 +3142,7 @@
           '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2.500"/><path d="M12 15V9m-3 2.500L12 8.500l3 3"/></svg>',
         end: '<svg class="i" viewBox="0 0 24 24"><path d="M4 14c0-6 16-6 16 0l-1 2-4-1v-2.500a12 12 0 0 0-6 0V15l-4 1z" fill="currentColor"/></svg>',
         send: '<svg class="i" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>',
-        cur: '<svg viewBox="12 20 102 80"><path fill="#0a1c42" stroke="#fff" stroke-width="7" stroke-linejoin="round" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/></svg>',
+        cur: '<svg viewBox="12 20 102 80"><path fill="#111317" stroke="#f5f6f8" stroke-width="7" stroke-linejoin="round" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/></svg>',
       };
       $("#tb").innerHTML = img;
       const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -3139,9 +3270,9 @@
         mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t),
         css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
       const K = [
-        [0, "#050a1c", "#0e2554", "#3a72b4", "#040819"],
-        [0.5, "#08205a", "#1d5dc0", "#8fcbf6", "#051233"],
-        [1, "#0f5bd6", "#49a5f8", "#d9f2ff", "#123c86"],
+        [0, "#111317", "#17191d", "#262b34", "#0b0d10"],
+        [0.5, "#15181d", "#1c2229", "#0b7552", "#0d1014"],
+        [1, "#e2e6ec", "#eff2f6", "#f4f5f6", "#b5bcc7"],
       ].map((k) => [k[0], ...k.slice(1).map(hex)]);
       const pal = (a) => {
         const i = a < 0.5 ? 0 : 1,
@@ -3276,8 +3407,8 @@
         g.setTransform(r, 0, 0, r, 0, 0);
         g.clearRect(0, 0, 132, 34);
         [
-          [0.5, "#66d7ff55", 1.7],
-          [1, "#eaf7ff", 1],
+          [0.5, "#5eead455", 1.7],
+          [1, "#f5f6f8", 1],
         ].forEach(([s, col, ph]) => {
           g.beginPath();
           g.moveTo(0, 32);
@@ -3309,7 +3440,7 @@
 
       /* ---------- pieces ---------- */
       const bar = (st, txt = "", o = {}) =>
-        `<div class="bar glass ${st}" style="--w:${o.w || (st === "listen" ? 264 : 300)}">${img}${st === "listen" ? `<canvas class="rw"></canvas><span class="t"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "talk" ? `<span class="t caret">${txt}</span><canvas class="rw" style="width:76px"></canvas>` : st === "work" ? `<span class="t">${txt}</span><span class="st go"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "rec" ? `<span class="rdot"></span><span class="t">${txt}</span><button class="rnd stop" data-a="stop" aria-label="Stop recording">${I.stop}</button>` : st === "hold" ? `<span class="t">${txt}</span><button class="btn pri" data-m="${o.m || "work"}">${o.b || "Carry on"}</button>` : st === "miss" ? `<span class="t">${txt}</span><button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>` : st === "wait" ? `<span class="t">${txt}</span>${S.voice ? '<canvas class="rw" style="width:76px"></canvas>' : ""}<button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "ok" ? `<span class="t">${txt}</span><span class="st ok" style="margin-right:8px"></span>` : `<input class="t ask1" aria-label="Ask Opensky" placeholder="${txt || "Ask Opensky…"}" autocomplete="off" spellcheck="false">${o.gear ? `<button class="rnd gearb" data-a="settings" aria-label="Settings">${I.gear}</button>` : ""}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`}</div>`;
+        `<div class="bar glass ${st}" style="--w:${o.w || (st === "listen" ? 264 : 300)}">${img}${st === "listen" ? `<canvas class="rw"></canvas><span class="t"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "talk" ? `<span class="t caret">${txt}</span><canvas class="rw" style="width:76px"></canvas>` : st === "work" ? `<span class="t">${txt}</span><span class="st go"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "rec" ? `<span class="rdot"></span><span class="t">${txt}</span><button class="rnd stop" data-a="stop" aria-label="Stop recording">${I.stop}</button>` : st === "hold" ? `<span class="t">${txt}</span><button class="btn pri" data-m="${o.m || "work"}">${o.b || "Carry on"}</button>` : st === "miss" ? `<span class="t">${txt}</span><button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>` : st === "wait" ? `<span class="t">${txt}</span>${S.voice ? '<canvas class="rw" style="width:76px"></canvas>' : ""}<button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "ok" ? `<span class="t">${txt}</span><span class="st ok" style="margin-right:8px"></span>` : `<input class="t ask1" aria-label="Ask Loft" placeholder="${txt || "Ask Loft…"}" autocomplete="off" spellcheck="false">${o.gear ? `<button class="rnd gearb" data-a="settings" aria-label="Settings">${I.gear}</button>` : ""}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`}</div>`;
       const dock = (h) => {
         const d = $("#dock");
         if (h == null) return d.classList.add("up");
@@ -3357,7 +3488,7 @@
       const V = {
         welcome() {
           view(
-            `<div class="demo in" style="display:grid;place-items:center"><div id="wb">${bar("talk", "Put my screenshots in a folder", { w: 420 })}</div></div>${copy("Your computer,<br>by voice", "Say what you want, or type it. Opensky sees your screen and does the clicking.")}${foot('<button class="btn pri" data-a="next">Set up Opensky</button>', false)}`,
+            `<div class="demo in" style="display:grid;place-items:center"><div id="wb">${bar("talk", "Put my screenshots in a folder", { w: 420 })}</div></div>${copy("Your computer,<br>by voice", "Say what you want, or type it. Loft sees your screen and does the clicking.")}${foot('<button class="btn pri" data-a="next">Set up Loft</button>', false)}`,
           );
           go(async () => {
             for (;;)
@@ -3395,7 +3526,7 @@
             );
           const no = off("mic") && mac();
           view(
-            `<div class="demo in" style="display:grid;place-items:center"><button class="micbig ${no ? "no" : ""}" data-a="${no ? "micset" : "askmic"}" aria-label="Turn on microphone">${I.mic}</button></div>${no ? copy("The microphone is off", "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky will take you straight to it.") : copy("Let Opensky hear you", mac() ? "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac." : "Press the button and start talking. Your speech turns into text right on this PC.")}${foot(`<button class="link" data-a="novoice" style="margin-right:10px">${no ? "Type instead" : "Continue without voice"}</button><button class="btn pri" data-a="${no ? "micset" : "askmic"}">${no ? "Open Microphone Settings" : "Turn on microphone"}</button>`)}`,
+            `<div class="demo in" style="display:grid;place-items:center"><button class="micbig ${no ? "no" : ""}" data-a="${no ? "micset" : "askmic"}" aria-label="Turn on microphone">${I.mic}</button></div>${no ? copy("The microphone is off", "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Loft will take you straight to it.") : copy("Let Loft hear you", mac() ? "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac." : "Press the button and start talking. Your speech turns into text right on this PC.")}${foot(`<button class="link" data-a="novoice" style="margin-right:10px">${no ? "Type instead" : "Continue without voice"}</button><button class="btn pri" data-a="${no ? "micset" : "askmic"}">${no ? "Open Microphone Settings" : "Turn on microphone"}</button>`)}`,
           );
         },
         listen() {
@@ -3414,7 +3545,7 @@
           const row = (id, n, s) =>
             `<div class="ln"><span class="st" id="${id}"></span><div>${n}<small>${s}</small></div><span class="r" id="${id}r"></span></div>`;
           view(
-            `${copy("Connecting ChatGPT", "Opensky handles each of these for you.", "top")}<div class="card glass in d2">${row("a", "Add the ChatGPT connector", "A small helper from OpenAI")}${row("b", "Sign in", "Opens in your browser")}${row("c", "Pick the best model on your plan", "Needs to see the screen and answer quickly")}</div>${foot('<button class="btn pri" id="nx" data-a="next" disabled>Continue</button>')}`,
+            `${copy("Connecting ChatGPT", "Loft handles each of these for you.", "top")}<div class="card glass in d2">${row("a", "Add the ChatGPT connector", "A small helper from OpenAI")}${row("b", "Sign in", "Opens in your browser")}${row("c", "Pick the best model on your plan", "Needs to see the screen and answer quickly")}</div>${foot('<button class="btn pri" id="nx" data-a="next" disabled>Continue</button>')}`,
           );
           go(async () => {
             await sleep(500);
@@ -3441,7 +3572,7 @@
           S.liveOk = S.live = false;
           $("#view h1").textContent = "ChatGPT is connected";
           $("#view .sub").textContent =
-            "Opensky picked Terra. If a better fit appears on your plan, you’ll get a suggestion.";
+            "Loft picked Terra. If a better fit appears on your plan, you’ll get a suggestion.";
           $("#nx").disabled = false;
         },
         local() {
@@ -3471,7 +3602,7 @@
         },
         key() {
           view(
-            `${copy("Paste your API key", "Opensky works out who it’s from and suggests a model. You’ll find more in Settings.", "top")}<div class="card glass in d2"><div class="keyw"><input class="key" id="k" aria-label="API key" placeholder="Paste a key" autocomplete="off" spellcheck="false"><span class="tag" id="tag"></span></div><div class="safe" id="safe"></div><div id="kb"></div></div><div class="foot in d3"><button class="back" data-a="back" aria-label="Back">${I.back}</button>${[
+            `${copy("Paste your API key", "Loft works out who it’s from and suggests a model. You’ll find more in Settings.", "top")}<div class="card glass in d2"><div class="keyw"><input class="key" id="k" aria-label="API key" placeholder="Paste a key" autocomplete="off" spellcheck="false"><span class="tag" id="tag"></span></div><div class="safe" id="safe"></div><div id="kb"></div></div><div class="foot in d3"><button class="back" data-a="back" aria-label="Back">${I.back}</button>${[
               ["Google", "AIza-sample-key"],
               ["OpenAI", "sk-proj-sample-key"],
               ["OpenRouter", "sk-or-sample-key"],
@@ -3550,7 +3681,7 @@
             return `<${tag} class="ln" ${on ? "" : `data-p="${k}"`} style="padding:20px 0"><span class="st ${on ? "ok" : P[k] === false ? "no" : ""}" style="width:30px;height:30px"></span><div style="font-size:var(--size-heading);font-weight:600">${t}<small style="font-weight:450">${P[k] === false ? x : d}</small></div><span class="r">${on ? "On" : '<span class="btn sec sm">Turn on</span>'}</span></${tag}>`;
           };
           view(
-            `${copy(all ? "You’re in control" : some ? "Some access is still off" : "Let Opensky help on screen", all ? "Say or press Stop at any time to end what Opensky is doing." : some ? "You can turn it on now, or carry on and do it later." : mac() ? "macOS asks you to allow two things. Drag Opensky into each list and you’re done." : "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.", "top")}<div class="card glass in d2">${r("ctl", "Click and type", "Only when you ask for something", "Off. Opensky can explain and point, but can’t click.")}${r("scr", "See your screen", "To find the right button, and to check its work", "Off. Opensky can’t find things on your screen.")}</div>${foot(all ? next : some ? '<button class="btn sec" data-a="next">Continue for now</button>' : '<button class="link" data-a="noaccess" style="margin-right:10px">Not now</button><button class="btn pri" data-a="sys">' + (mac() ? "Open System Settings" : "Choose a screen") + "</button>")}`,
+            `${copy(all ? "You’re in control" : some ? "Some access is still off" : "Let Loft help on screen", all ? "Say or press Stop at any time to end what Loft is doing." : some ? "You can turn it on now, or carry on and do it later." : mac() ? "macOS asks you to allow two things. Drag Loft into each list and you’re done." : "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.", "top")}<div class="card glass in d2">${r("ctl", "Click and type", "Only when you ask for something", "Off. Loft can explain and point, but can’t click.")}${r("scr", "See your screen", "To find the right button, and to check its work", "Off. Loft can’t find things on your screen.")}</div>${foot(all ? next : some ? '<button class="btn sec" data-a="next">Continue for now</button>' : '<button class="link" data-a="noaccess" style="margin-right:10px">Not now</button><button class="btn pri" data-a="sys">' + (mac() ? "Open System Settings" : "Choose a screen") + "</button>")}`,
           );
         },
         shortcut() {
@@ -3608,7 +3739,7 @@
             dock(
               sheet(
                 bar("idle"),
-                `<b style="font-size:var(--size-heading)">${see ? "Opensky can’t see your screen" : "Opensky isn’t allowed to click"}</b><p style="color:var(--color-text-2);margin:4px 0 16px">Turn on “${see ? "See your screen" : "Click and type"}” and it will finish this for you.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-a="later">Not now</button><button class="btn pri" style="flex:1" data-p="${miss}">Turn on</button></div>`,
+                `<b style="font-size:var(--size-heading)">${see ? "Loft can’t see your screen" : "Loft isn’t allowed to click"}</b><p style="color:var(--color-text-2);margin:4px 0 16px">Turn on “${see ? "See your screen" : "Click and type"}” and it will finish this for you.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-a="later">Not now</button><button class="btn pri" style="flex:1" data-p="${miss}">Turn on</button></div>`,
               ),
             );
             return;
@@ -3644,7 +3775,7 @@
               '<span class="ring"><b>Click this one</b></span>',
             );
             dock(bar("ok", "It’s on the left", { w: 270 }));
-            c = ["There it is", "Click it yourself, or ask Opensky to do it."];
+            c = ["There it is", "Click it yourself, or ask Loft to do it."];
           }
           if (p === 2) {
             dock(bar("work", "Finding your screenshots", { w: 380 }));
@@ -3698,7 +3829,7 @@
         ready() {
           dock();
           view(`<img class="logo" src="${ICON}" alt="">
-  <div class="sum in d3">${S.voice ? `<span><i class="st ok"></i>Voice ${S.live ? "through " + S.ai : "on " + here()}</span>` : '<button data-a="fixvoice"><i class="st no"></i>Voice is off. <u>Turn on</u></button>'}<span><i class="st ok"></i>${S.ai || "ChatGPT"}</span>${S.os === "win" ? "" : off("ctl") || off("scr") ? `<button data-p="${off("ctl") ? "ctl" : "scr"}"><i class="st no"></i>Screen access is off. <u>Turn on</u></button>` : '<span><i class="st ok"></i>Screen access</span>'}<span><i class="st ok"></i>${keyName()}</span></div>${copy("Opensky is ready", `Press ${mac() ? "Control" : "Ctrl"} + Space whenever you need it. It’s also in your ${mac() ? "menu bar and Dock" : "tray and taskbar"}.`)}${foot(`<button class="tog" data-a="login" role="switch" aria-checked="${S.login}"><span class="sw ${S.login ? "on" : ""}"></span>Open at login</button><button class="btn pri" data-a="next" style="margin-left:10px">Start using Opensky</button>`)}`);
+  <div class="sum in d3">${S.voice ? `<span><i class="st ok"></i>Voice ${S.live ? "through " + S.ai : "on " + here()}</span>` : '<button data-a="fixvoice"><i class="st no"></i>Voice is off. <u>Turn on</u></button>'}<span><i class="st ok"></i>${S.ai || "ChatGPT"}</span>${S.os === "win" ? "" : off("ctl") || off("scr") ? `<button data-p="${off("ctl") ? "ctl" : "scr"}"><i class="st no"></i>Screen access is off. <u>Turn on</u></button>` : '<span><i class="st ok"></i>Screen access</span>'}<span><i class="st ok"></i>${keyName()}</span></div>${copy("Loft is ready", `Press ${mac() ? "Control" : "Ctrl"} + Space whenever you need it. It’s also in your ${mac() ? "menu bar and Dock" : "tray and taskbar"}.`)}${foot(`<button class="tog" data-a="login" role="switch" aria-checked="${S.login}"><span class="sw ${S.login ? "on" : ""}"></span>Open at login</button><button class="btn pri" data-a="next" style="margin-left:10px">Start using Loft</button>`)}`);
         },
         daily(m = "idle") {
           const k = { traymenu: "tray", dockmenu: "dock" }[m];
@@ -3769,7 +3900,7 @@
               dock(
                 sheet(
                   bar("idle"),
-                  `<b style="font-size:var(--size-heading)">Opensky can’t hear you</b><p style="color:var(--color-text-2);margin:4px 0 16px">The microphone was turned off in ${mac() ? "System Settings" : "Windows Settings"}. You can still type.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-m="idle">Type instead</button><button class="btn pri" style="flex:1" data-a="micset">Turn on</button></div>`,
+                  `<b style="font-size:var(--size-heading)">Loft can’t hear you</b><p style="color:var(--color-text-2);margin:4px 0 16px">The microphone was turned off in ${mac() ? "System Settings" : "Windows Settings"}. You can still type.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-m="idle">Type instead</button><button class="btn pri" style="flex:1" data-a="micset">Turn on</button></div>`,
                 ),
               ),
             settings: () => dock(PAGES[S.page || "main"]()),
@@ -3789,7 +3920,7 @@
             getting: () =>
               dock(
                 note(
-                  "Getting Opensky 0.10",
+                  "Getting Loft 0.10",
                   "You can keep working.",
                   "",
                   '<div class="up1"><i style="width:42%"></i></div>',
@@ -3798,7 +3929,7 @@
             checks: () =>
               dock(
                 note(
-                  "Opensky checks for updates",
+                  "Loft checks for updates",
                   "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.",
                   b1("Turn off", 'data-checks="off"') +
                     b2("Keep on", 'data-checks="on"'),
@@ -3807,7 +3938,7 @@
             update: () =>
               dock(
                 note(
-                  "Opensky 0.10 is ready",
+                  "Loft 0.10 is ready",
                   "It restarts in a few seconds and keeps your settings.",
                   b1("Later", 'data-m="idle"') + b2("Restart", 'data-m="idle"'),
                 ),
@@ -3862,7 +3993,7 @@
               dock(
                 note(
                   "Did that work?",
-                  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
+                  "Loft clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
                   b1("Stop", 'data-m="idle"') +
                     b2("Look again", 'data-m="work"'),
                 ),
@@ -3871,7 +4002,7 @@
               dock(
                 note(
                   "Windows protects this window",
-                  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.",
+                  "It’s running as administrator, so Loft can’t click here. You can do this step, then carry on.",
                   b1("Stop", 'data-m="idle"') + b2("Carry on", 'data-m="work"'),
                 ),
               ),
@@ -3879,7 +4010,7 @@
               dock(
                 note(
                   "No answer, so nothing was sent",
-                  "Opensky waits 24 seconds, then cancels to be safe.",
+                  "Loft waits 24 seconds, then cancels to be safe.",
                   b1("Discard", 'data-m="idle"') +
                     b2("Ask me again", 'data-m="approve"'),
                 ),
@@ -3888,7 +4019,7 @@
               go(() =>
                 yesno(
                   "Share this sheet with Sam?",
-                  "Opensky will click “Send” in Google Sheets. Sam will be able to edit.",
+                  "Loft will click “Send” in Google Sheets. Sam will be able to edit.",
                   "Cancel",
                   '<div class="pic"><u>Send<span class="ring"></span></u></div>',
                   "Shared with Sam",
@@ -4016,17 +4147,17 @@
         inDock = () => S.where !== "bar";
       const state = () =>
         ({
-          listen: ["Listening", "#66d7ff"],
-          work: ["Reading your budget", "#66d7ff"],
-          approve: ["Waiting for you", "#ffc861"],
-          blocked: ["Microphone is off", "#ffc861"],
+          listen: ["Listening", "#5eead4"],
+          work: ["Reading your budget", "#5eead4"],
+          approve: ["Waiting for you", "#f5b942"],
+          blocked: ["Microphone is off", "#f5b942"],
         })[
           /^a(click|type|rec|pay|delete)$/.test(S.mode)
             ? "approve"
             : S.mode === "idle" && off("mic")
               ? "blocked"
               : S.mode
-        ] || ["Ready", "#4fe0b0"];
+        ] || ["Ready", "#34d399"];
       function places() {
         const d = S.step === "daily",
           [t, f] = state(),
@@ -4045,7 +4176,7 @@
             .map((c) => `<span style="--c:${c}"></span>`)
             .join("") +
           (inDock()
-            ? `<button id="dk1" data-a="openbar" aria-label="Opensky in the Dock">${img}</button>`
+            ? `<button id="dk1" data-a="openbar" aria-label="Loft in the Dock">${img}</button>`
             : "") +
           '<span style="--c:linear-gradient(#c8d2e0,#8593a8)"></span>';
         for (const e of [$("#tray"), $("#tb"), $("#dk1")])
@@ -4065,10 +4196,10 @@
             `<button data-a="${a}">${l}${x ? `<span>${x}</span>` : ""}</button>`;
         m.innerHTML =
           (k === "tray"
-            ? `<div class="top">${img}<div><b>Opensky</b><small style="--f:${f}">${t}</small></div></div>${off("mic") ? '<button class="fix" data-a="micset">Turn on microphone</button>' : ""}`
+            ? `<div class="top">${img}<div><b>Loft</b><small style="--f:${f}">${t}</small></div></div>${off("mic") ? '<button class="fix" data-a="micset">Turn on microphone</button>' : ""}`
             : "") +
           (busy ? it("stop", "Stop") : "") +
-          it("openbar", "Ask Opensky", keyName()) +
+          it("openbar", "Ask Loft", keyName()) +
           (S.mode === "listen"
             ? it("stop", "Stop listening")
             : busy || off("mic")
@@ -4078,7 +4209,7 @@
           it("settings", "Settings…", mac() ? "⌘ ," : "") +
           (k === "tray" ? it("upd", "Check for updates") : "") +
           "<hr>" +
-          it("quit", "Quit Opensky", mac() && k === "tray" ? "⌘ Q" : "");
+          it("quit", "Quit Loft", mac() && k === "tray" ? "⌘ Q" : "");
         m.hidden = false;
         const b = $(
             k === "tray" ? "#tray" : mac() ? "#dk1" : "#tb",
@@ -4105,7 +4236,7 @@
       }
       function gnome() {
         $("#over").innerHTML =
-          `<div class="sheetbg"><div class="gno"><b>Share your screen</b><p>Opensky wants to see and control your screen.</p><div class="sc1"><button aria-pressed="true"><i></i>Built-in display</button><button aria-pressed="false" disabled style="opacity:.5"><i style="opacity:.4"></i>No second display</button></div><label>Allow Remote Interaction<button class="sw on" id="ri" aria-label="Allow Remote Interaction"></button></label><div class="two">${b1("Cancel", 'data-a="gno"')}${b2("Share", 'data-a="gyes"')}</div></div></div>`;
+          `<div class="sheetbg"><div class="gno"><b>Share your screen</b><p>Loft wants to see and control your screen.</p><div class="sc1"><button aria-pressed="true"><i></i>Built-in display</button><button aria-pressed="false" disabled style="opacity:.5"><i style="opacity:.4"></i>No second display</button></div><label>Allow Remote Interaction<button class="sw on" id="ri" aria-label="Allow Remote Interaction"></button></label><div class="two">${b1("Cancel", 'data-a="gno"')}${b2("Share", 'data-a="gyes"')}</div></div></div>`;
         $("#ri").onclick = (e) => {
           e.stopPropagation();
           e.currentTarget.classList.toggle("on");
@@ -4174,9 +4305,9 @@
         main() {
           const bad = off("mic") || off("ctl") || off("scr");
           return `<div class="glass sheet">${bar("idle", "", { gear: 1 })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
-            "Show Opensky in",
+            "Show Loft in",
             "",
-            `<span class="where" role="group" aria-label="Show Opensky in">${[
+            `<span class="where" role="group" aria-label="Show Loft in">${[
               ["bar", mac() ? "Menu bar" : "Tray"],
               ["dock", mac() ? "Dock" : "Taskbar"],
               ["both", "Both"],
@@ -4241,7 +4372,7 @@
         voice() {
           return page(
             "Voice",
-            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Opensky opens", "", sw(S.set.auto, "auto", "Start listening when Opensky opens"))}${
+            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Loft opens", "", sw(S.set.auto, "auto", "Start listening when Loft opens"))}${
               S.ai === "ChatGPT"
                 ? line(
                     `Turn speech into text on ${here()}`,
@@ -4285,7 +4416,7 @@
                 "Suggested",
               ],
               ["Every click and keystroke", "Slower. You approve each step."],
-              ["Never", "Opensky acts without checking with you."],
+              ["Never", "Loft acts without checking with you."],
             ])}<p class="tip ${a === 2 ? "w" : ""}">${a === 2 ? "A wrong click could send, buy or delete something. Stop still works at any time." : "You can always say or press Stop."}</p>`,
           );
         },
@@ -4308,7 +4439,7 @@
               .map((x) => `<b>${x}</b>`)
               .join(
                 "",
-              )}</div><p class="tip" style="text-align:center">Opens and hides Opensky from any app.</p><div class="two" style="padding:6px 0 8px">${b1("Change", 'data-pg="keysrec"')}</div>`,
+              )}</div><p class="tip" style="text-align:center">Opens and hides Loft from any app.</p><div class="two" style="padding:6px 0 8px">${b1("Change", 'data-pg="keysrec"')}</div>`,
           );
         },
         keysrec() {
@@ -4328,7 +4459,7 @@
         more() {
           return page(
             "More",
-            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Opensky should work with you", "", 'data-pg="inst"')}${line(
+            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Loft should work with you", "", 'data-pg="inst"')}${line(
               "Pause when I move the mouse",
               "",
               seg(
@@ -4373,14 +4504,14 @@
         upd() {
           return page(
             "Updates",
-            `${line("Opensky 0.9", "Checked today", '<span style="color:var(--color-ok)">Up to date</span>')}${line("Check every day", "", sw(S.set.daily !== false, "daily", "Check for updates every day"))}<div class="two" style="padding:10px 0 8px">${b1("Check now", 'data-a="upd"')}</div>`,
+            `${line("Loft 0.9", "Checked today", '<span style="color:var(--color-ok)">Up to date</span>')}${line("Check every day", "", sw(S.set.daily !== false, "daily", "Check for updates every day"))}<div class="two" style="padding:10px 0 8px">${b1("Check now", 'data-a="upd"')}</div>`,
             "more",
           );
         },
       };
       function browser() {
         $("#over").innerHTML =
-          `<div class="sheetbg"><div class="browser"><div class="tb"><i></i><i></i><i></i><span>Your browser</span></div><div class="pg"><h2>Connect Opensky to ChatGPT?</h2><p>Sign-in happens on OpenAI’s own page.<br>Opensky never sees your password.</p><button data-a="signed">Approve</button><button data-a="nosign" style="background:none;color:#56637a;margin-top:6px">Cancel</button></div></div></div>`;
+          `<div class="sheetbg"><div class="browser"><div class="tb"><i></i><i></i><i></i><span>Your browser</span></div><div class="pg"><h2>Connect Loft to ChatGPT?</h2><p>Sign-in happens on OpenAI’s own page.<br>Loft never sees your password.</p><button data-a="signed">Approve</button><button data-a="nosign" style="background:none;color:#56637a;margin-top:6px">Cancel</button></div></div></div>`;
       }
       function coach(h, p, b, done) {
         const c = $("#coach");
@@ -4570,7 +4701,7 @@
         $("#kb").innerHTML =
           v.startsWith("sk-") && v.length > 8
             ? `<div class="from">A few services use keys like this. Which one is yours from?<div class="chips">${["OpenAI", "DeepSeek"].map((n) => `<button data-from="${n}">${n}</button>`).join("")}</div></div>`
-            : `<div class="from">${v.length > 8 ? "Opensky doesn’t recognize this key. It works with keys from" : "Works with keys from"}<div class="chips">${["OpenAI", "Google", "OpenRouter", "Vercel", "DeepSeek", "TrustedRouter"].map((n) => `<span>${n}</span>`).join("")}</div></div>`;
+            : `<div class="from">${v.length > 8 ? "Loft doesn’t recognize this key. It works with keys from" : "Works with keys from"}<div class="chips">${["OpenAI", "Google", "OpenRouter", "Vercel", "DeepSeek", "TrustedRouter"].map((n) => `<span>${n}</span>`).join("")}</div></div>`;
       }
       function addr() {
         const u = $("#u").value.trim(),
@@ -4709,7 +4840,7 @@
             )
             .join(
               "",
-            )}${mic ? `<button class="app ask2" data-a="micon">${img}Opensky<span class="sw" id="nsw"></span></button>` : ""}</div></div></div><div class="helper glass">${mic ? `<div class="tile" style="cursor:default">${img}</div>` : `<button class="tile" id="tile" aria-label="Add Opensky to the list">${img}<span class="gh">${img}</span></button>`}<div><b id="ht">${mic ? "Turn on Opensky in the list" : "Drag Opensky into the list"}</b><p id="hp">${mic ? "Opensky will notice and carry on." : `This turns on “${T[2]}”. Your Mac may ask for Touch ID.`}</p></div><button class="link" data-a="nosys">Not now</button>${mic ? "" : `<span class="pips"><i class="${S.perm.ctl ? "on" : ""}"></i><i class="${S.perm.scr ? "on" : ""}"></i></span>`}</div></div>`;
+            )}${mic ? `<button class="app ask2" data-a="micon">${img}Loft<span class="sw" id="nsw"></span></button>` : ""}</div></div></div><div class="helper glass">${mic ? `<div class="tile" style="cursor:default">${img}</div>` : `<button class="tile" id="tile" aria-label="Add Loft to the list">${img}<span class="gh">${img}</span></button>`}<div><b id="ht">${mic ? "Turn on Loft in the list" : "Drag Loft into the list"}</b><p id="hp">${mic ? "Loft will notice and carry on." : `This turns on “${T[2]}”. Your Mac may ask for Touch ID.`}</p></div><button class="link" data-a="nosys">Not now</button>${mic ? "" : `<span class="pips"><i class="${S.perm.ctl ? "on" : ""}"></i><i class="${S.perm.scr ? "on" : ""}"></i></span>`}</div></div>`;
         if (mic) return;
         const t = $("#tile");
         let s = null;
@@ -4769,7 +4900,7 @@
         $(".helper .link").style.visibility = "hidden";
         $("#ls").insertAdjacentHTML(
           "beforeend",
-          `<div class="app new">${img}Opensky<span class="sw" id="nsw"></span></div>`,
+          `<div class="app new">${img}Loft<span class="sw" id="nsw"></span></div>`,
         );
         await sleep(420);
         $("#nsw").classList.add("on");
@@ -4779,7 +4910,7 @@
         $("#ht").textContent = all ? "All set" : "That’s on";
         $("#hp").textContent =
           k === "scr"
-            ? "Opensky reopens itself and picks up where you were."
+            ? "Loft reopens itself and picks up where you were."
             : S.step === "access" && !all
               ? "Opening the second list."
               : "Taking you back.";
@@ -4903,7 +5034,7 @@
             return V.listen();
           }
           $("#over").innerHTML =
-            `<div class="sheetbg"><div class="alert" role="dialog">${img}<b>“Opensky” would like to access the microphone.</b><p>Opensky listens while voice control is active.</p><div><button data-a="nomic">Don’t Allow</button><button class="y" data-a="mic1">Allow</button></div></div></div>`;
+            `<div class="sheetbg"><div class="alert" role="dialog">${img}<b>“Loft” would like to access the microphone.</b><p>Loft listens while voice control is active.</p><div><button data-a="nomic">Don’t Allow</button><button class="y" data-a="mic1">Allow</button></div></div></div>`;
         },
         nomic() {
           S.perm.mic = false;
@@ -4975,7 +5106,7 @@
             $("#nsw").classList.add("on");
             S.perm.mic = true;
             S.voice = true;
-            $("#ht").textContent = "Opensky can hear you";
+            $("#ht").textContent = "Loft can hear you";
             $("#hp").textContent = "Taking you back.";
             await sleep(1200);
             closeSys();
@@ -5215,7 +5346,7 @@
       $("#jump").innerHTML = STEPS.map(
         (s) => `<button data-s="${s[0]}">${s[1]}</button>`,
       ).join("");
-      /* Every screen in Opensky. DESIGN.md, the pictures and the tests are built from this list. */
+      /* Every screen in Loft. DESIGN.md, the pictures and the tests are built from this list. */
       const press = (q) => {
         const e = $(q);
         if (!e) throw Error("No " + q);
@@ -5254,7 +5385,7 @@
             [
               "welcome",
               "Welcome",
-              "Shows what Opensky does before asking for anything.",
+              "Shows what Loft does before asking for anything.",
               () => at("welcome"),
             ],
             [
@@ -5329,7 +5460,7 @@
             [
               "chatgpt",
               "ChatGPT: sign in",
-              "Opensky installs the connector, then opens the browser.",
+              "Loft installs the connector, then opens the browser.",
               async () => {
                 at("ai");
                 A.chatgpt();
@@ -5380,7 +5511,7 @@
                 A.local();
                 $("#view h1").textContent = "The download stopped";
                 $("#view .sub").textContent =
-                  "The connection dropped. Opensky kept the first 1.1 GB and can carry on from there.";
+                  "The connection dropped. Loft kept the first 1.1 GB and can carry on from there.";
                 $("#d").className = "st no";
                 $("#p").style.width = "58%";
                 $("#dr").textContent = "1.1 of 1.9 GB";
@@ -5513,7 +5644,7 @@
             ],
             [
               "access-drag",
-              "Drag Opensky into the list",
+              "Drag Loft into the list",
               "A helper floats under System Settings.",
               () => {
                 at("access");
@@ -5658,7 +5789,7 @@
             [
               "bar-recording",
               "Recording",
-              "The only red in Opensky.",
+              "The only red in Loft.",
               () => mode("rec"),
             ],
             [
@@ -5734,7 +5865,7 @@
             [
               "mark-label",
               "Pointer",
-              "Opensky’s own arrow. Never covers the target.",
+              "Loft’s own arrow. Never covers the target.",
               () => mode("label"),
             ],
             ["mark-box", "Box", "For an area.", () => mode("box")],
@@ -5926,7 +6057,7 @@
             [
               "menu-taskbar",
               "Windows taskbar menu",
-              "For people who keep Opensky on the taskbar.",
+              "For people who keep Loft on the taskbar.",
               () => mode("dockmenu"),
               "win",
             ],
@@ -5938,7 +6069,7 @@
             [
               "off-mic",
               "Pressed Don’t Allow",
-              "The Mac won’t ask again, so Opensky opens the switch.",
+              "The Mac won’t ask again, so Loft opens the switch.",
               () => {
                 at("voice");
                 press("[data-a=askmic]");
@@ -5949,7 +6080,7 @@
             [
               "off-mic-settings",
               "Microphone switch",
-              "Opensky notices and carries on.",
+              "Loft notices and carries on.",
               () => {
                 at("voice");
                 S.perm.mic = false;
@@ -6071,7 +6202,7 @@
             [
               "update-daily",
               "Daily checks",
-              "Names GitHub before Opensky contacts it for the first time.",
+              "Names GitHub before Loft contacts it for the first time.",
               () => mode("checks"),
             ],
             [

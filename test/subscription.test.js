@@ -362,7 +362,7 @@ test("a vision-only ChatGPT connection can navigate by voice without a screensho
   assert.equal(bot.rate, 16000);
   for (let i = 1; i <= lines.length; i++) {
     push(10, true);
-    push(12);
+    push(9);
     await tick();
     assert.equal(signals.length, i);
     assert.equal(events.length, 2 * (i - 1));
@@ -393,7 +393,7 @@ test("other Whisper commands go to ChatGPT as text with a fresh frame, even on a
     const { bot, events, push } = withWhisper(() => text, Mock);
     await bot.voiceReady();
     push(8, true);
-    push(12);
+    push(9);
     await tick();
     assert.deepEqual(events, []);
     push(1);
@@ -414,7 +414,7 @@ test("ChatGPT drops paused, corrected and stopped Whisper requests", async () =>
       );
       await bot.voiceReady();
       push(9, true);
-      push(10);
+      push(7);
       await tick();
       push(6, true);
       push(quiet);

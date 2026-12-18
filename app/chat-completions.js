@@ -3,6 +3,9 @@ const { Speech, noTranscript } = require("./speech");
 const { readMessage, IncompleteResponseError } = require("./chat-stream");
 const { instructions } = require("./realtime");
 const { tool, validate, LocalCommands } = require("./commands");
+const { createLogger, sanitizeUrl, formatError } = require("./logger");
+
+const log = createLogger("chat");
 
 // This check only adds a hint to the displayed answer. Some gateways leave
 // a closing tool tag and an extra brace after the JSON. Never dispatch it.
@@ -86,6 +89,14 @@ class ChatCompletions {
     const endpoint = this.constructor.endpoint ?? this.endpoint;
     const turn = pending?.controller ?? new AbortController();
     this.turn = turn;
+    log.info("Turn started", {
+      provider: label,
+      model: this.model,
+      endpoint: sanitizeUrl(endpoint),
+      hasAudio: Boolean(audio),
+      textChars: typeof text === "string" ? text.length : 0,
+      historyLen: this.history.length,
+    });
     try {
       if (audio && this.speech.recognize) {
         this.arm();
@@ -152,6 +163,16 @@ class ChatCompletions {
           messages.push({ role: "user", content });
         }
         this.status("Thinking…");
+        const stepStart = Date.now();
+        const requestBody = this.payload(messages, dialogue);
+        log.debug("Sending model HTTP request", {
+          step: i + 1,
+          provider: label,
+          model: this.model,
+          messagesCount: messages.length,
+          dialogue: Boolean(dialogue),
+          stream: Boolean(requestBody?.stream),
+        });
         const requestSignal = AbortSignal.any([
           turn.signal,
           AbortSignal.timeout(90000),
@@ -165,11 +186,39 @@ class ChatCompletions {
             "Content-Type": "application/json",
             ...this.constructor.headers,
           },
-          body: JSON.stringify(this.payload(messages, dialogue)),
+          body: JSON.stringify(requestBody),
         }).catch((e) => {
+          log.warn("Model HTTP transport error", {
+            step: i + 1,
+            provider: label,
+            model: this.model,
+            ms: Date.now() - stepStart,
+            error: formatError(e),
+          });
           throw Error(this.failure(e));
         });
-        if (!res.ok)
+        const responseMs = Date.now() - stepStart;
+        log.debug("Received model HTTP response", {
+          step: i + 1,
+          provider: label,
+          status: res.status,
+          ok: res.ok,
+          ms: responseMs,
+          contentType: res.headers?.get?.("content-type") || "",
+        });
+        if (!res.ok) {
+          const bodyPreview =
+            typeof res.text === "function"
+              ? await res.text().catch(() => "")
+              : "";
+          log.warn("Model HTTP error status", {
+            step: i + 1,
+            provider: label,
+            model: this.model,
+            status: res.status,
+            ms: responseMs,
+            bodyPreview,
+          });
           throw Error(
             {
               401: "Check your " + label + " API key.",
@@ -178,6 +227,7 @@ class ChatCompletions {
             }[res.status] ||
               label + " returned " + res.status + ". Check model availability.",
           );
+        }
         const message = await this.read(
           res,
           requestSignal,
@@ -210,8 +260,21 @@ class ChatCompletions {
           message.tool_calls.length !== 1 ||
           !message.tool_calls[0]?.id ||
           message.tool_calls[0].function?.name !== tool.name
-        )
+        ) {
+          log.warn("Unsupported tool dispatch", {
+            reason: dialogue
+              ? "tool_called_in_dialogue"
+              : "unexpected_tool_shape",
+            provider: label,
+            model: this.model,
+            dialogue: Boolean(dialogue),
+            toolCallCount: message.tool_calls.length,
+            toolNames: message.tool_calls.map((c) => c?.function?.name),
+            expectedTool: tool.name,
+            toolIds: message.tool_calls.map((c) => c?.id),
+          });
           throw Error("Unsupported tool request.");
+        }
         const call = message.tool_calls[0];
         if (typeof call.id !== "string" || seen.has(call.id))
           throw Error("Paused · Duplicate tool request.");
@@ -220,9 +283,28 @@ class ChatCompletions {
         try {
           parsed = JSON.parse(call.function.arguments);
         } catch {
+          log.warn("Invalid tool arguments JSON", {
+            provider: label,
+            tool: call.function?.name,
+            argsPreview: String(call.function?.arguments || "").slice(0, 200),
+          });
           throw Error("Invalid tool arguments from " + label + ".");
         }
-        const result = await this.act(validate(parsed?.steps));
+        const steps = validate(parsed?.steps);
+        const actStart = Date.now();
+        log.info("Executing tool steps", {
+          step: i + 1,
+          provider: label,
+          tool: call.function.name,
+          stepCount: steps.length,
+        });
+        const result = await this.act(steps);
+        log.info("Tool steps completed", {
+          step: i + 1,
+          provider: label,
+          ms: Date.now() - actStart,
+          resultPreview: String(result || "Executed").slice(0, 120),
+        });
         if (turn.signal.aborted) return;
         messages.at(-1).content.splice(1);
         messages.push(message, {
@@ -233,7 +315,15 @@ class ChatCompletions {
       }
       throw Error("Paused after 20 steps.");
     } catch (e) {
-      if (turn.signal.aborted) return;
+      if (turn.signal.aborted) {
+        log.debug("Turn aborted", { provider: label, model: this.model });
+        return;
+      }
+      log.error("Turn failed", {
+        provider: label,
+        model: this.model,
+        error: formatError(e),
+      });
       this.fail(
         e?.name === "TimeoutError" || e instanceof IncompleteResponseError
           ? this.failure(e)

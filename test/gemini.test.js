@@ -998,3 +998,111 @@ test("only unique, confident, whole lines can refine a label", () => {
   assert.deepEqual(link(copy), { x: 150, y: 200 });
   assert.equal(link([...copy, ...copyLink]), null);
 });
+
+test("Gemini Live recovers once on Unsupported app before failing closed on a repeat", async (t) => {
+  const { bot, actions, answers, errors } = setup(t);
+  const ws = await start(bot);
+  await bot.ask("Open YouTube");
+  const sentBefore = ws.sent.length;
+  ws.message({
+    toolCall: {
+      functionCalls: [
+        {
+          id: "bad-app-1",
+          name: "desktop",
+          args: {
+            steps: [{ action: "open", text: "YouTube", effect: "none" }],
+          },
+        },
+      ],
+    },
+  });
+  await flush();
+  assert.deepEqual(actions, []);
+  assert.deepEqual(errors, []);
+  assert.equal(ws.readyState, 1);
+  assert.equal(ws.sent.length, sentBefore + 1);
+  const reply = ws.sent.at(-1).toolResponse.functionResponses[0];
+  assert.equal(reply.id, "bad-app-1");
+  assert.match(reply.response.output, /Unsupported app/);
+  assert.match(reply.response.output, /Allowed apps for open:/);
+
+  // Originating NON_BLOCKING turnComplete must not prematurely end the turn as "Done".
+  ws.message({ serverContent: { turnComplete: true } });
+  await flush();
+  assert.deepEqual(answers, []);
+  assert.ok(bot.turn);
+
+  ws.message({
+    serverContent: {
+      outputTranscription: { text: "Opening browser." },
+      turnComplete: true,
+    },
+  });
+  await flush();
+  assert.deepEqual(answers, ["Opening browser."]);
+
+  await bot.ask("Open YouTube again");
+  ws.message({
+    toolCall: {
+      functionCalls: [
+        {
+          id: "bad-app-2",
+          name: "desktop",
+          args: {
+            steps: [{ action: "open", text: "YouTube", effect: "none" }],
+          },
+        },
+      ],
+    },
+  });
+  await flush();
+  ws.message({
+    toolCall: {
+      functionCalls: [
+        {
+          id: "bad-app-3",
+          name: "desktop",
+          args: {
+            steps: [{ action: "open", text: "YouTube", effect: "none" }],
+          },
+        },
+      ],
+    },
+  });
+  await flush();
+  assert.deepEqual(actions, []);
+  assert.match(errors[0], /Unsupported app/);
+  assert.equal(ws.readyState, 3);
+});
+
+test("Gemini Live streams modelTurn PCM audio chunks to audioOut and stops on barge/interrupt", async (t) => {
+  const chunks = [];
+  let stopped = 0;
+  const { bot } = setup(t, "gemini", {
+    audioOut: (data, rate) => chunks.push({ data, rate }),
+    audioStop: () => {
+      stopped++;
+    },
+  });
+  const ws = await start(bot);
+  await bot.ask("Spreek een zin");
+  ws.message({
+    serverContent: {
+      modelTurn: {
+        parts: [
+          {
+            inlineData: {
+              mimeType: "audio/pcm;rate=24000",
+              data: "AAEA/w==",
+            },
+          },
+          { text: "ignored text part" },
+        ],
+      },
+    },
+  });
+  assert.deepEqual(chunks, [{ data: "AAEA/w==", rate: 24000 }]);
+  ws.message({ serverContent: { interrupted: true } });
+  assert.ok(stopped >= 1);
+});

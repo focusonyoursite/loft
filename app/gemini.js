@@ -1,14 +1,20 @@
 const WebSocket = require("ws");
 const { isDeepStrictEqual } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
-const { validate, local } = require("./commands");
+const { validate, local, appNames, googleUrls } = require("./commands");
 const { matchLabel, readWords } = require("./pointing");
 const { isLoud } = require("./speech");
 const { google, router } = require("./gemini-wire");
 const { liveModels } = require("./providers");
+const { createLogger, sanitizeUrl, formatError } = require("./logger");
+
+const log = createLogger("gemini-live");
 
 const jpeg = "data:image/jpeg;base64,";
-const frameInterval = 1000;
+const defaultFrameInterval = 1000;
+const activeFrameInterval = 750;
+const maxFrameInterval = 1500;
+const defaultIdlePauseMs = 180000;
 
 // Before the socket opens, a transport error says nothing about the API key.
 // Match only known codes. The error text can contain a credential or URL.
@@ -41,10 +47,20 @@ function openingFailure(code) {
 // One capture at a time. Skip unchanged background frames.
 // A tool result must never be paired with a frame taken before the action.
 class ScreenStream {
-  constructor(frame, send, error) {
+  constructor(frame, send, error, options = {}) {
     this.frame = frame;
     this.send = send;
     this.error = error;
+    this.frameInterval =
+      typeof options.frameInterval === "number" && options.frameInterval > 0
+        ? options.frameInterval
+        : defaultFrameInterval;
+    this.maxFrameInterval =
+      typeof options.maxFrameInterval === "number" &&
+      options.maxFrameInterval >= this.frameInterval
+        ? options.maxFrameInterval
+        : Math.max(this.frameInterval, maxFrameInterval);
+    this.currentInterval = this.frameInterval;
     this.lastSent = -Infinity;
     this.controller = new AbortController();
   }
@@ -66,7 +82,7 @@ class ScreenStream {
       if (!signal.aborted && this.continuous)
         this.timer = setTimeout(
           () => this.update().catch(this.error),
-          frameInterval,
+          this.currentInterval,
         );
     }
   }
@@ -77,11 +93,19 @@ class ScreenStream {
     if (inline && !signal.aborted) {
       if (!frame?.startsWith(jpeg))
         throw Error("Missing Gemini Live screen frame.");
+      this.currentInterval = this.frameInterval;
       this.previous = frame;
       return frame.slice(jpeg.length);
     }
-    if (signal.aborted || !frame || this.previous === frame) return;
-    const wait = this.lastSent + frameInterval - performance.now();
+    if (signal.aborted || !frame) return;
+    if (this.previous === frame) {
+      this.currentInterval = Math.min(
+        this.maxFrameInterval,
+        Math.round(this.currentInterval * 1.25),
+      );
+      return;
+    }
+    const wait = this.lastSent + this.currentInterval - performance.now();
     if (wait > 0) {
       // A just-completed action may still have the same view. In that case
       // we already returned above, without holding up the tool response.
@@ -89,11 +113,19 @@ class ScreenStream {
       if (signal.aborted) return;
       frame = await this.frame(this.continuous);
     }
-    if (signal.aborted || !frame || this.previous === frame) return;
+    if (signal.aborted || !frame) return;
+    if (this.previous === frame) {
+      this.currentInterval = Math.min(
+        this.maxFrameInterval,
+        Math.round(this.currentInterval * 1.25),
+      );
+      return;
+    }
     if (!frame.startsWith(jpeg))
       throw Error("Gemini Live needs a JPEG screen frame.");
     this.send(frame.slice(jpeg.length));
     this.lastSent = performance.now();
+    this.currentInterval = this.frameInterval;
     this.previous = frame;
   }
 }
@@ -133,6 +165,12 @@ class Gemini {
   open(retry = true) {
     return new Promise((resolve, reject) => {
       const { url, headers } = this.wire;
+      log.info("Opening WebSocket session", {
+        model: this.model,
+        direct: Boolean(this.direct),
+        url: sanitizeUrl(url),
+        retry,
+      });
       const ws = (this.ws = new this.Socket(url, {
         headers,
         perMessageDeflate: false,
@@ -141,6 +179,7 @@ class Gemini {
       const current = () => !this.closed && ws === this.ws;
       const fail = (message) => {
         if (!current()) return;
+        log.error("Gemini Live session error", { model: this.model, message });
         if (this.ready) this.fail(message);
         else {
           reject(Error(message));
@@ -154,6 +193,7 @@ class Gemini {
         15000,
       );
       const retryHandshake = () => {
+        log.warn("Retrying Gemini Live handshake", { model: this.model });
         // No session was established, so no input or action is replayed.
         this.finishConnect = null;
         this.disconnect({ keepDeadline: true });
@@ -168,10 +208,16 @@ class Gemini {
       let opened = false;
       ws.on("open", () => {
         opened = true;
+        log.debug("WebSocket opened", { model: this.model });
         if (current() && this.direct) setup();
       });
       ws.on("error", (error) => {
         if (!current()) return;
+        log.warn("WebSocket transport error", {
+          model: this.model,
+          opened,
+          error: formatError(error),
+        });
         // The socket URL may contain a key. Never display the raw error.
         // ws emits a code-less handshake timeout before the setup timer fires.
         if (
@@ -204,6 +250,10 @@ class Gemini {
       ws.on("unexpected-response", (_, res) => {
         res.resume();
         if (!current()) return;
+        log.warn("WebSocket unexpected HTTP response", {
+          model: this.model,
+          statusCode: res.statusCode,
+        });
         if (retry && res.statusCode === 503) return retryHandshake();
         fail(
           {
@@ -216,13 +266,18 @@ class Gemini {
             "Gemini Live refused the connection (" + res.statusCode + ").",
         );
       });
-      ws.on("close", (code) =>
+      ws.on("close", (code, reason) => {
+        log.info("WebSocket closed", {
+          model: this.model,
+          code,
+          reason: reason ? String(reason) : "",
+        });
         fail(
           code === 1008 || code === 1007
             ? "Check your API key and access to " + this.model + "."
             : "Gemini Live disconnected. Start again to reconnect.",
-        ),
-      );
+        );
+      });
       ws.on("message", (data) => {
         if (!current()) return;
         let event;
@@ -231,19 +286,29 @@ class Gemini {
         } catch {
           return fail("Invalid Gemini Live message.");
         }
-        if (event.error)
+        if (event.error) {
+          log.warn("Gemini Live event error", {
+            model: this.model,
+            eventError: event.error,
+          });
           return fail(
             "Gemini Live request failed. Check model access and quota.",
           );
+        }
         if (event.setup) return setup();
         if (event.ready && !this.ready) {
           clearTimeout(this.timeout);
           this.ready = true;
           this.finishConnect = null;
+          log.info("Gemini Live setup complete", { model: this.model });
           this.screen = new ScreenStream(
             this.frame,
             (data) => this.send(this.wire.image(data)),
             (e) => fail(e.message),
+            {
+              frameInterval: this.frameInterval,
+              maxFrameInterval: this.maxFrameInterval,
+            },
           );
           if (this.streaming) this.startVideo();
           resolve();
@@ -256,9 +321,40 @@ class Gemini {
   send(message) {
     if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(message));
   }
+  touchIdle() {
+    clearTimeout(this.idleTimer);
+    this.idleTimer = null;
+    if (this.closed || !this.streaming) return;
+    const ms =
+      typeof this.idlePauseMs === "number"
+        ? this.idlePauseMs
+        : this.idlePauseMs === false
+          ? 0
+          : defaultIdlePauseMs;
+    if (ms > 0) {
+      this.idleTimer = setTimeout(() => this.pauseIdle(), ms);
+      this.idleTimer.unref?.();
+    }
+  }
+  pauseIdle() {
+    this.idleTimer = null;
+    if (this.closed || !this.streaming) return;
+    if (this.turn || this.speaking) {
+      this.touchIdle();
+      return;
+    }
+    this.streaming = false;
+    if (this.screen) {
+      this.screen.continuous = false;
+      clearTimeout(this.screen.timer);
+      this.screen.timer = null;
+    }
+    this.onIdle?.();
+  }
   startVideo() {
     const screen = this.screen;
     screen.continuous = true;
+    this.touchIdle();
     screen.update().catch((e) => {
       if (screen === this.screen) this.fail(e.message);
     });
@@ -270,6 +366,8 @@ class Gemini {
     if (!this.streaming) {
       this.streaming = true;
       this.startVideo();
+    } else {
+      this.touchIdle();
     }
     // Bound the backlog on a slow uplink. Acting on seconds-old input is unsafe.
     if (this.ws.bufferedAmount > 1024 * 1024)
@@ -290,6 +388,7 @@ class Gemini {
       controller: new AbortController(),
     });
     this.loud = 0;
+    this.touchIdle();
     this.arm();
     this.prepare?.();
     this.status("Thinking…");
@@ -377,6 +476,7 @@ class Gemini {
       return this.renewIfIdle();
     }
     if (e.cost != null) this.cost?.(e.cost);
+    if (e.started || e.spoken || e.delta || e.calls?.length) this.touchIdle();
     if (e.started) this.speaking = true;
     if (
       e.started ||
@@ -399,6 +499,10 @@ class Gemini {
         ? (turn.heard || "") + e.transcript
         : e.transcript;
       this.expect(turn, turn.heard);
+    }
+    if (e.audio?.length) {
+      this.touchIdle();
+      for (const chunk of e.audio) this.audioOut?.(chunk, 24000);
     }
     if (e.delta) {
       turn.reply += e.delta;
@@ -439,7 +543,7 @@ class Gemini {
     if (turn.pending || turn.rounds + calls.length > 20)
       throw Error("Paused. Ask to continue.");
     const ids = new Set();
-    const batches = calls.map((c) => {
+    for (const c of calls) {
       if (
         c.name !== "desktop" ||
         typeof c.id !== "string" ||
@@ -449,10 +553,62 @@ class Gemini {
       )
         throw Error("Invalid Gemini Live tool call.");
       ids.add(c.id);
-      return validate(c.args?.steps);
-    });
+    }
     if (!this.screen.previous)
       throw Error("Waiting for a screen image. Retry your request.");
+    let batches;
+    try {
+      batches = calls.map((c) => validate(c.args?.steps));
+    } catch (e) {
+      log.warn("Gemini Live tool call rejected", {
+        model: this.model,
+        reason: e.message,
+        calls: calls.map((c) => ({
+          id: c.id,
+          name: c.name,
+          steps: Array.isArray(c.args?.steps)
+            ? c.args.steps.map((s) => ({
+                action: s?.action,
+                ...(s?.action === "open" ||
+                s?.action === "open_url" ||
+                s?.action === "press"
+                  ? { text: String(s?.text || "").slice(0, 60) }
+                  : {}),
+              }))
+            : null,
+        })),
+      });
+      if (
+        !single &&
+        calls.length === 1 &&
+        !turn.rejected &&
+        ["Unsupported app", "Unsupported URL"].includes(e.message) &&
+        this.screen.previous.startsWith(jpeg)
+      ) {
+        turn.rejected = true;
+        turn.toolTurn = this.direct;
+        this.seen.add(calls[0].id);
+        turn.rounds += 1;
+        turn.pending = null;
+        this.deadline(turn);
+        const data = this.screen.previous.slice(jpeg.length);
+        const output =
+          "Loft rejected that step before running it: " +
+          e.message +
+          ". Nothing changed on screen. Allowed apps for open: " +
+          appNames.join(", ") +
+          ". Allowed Google services for open_url: " +
+          Object.keys(googleUrls).join(", ") +
+          ". For any other app or website, use OS search or the browser, or explain that it is unavailable.";
+        for (const message of this.wire.results(
+          [{ id: calls[0].id, name: "desktop", response: { output } }],
+          data,
+        ))
+          this.send(message);
+        return;
+      }
+      throw e;
+    }
     if (single) {
       const first = batches[0][0];
       if (turn.builtin) {
@@ -537,6 +693,7 @@ class Gemini {
     }
   }
   barge() {
+    this.audioStop?.();
     if (!this.turn) return;
     this.turn.controller.abort();
     this.turn = null;
@@ -545,6 +702,7 @@ class Gemini {
     this.done("Listening…");
   }
   interrupt() {
+    this.audioStop?.();
     this.turn?.controller.abort();
     this.cancel();
     if (this.turn || this.speaking) {
@@ -557,6 +715,8 @@ class Gemini {
   }
   disconnect({ keepDeadline = false } = {}) {
     clearTimeout(this.timeout);
+    clearTimeout(this.idleTimer);
+    this.idleTimer = null;
     if (!keepDeadline) clearTimeout(this.timer);
     this.screen?.close();
     this.screen = null;
@@ -569,6 +729,7 @@ class Gemini {
     this.finishConnect = null;
   }
   close() {
+    this.audioStop?.();
     this.turn?.controller.abort();
     this.closed = true;
     this.turn = null;
@@ -581,4 +742,11 @@ class Gemini {
     this.error(message);
   }
 }
-module.exports = { Gemini };
+module.exports = {
+  Gemini,
+  ScreenStream,
+  activeFrameInterval,
+  defaultFrameInterval,
+  maxFrameInterval,
+  defaultIdlePauseMs,
+};

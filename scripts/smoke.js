@@ -24,7 +24,7 @@ const assert = require("node:assert/strict");
 const { translate } = require("../app/i18n");
 const fs = require("node:fs");
 const dir = fs.mkdtempSync(
-  require("node:path").join(require("node:os").tmpdir(), "opensky-test-"),
+  require("node:path").join(require("node:os").tmpdir(), "loft-test-"),
 );
 app.setPath("userData", dir);
 // Keep a login entry out of the real desktop config while the smoke test runs.
@@ -34,16 +34,22 @@ app.getPreferredSystemLanguages = () => ["en-US"];
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
 delete process.env.DEEPSEEK_API_KEY;
-process.env.OPENSKY_CUSTOM_API_KEY = "synthetic-gateway-key";
-process.env.OPENSKY_CUSTOM_BASE_URL = "https://gateway.example.com/team/v1/";
+process.env.LOFT_CUSTOM_API_KEY = "synthetic-gateway-key";
+process.env.LOFT_CUSTOM_BASE_URL = "https://gateway.example.com/team/v1/";
 delete process.env.OPENROUTER_API_KEY;
 delete process.env.TRUSTEDROUTER_API_KEY;
 delete process.env.GEMINI_API_KEY;
+delete process.env.ELEVENLABS_API_KEY;
 delete process.env.HYPRLAND_INSTANCE_SIGNATURE;
 // Never open a page, a system prompt or System Settings during the test.
 shell.opened = [];
+shell.openedPaths = [];
 shell.openExternal = async (url) => {
   shell.opened.push(url);
+};
+shell.openPath = async (targetPath) => {
+  shell.openedPaths.push(targetPath);
+  return "";
 };
 const access = { microphone: "not-determined", screen: "", input: false };
 if (process.platform === "darwin") {
@@ -56,12 +62,15 @@ if (process.platform === "darwin") {
 }
 // The screen is simulated here. Don’t ask GNOME to share the real one.
 delete process.env.WAYLAND_DISPLAY;
-delete process.env.OPENSKY_WAYLAND_LOCAL;
+delete process.env.WSL_DISTRO_NAME;
+delete process.env.WSL_INTEROP;
+delete process.env.LOFT_WAYLAND_LOCAL;
 // Linux test machines have no system key store. Simulate one that starts locked
 // so setup can show that no key is saved until it opens.
 const store = { locked: process.platform === "linux" };
 if (process.platform === "linux")
   Object.assign(safeStorage, {
+    isAsyncEncryptionAvailable: async () => !store.locked,
     isEncryptionAvailable: () => !store.locked,
     getSelectedStorageBackend: () =>
       store.locked ? "basic_text" : "gnome_libsecret",
@@ -72,7 +81,8 @@ if (process.platform === "linux")
         .toString(),
   });
 // Speech servers are simulated here. npm run test:whisper runs the real one.
-process.env.OPENSKY_WHISPER_PORT = "8178";
+process.env.LOFT_WHISPER_PORT = "8178";
+process.env.LOFT_NO_AUTOSTART = "1";
 if (process.platform === "linux") {
   const probe = require("node:path").join(__dirname, "smoke-wayland.js");
   for (const scenario of ["stale-hyprland", "no-display", "niri"]) {
@@ -83,7 +93,7 @@ if (process.platform === "linux") {
     );
     assert.equal(status, scenario === "niri" ? 0 : 1, scenario + "\n" + stderr);
     if (scenario === "niri") assert.match(stdout, /Local commands only/);
-    else assert.match(stderr, /OPENSKY_WAYLAND_LOCAL requires/);
+    else assert.match(stderr, /LOFT_WAYLAND_LOCAL requires/);
   }
   console.log("Wayland local-only startup passed");
 }
@@ -139,7 +149,7 @@ app.whenReady().then(() => {
   };
 });
 require("../app/main");
-assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
+assert.equal(process.env.LOFT_CUSTOM_API_KEY, undefined);
 app
   .whenReady()
   .then(async () => {
@@ -179,7 +189,7 @@ app
     // session hidden. An explicit second launch in the same mode reveals it.
     bar.hide();
     const secondLaunch = (args, waylandOnly) =>
-      app.emit("second-instance", {}, ["opensky", ...args], dir, {
+      app.emit("second-instance", {}, ["loft", ...args], dir, {
         waylandOnly,
       });
     secondLaunch(["--login"], false);
@@ -211,6 +221,8 @@ app
       "ai",
       "switch",
       "voice",
+      "speech",
+      "elevenlabs",
       "language",
       "ask",
       "access",
@@ -292,6 +304,72 @@ app
       'prefs.reviewMode === "never" && !!$("settings").querySelector(".tip.warn")',
     );
     await run(row("Only when") + ".click()");
+
+    // Switching profiles from Settings works without missing IPC allowlist errors.
+    await open("profiles");
+    await run(row("100% Local") + ".click()");
+    await check('prefs.profile === "local-private"');
+    assert.equal(saved().profile, "local-private");
+    await run(row("OpenRouter") + ".click()");
+    await check('prefs.provider === "openrouter"');
+
+    // Inline error link on failing settings action opens log cleanly via openLog IPC.
+    await run('quietly(() => { throw Error("Simulated settings error"); })()');
+    await check('!!$("settings").querySelector(".problem .log-link")');
+    await run('$("settings").querySelector(".problem .log-link").click()');
+    await until(
+      () => shell.openedPaths.some((p) => String(p).endsWith("loft.log")),
+      "openLog from inline error link",
+    );
+
+    // Self-check & tour from Settings closes Settings and renders inside workArea.
+    await open("guide");
+    await run(row("Test everything works") + ".click()");
+    await until(
+      () => run('$("settings").hidden'),
+      "Settings sheet closes before self-test opens",
+    );
+    const guideSetup = () =>
+      BrowserWindow.getAllWindows().find((w) =>
+        w.webContents.getURL().endsWith("/setup.html"),
+      );
+    await until(() => guideSetup()?.isVisible(), "self-test window to open");
+    const runGuide = (code) =>
+      guideSetup().webContents.executeJavaScript(code, true);
+    await until(() => runGuide('step === "test"'), "self-test step active");
+    await until(
+      () =>
+        runGuide(
+          'view.querySelectorAll(".setup-grid .setup-row").length === 4',
+        ),
+      "4 self-test rows rendered",
+    );
+    await runGuide('go("tour")');
+    await until(() => runGuide('step === "tour"'), "tour step active");
+    for (let s = 0; s < 3; s++) {
+      await runGuide(
+        'document.querySelector(".setup-footer .btn.pri").click()',
+      );
+    }
+    await until(
+      () => runGuide('view.textContent.includes("Practice on desktop")'),
+      "tour reached slide 4",
+    );
+    await runGuide('go("practice")');
+    const coachWin = () =>
+      BrowserWindow.getAllWindows().find((w) =>
+        w.webContents.getURL().endsWith("/coach.html"),
+      );
+    await until(() => coachWin()?.isVisible(), "coach panel from guide");
+    const coachBounds = coachWin().getBounds();
+    const coachArea = screen.getDisplayMatching(coachBounds).workArea;
+    assert(
+      coachBounds.y + coachBounds.height <= coachArea.y + coachArea.height,
+      "Coach window must fit cleanly inside desktop workArea",
+    );
+    await runGuide('void sky.invoke("setup", "finish")');
+    await until(() => !guideSetup(), "guide setup to close");
+    await open("ask");
     await check('prefs.reviewMode === "matters"');
     await open("more");
     assert.equal(
@@ -323,11 +401,7 @@ app
     assert.equal(before.startedAtLogin, false);
     await open("main");
     if (process.platform === "linux") {
-      const entry = require("node:path").join(
-        xdg,
-        "autostart",
-        "opensky.desktop",
-      );
+      const entry = require("node:path").join(xdg, "autostart", "loft.desktop");
       await run(row("Open at login") + ".click()");
       await check("prefs.startAtLogin === true");
       assert.match(fs.readFileSync(entry, "utf8"), / --login$/m);
@@ -354,7 +428,7 @@ app
     // Switching opens setup at that step. The connection that worked stays
     // until the new one does.
     await open("switch");
-    await run(row("API key") + ".click()");
+    await run(row("Google AI Ultra") + ".click()");
     const setupWindow = () =>
       BrowserWindow.getAllWindows().find((w) =>
         w.webContents.getURL().endsWith("setup.html"),
@@ -649,7 +723,7 @@ app
       await waitForLabel("Test" + i);
       times.push(performance.now() - begin);
     }
-    if (process.env.OPENSKY_SAMPLE_TIMES)
+    if (process.env.LOFT_SAMPLE_TIMES)
       logTiming(
         JSON.stringify({ labelMs: times.map((t) => Number(t.toFixed(3))) }),
       );
@@ -1148,7 +1222,7 @@ app
         await until(() => displayAnswers.length === 3, "a refusal");
         assert.equal(displayAnswers[2], null);
         await check(
-          'window.shareError === "Opensky couldn’t see the screen." && !opening',
+          'window.shareError === "Loft couldn’t see the screen." && !opening',
         );
       } finally {
         desktopCapturer.getSources = getSources;
@@ -1236,9 +1310,10 @@ app
     }
     // The bar and its settings follow the language of the computer.
     for (const [locale, ask, language] of [
-      ["ko-KR", "Opensky에 요청하세요…", "ko"],
-      ["zh-Hans", translate("zh-Hans", "Ask Opensky…"), "zh-Hans"],
-      ["zh-Hant", translate("zh-Hant", "Ask Opensky…"), "zh-Hant"],
+      ["nl-NL", translate("nl", "Ask Loft…"), "nl"],
+      ["ko-KR", translate("ko", "Ask Loft…"), "ko"],
+      ["zh-Hans", translate("zh-Hans", "Ask Loft…"), "zh-Hans"],
+      ["zh-Hant", translate("zh-Hant", "Ask Loft…"), "zh-Hant"],
     ]) {
       await run(
         `setUiLanguage("${locale}"); prefs.locale = "${locale}"; applyPrefs(prefs)`,

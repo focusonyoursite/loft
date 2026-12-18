@@ -25,7 +25,7 @@ function google(key, model, preferences) {
         inputAudioTranscription: {},
         outputAudioTranscription: {},
         realtimeInputConfig: {
-          automaticActivityDetection: { silenceDurationMs: 260 },
+          automaticActivityDetection: { silenceDurationMs: 180 },
         },
         contextWindowCompression: { slidingWindow: {} },
         sessionResumption: handle ? { handle } : {},
@@ -75,6 +75,13 @@ function google(key, model, preferences) {
     },
     read(e) {
       const content = e.serverContent;
+      const audio = content?.modelTurn?.parts
+        ?.filter(
+          (p) =>
+            typeof p?.inlineData?.data === "string" &&
+            String(p.inlineData.mimeType || "").startsWith("audio/pcm"),
+        )
+        .map((p) => p.inlineData.data);
       return {
         ready: !!e.setupComplete,
         resume: e.sessionResumptionUpdate,
@@ -87,6 +94,7 @@ function google(key, model, preferences) {
         interrupted: content?.interrupted,
         cancelled: e.toolCallCancellation?.ids,
         delta: content?.outputTranscription?.text,
+        audio: audio?.length ? audio : undefined,
         calls: e.toolCall?.functionCalls,
         done:
           content?.turnComplete && content.interactionStatus !== "IN_PROGRESS",
@@ -105,7 +113,7 @@ function router(key, model, preferences) {
     url:
       "wss://openrouter.ai/api/alpha/realtime?model=" +
       encodeURIComponent(model),
-    headers: { Authorization: "Bearer " + key, "X-Title": "Opensky" },
+    headers: { Authorization: "Bearer " + key, "X-Title": "Loft" },
     rate: 24000,
     setup: () => ({
       type: "session.update",
@@ -117,7 +125,7 @@ function router(key, model, preferences) {
         audio: {
           input: {
             format: { type: "audio/pcm", rate: 24000 },
-            turn_detection: { type: "server_vad", silence_duration_ms: 260 },
+            turn_detection: { type: "server_vad", silence_duration_ms: 180 },
           },
         },
       },
@@ -154,6 +162,9 @@ function router(key, model, preferences) {
         case "response.output_audio_transcript.delta":
         case "response.output_text.delta":
           return { delta: e.delta };
+        case "response.audio.delta":
+        case "response.output_audio.delta":
+          return e.delta ? { audio: [e.delta] } : {};
         case "response.done": {
           if (e.response.status === "cancelled") return { interrupted: true };
           if (e.response.status !== "completed") return { error: true };

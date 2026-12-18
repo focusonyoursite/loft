@@ -18,7 +18,18 @@ const attempt = (fn) => async (value) => {
     await fn(value);
   } catch (error) {
     const text = tr(reason(error));
-    $("settings").append(h("p.problem", { role: "alert" }, text));
+    $("settings").append(
+      h(
+        "p.problem",
+        { role: "alert" },
+        text,
+        h(
+          "button.link.log-link",
+          { type: "button", onclick: () => sky.invoke("openLog") },
+          tr("Open log"),
+        ),
+      ),
+    );
     throw error;
   }
 };
@@ -33,11 +44,30 @@ const askNames = {
   clicks: "Clicks and typing",
   never: "Never asks",
 };
+function speechSummary() {
+  const mode = prefs.speechOutput || "auto";
+  if (mode === "off") return tr("Off");
+  if (mode === "gemini") return "Gemini Live";
+  const name = prefs.elevenLabs?.voiceName;
+  if (mode === "elevenlabs")
+    return name ? "ElevenLabs · " + name : "ElevenLabs";
+  if (
+    prefs.elevenLabs?.voiceId &&
+    (prefs.elevenLabs?.saved || prefs.elevenLabs?.env)
+  )
+    return name ? "ElevenLabs · " + name : "ElevenLabs";
+  return tr("Auto");
+}
+let elevenLabsVoices = [];
+function openSetupPage(step) {
+  closeSettings();
+  sky.invoke("openSetup", step).catch(fail);
+}
 function accessRows() {
   const { input, screen, mic } = prefs.permissions;
   const fix = (action) => () =>
     prefs.platform === "darwin" && action !== "mic"
-      ? sky.invoke("openSetup", "access").catch(fail)
+      ? openSetupPage("access")
       : sky.invoke("permissions", action).then(watchAccess, fail);
   const rows = [];
   const add = (title, detail, state, action) => {
@@ -150,7 +180,28 @@ const pages = {
     const off = accessRows().some((r) => r.off);
     const places =
       prefs.platform === "darwin" ? ["Menu bar", "Dock"] : ["Tray", "Taskbar"];
+    const netLabel =
+      prefs.network?.mode === "air-gapped"
+        ? tr("Air-gapped")
+        : prefs.network?.mode === "local-only"
+          ? tr("100% Local")
+          : prefs.network?.mode === "lan"
+            ? tr("LAN Server")
+            : tr("Google AI Ultra");
     return [
+      section(
+        "profiles",
+        tr("Profiles & AI"),
+        prefs.activeProfile?.name || aiLine(),
+      ),
+      section("privacy", tr("Privacy & Network"), netLabel, {
+        warn: prefs.network?.mode === "external",
+      }),
+      section(
+        "macros",
+        tr("Macros"),
+        prefs.macroRecording ? tr("Recording") : tr("Saved workflows"),
+      ),
       section("ai", tr("Your AI"), aiLine()),
       section(
         "voice",
@@ -176,12 +227,18 @@ const pages = {
         prefs.shortcutKeys.join(" ") || tr("Not set"),
         { warn: !prefs.shortcutKeys.length && !prefs.shortcutFixed },
       ),
+      section(
+        "bar",
+        tr("Bar & Dual Mode"),
+        `${Math.round((prefs.barScale ?? 1) * 100)}%` +
+          (prefs.dualMode ? ` · ${tr("Dual Mode")}` : ""),
+      ),
       prefs.platform !== "linux" &&
         row(
-          tr("Show Opensky in"),
+          tr("Show Loft in"),
           "",
           segments(
-            tr("Show Opensky in"),
+            tr("Show Loft in"),
             [
               ["bar", tr(places[0])],
               ["dock", tr(places[1])],
@@ -198,9 +255,212 @@ const pages = {
           prefs.startAtLogin,
           attempt((on) => sky.invoke("startAtLogin", on).then(applyPrefs)),
         ),
+      section("audit", tr("Audit log"), tr("Local activity history")),
+      section("guide", tr("Self-check & tour"), tr("Test Loft and view guide")),
       section("more", tr("More"), "", {
         value: tr("Version {version}", { version: prefs.version }),
       }),
+    ];
+  },
+  profiles() {
+    const list = Array.isArray(prefs.profiles) ? prefs.profiles : [];
+    const activeId = prefs.profile || "google-ultra-auto";
+    return [
+      choices(
+        tr("Profiles & AI"),
+        list.map((p) => ({
+          value: p.id,
+          title: p.name,
+          detail: tr(p.description),
+          badge: p.id === "google-ultra-auto" ? tr("Suggested") : "",
+        })),
+        activeId,
+        attempt((id) => sky.invoke("switchProfile", id).then(applyPrefs)),
+      ),
+      section("ai", tr("Model & API key"), aiLine()),
+    ];
+  },
+  privacy() {
+    const locked = !!prefs.policy?.locked;
+    const hw = prefs.hardware;
+    const vram = prefs.hardwareInfo?.vramMB
+      ? Math.round(prefs.hardwareInfo.vramMB / 1024) + " GB VRAM"
+      : (prefs.hardwareInfo?.ramGB || 8) + " GB RAM";
+    return [
+      toggles(
+        tr("Air-gapped lock"),
+        locked
+          ? tr("Enforced by administrator policy")
+          : tr("Blocks all internet traffic and runs 100% locally"),
+        !!prefs.airGapped,
+        locked ? () => {} : attempt((on) => set("airGapped", on)),
+      ),
+      !prefs.airGapped &&
+        toggles(
+          tr("Allow Google AI"),
+          tr("Required for Google AI Ultra profiles"),
+          prefs.allowGoogle !== false,
+          attempt((on) => set("allowGoogle", on)),
+        ),
+      !prefs.airGapped &&
+        toggles(
+          tr("Allow other cloud providers"),
+          tr("OpenAI, OpenRouter, Vercel, DeepSeek"),
+          prefs.allowCloudProviders !== false,
+          attempt((on) => set("allowCloudProviders", on)),
+        ),
+      !prefs.airGapped &&
+        toggles(
+          tr("Allow local model downloads"),
+          tr("Download local GGUF models when requested"),
+          prefs.allowModelDownloads !== false,
+          attempt((on) => set("allowModelDownloads", on)),
+        ),
+      !prefs.airGapped &&
+        toggles(
+          tr("Allow LAN servers"),
+          tr("Connect to an OpenAI-compatible server on your network"),
+          !!prefs.allowLanHosts,
+          attempt((on) => set("allowLanHosts", on)),
+        ),
+      hw &&
+        row(
+          tr("Hardware profile"),
+          hw.id + " · " + vram,
+          hw.recommendedOllama || "",
+        ),
+    ];
+  },
+  macros() {
+    const box = h("div", null, tip(tr("Looking…")));
+    const nameInput = h("input.find", {
+      placeholder: tr("New macro name (e.g. dagstart)"),
+      "aria-label": tr("Macro name"),
+    });
+    const rec = prefs.macroRecording;
+    const controls = two(
+      rec
+        ? btn(
+            "pri",
+            tr("Stop & save macro"),
+            quietly(async () => {
+              await sky.invoke("macro", "stop", { save: true });
+              applyPrefs(await sky.invoke("settings"));
+            }),
+          )
+        : btn(
+            "pri",
+            tr("Record macro"),
+            quietly(async () => {
+              await sky.invoke("macro", "start", {
+                name: nameInput.value.trim() || "nieuwe-macro",
+              });
+              applyPrefs(await sky.invoke("settings"));
+            }),
+          ),
+    );
+    sky.invoke("macro", "list").then(
+      (entries) => {
+        if (!Array.isArray(entries) || !entries.length) {
+          box.replaceChildren(
+            tip(
+              tr("No saved macros yet. Record one above without writing JSON."),
+            ),
+          );
+          return;
+        }
+        box.replaceChildren(
+          ...entries.map((entry) =>
+            opens(
+              entry.name,
+              entry.steps.length + " " + tr("steps"),
+              () => {
+                closeSettings();
+                sky.send("command", "run workflow " + entry.name);
+              },
+              { value: tr("Run") },
+            ),
+          ),
+        );
+      },
+      (err) => box.replaceChildren(tip(tr(reason(err)), "warn")),
+    );
+    return [
+      !rec && nameInput,
+      rec &&
+        tip(
+          tr(
+            "Recording macro “{name}”. Actions you run are added automatically.",
+            {
+              name: rec.name,
+            },
+          ),
+        ),
+      controls,
+      box,
+    ];
+  },
+  audit() {
+    const list = h("div", null, tip(tr("Looking…")));
+    const statusTip = tip(
+      tr("Screenshots and typed secrets are never stored."),
+    );
+    sky.invoke("auditLog", 30).then(
+      (rows) => {
+        if (!Array.isArray(rows) || !rows.length) {
+          list.replaceChildren(tip(tr("No recorded actions yet.")));
+          return;
+        }
+        list.replaceChildren(
+          h(
+            ".cmds",
+            null,
+            ...rows
+              .slice(0, 12)
+              .map((r) =>
+                h(
+                  "div",
+                  null,
+                  h(
+                    "bdi",
+                    null,
+                    [r.tier, r.action].filter(Boolean).join(" · "),
+                  ),
+                  h(
+                    "span",
+                    null,
+                    [
+                      r.networkMode,
+                      r.latencyMs != null ? r.latencyMs + " ms" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                  ),
+                ),
+              ),
+          ),
+        );
+      },
+      () => list.replaceChildren(tip(tr("Couldn’t load audit log."), "warn")),
+    );
+    return [
+      statusTip,
+      two(
+        btn(
+          "sec",
+          tr("Copy CSV"),
+          quietly(async () => {
+            const res = await sky.invoke("auditExport");
+            if (res?.csv && navigator.clipboard?.writeText)
+              await navigator.clipboard.writeText(res.csv);
+            statusTip.textContent = tr("Copied {count} entries as CSV.", {
+              count: res?.count || 0,
+            });
+            statusTip.className = "tip ok";
+          }),
+        ),
+      ),
+      list,
     ];
   },
   ai() {
@@ -316,24 +576,24 @@ const pages = {
     return [find, list];
   },
   switch() {
-    const setup = (step) => () => sky.invoke("openSetup", step).catch(fail);
+    const setup = (step) => () => openSetupPage(step);
     return [
-      opens("ChatGPT", tr("Uses the plan you already have"), setup("chatgpt")),
       opens(
-        tr("On {computer}", { computer: here() }),
-        tr("Private and free. One 1.9 GB download."),
-        setup("local"),
+        "Google AI Ultra",
+        tr("Gemini 4 Live, Neon & Carbon with an AI Studio key"),
+        setup("key"),
       ),
       opens(
-        tr("API key"),
-        tr("OpenAI, Google, OpenRouter, Vercel and more"),
-        setup("key"),
+        tr("On {computer}", { computer: here() }),
+        tr("100% Local and private via Ollama or local model"),
+        setup("local"),
       ),
       opens(
         tr("Your own server"),
         tr("On your network or online"),
         setup("server"),
       ),
+      opens("ChatGPT", tr("Uses the plan you already have"), setup("chatgpt")),
       tip(tr("Your current AI stays connected until the new one works.")),
     ];
   },
@@ -346,9 +606,10 @@ const pages = {
         attempt((on) => set("voice", on)),
       ),
       section("language", tr("Language"), languageName(prefs.language)),
+      section("speech", tr("Spoken replies"), speechSummary()),
       prefs.voice &&
         toggles(
-          tr("Start listening when Opensky opens"),
+          tr("Start listening when Loft opens"),
           prefs.hears === "ai" &&
             tr(
               "Your voice and screen go to {service} until you stop. This can cost money.",
@@ -410,8 +671,197 @@ const pages = {
     find.oninput();
     return [find, list];
   },
+  speech() {
+    const hasEleven =
+      !!(prefs.elevenLabs?.saved || prefs.elevenLabs?.env) &&
+      !!prefs.elevenLabs?.voiceId;
+    return [
+      choices(
+        tr("Spoken replies"),
+        [
+          {
+            value: "auto",
+            title: tr("Automatic"),
+            detail: tr("ElevenLabs once set up, otherwise Gemini Live"),
+          },
+          {
+            value: "gemini",
+            title: "Gemini Live",
+            detail: tr("Direct live audio from Gemini Live"),
+          },
+          {
+            value: "elevenlabs",
+            title: "ElevenLabs",
+            detail: tr("Uses your ElevenLabs Pro voice for every AI"),
+          },
+          {
+            value: "off",
+            title: tr("Off"),
+            detail: tr("Show text replies only"),
+          },
+        ],
+        prefs.speechOutput || "auto",
+        attempt((mode) => set("speechOutput", mode)),
+      ),
+      section(
+        "elevenlabs",
+        "ElevenLabs",
+        prefs.elevenLabs?.voiceName ||
+          (hasEleven || prefs.elevenLabs?.saved || prefs.elevenLabs?.env
+            ? tr("Connected")
+            : tr("Add API key")),
+      ),
+      tip(tr("Spoken replies stop immediately if you speak or press Esc.")),
+    ];
+  },
+  elevenlabs() {
+    const info = prefs.elevenLabs || {};
+    const hasKey = !!(info.saved || info.env);
+    const keyInput = h("input.find", {
+      type: "password",
+      placeholder: tr("ElevenLabs API key"),
+      "aria-label": tr("ElevenLabs API key"),
+    });
+    const statusTip = prefs.airGapped
+      ? tip(tr("Air-Gapped lock blocks ElevenLabs cloud requests."), "warn")
+      : info.env
+        ? tip(tr("Using ELEVENLABS_API_KEY"), "ok")
+        : info.saved
+          ? tip(tr("Saved on this computer"), "ok")
+          : tip(tr("Paste your ElevenLabs Pro API key to load your voices."));
+    const voiceSearch = h("input.find", {
+      placeholder: tr("Search voices"),
+      "aria-label": tr("Search voices"),
+    });
+    const voicesBox = h("div");
+    const renderVoices = () => {
+      const q = voiceSearch.value.trim().toLowerCase();
+      const source = elevenLabsVoices.length
+        ? elevenLabsVoices
+        : info.voiceId
+          ? [
+              {
+                id: info.voiceId,
+                name: info.voiceName || info.voiceId,
+                category: "",
+                accent: "",
+              },
+            ]
+          : [];
+      const shown = source.filter(
+        (v) =>
+          !q ||
+          (v.name + " " + v.category + " " + v.accent)
+            .toLowerCase()
+            .includes(q),
+      );
+      if (!shown.length) {
+        voicesBox.replaceChildren(tip(tr("No voices loaded yet.")));
+        return;
+      }
+      voicesBox.replaceChildren(
+        choices(
+          tr("Choose a voice"),
+          shown.map((v) => ({
+            value: v.id,
+            title: v.name,
+            detail: [v.category, v.accent].filter(Boolean).join(" · "),
+          })),
+          info.voiceId || "",
+          attempt(async (voiceId) => {
+            const picked = source.find((v) => v.id === voiceId);
+            await sky.invoke("set", "elevenLabsVoiceId", voiceId);
+            await set("elevenLabsVoiceName", picked ? picked.name : voiceId);
+          }),
+        ),
+      );
+    };
+    voiceSearch.oninput = renderVoices;
+    renderVoices();
+    return [
+      statusTip,
+      !info.env && keyInput,
+      !info.env &&
+        two(
+          btn(
+            "pri",
+            tr("Save & load voices"),
+            quietly(async () => {
+              const res = await sky.invoke("elevenLabs", "saveKey", {
+                key: keyInput.value,
+              });
+              elevenLabsVoices = res?.voices || [];
+              if (res?.settings) applyPrefs(res.settings);
+            }),
+          ),
+          info.saved &&
+            btn(
+              "sec",
+              tr("Remove"),
+              quietly(async () => {
+                const res = await sky.invoke("elevenLabs", "removeKey");
+                elevenLabsVoices = [];
+                if (res?.settings) applyPrefs(res.settings);
+              }),
+            ),
+        ),
+      choices(
+        "ElevenLabs",
+        [
+          {
+            value: "eleven_v4_turbo",
+            title: "Eleven v4 Turbo",
+            detail: tr("Lowest latency expressive voice"),
+            badge: tr("Suggested"),
+          },
+          {
+            value: "eleven_v4",
+            title: "Eleven v4",
+            detail: tr("Flagship studio quality"),
+          },
+          {
+            value: "eleven_flash_v2_5",
+            title: "Flash v2.5",
+            detail: tr("Fastest low-latency multilingual voice"),
+          },
+          {
+            value: "eleven_multilingual_v2",
+            title: "Multilingual v2",
+            detail: tr("Richest natural expression"),
+          },
+        ],
+        info.model || "eleven_v4_turbo",
+        attempt((m) => set("elevenLabsModel", m)),
+      ),
+      hasKey &&
+        two(
+          btn(
+            "sec",
+            tr("Load voices"),
+            quietly(async () => {
+              const res = await sky.invoke("elevenLabs", "voices");
+              elevenLabsVoices = res?.voices || [];
+              renderVoices();
+            }),
+          ),
+          btn(
+            "pri",
+            tr("Test voice"),
+            quietly(() => sky.invoke("elevenLabs", "test")),
+          ),
+        ),
+      hasKey && voiceSearch,
+      hasKey && voicesBox,
+    ];
+  },
   ask() {
     const never = prefs.reviewMode === "never";
+    const passInput = h("input.field", {
+      type: "text",
+      placeholder: tr("e.g. Loft confirm (optional)"),
+      value: prefs.voicePassphrase || "",
+      "aria-label": tr("High-risk voice passphrase"),
+    });
     return [
       choices(
         tr("Ask before"),
@@ -430,19 +880,38 @@ const pages = {
           {
             value: "never",
             title: tr("Never"),
-            detail: tr("Opensky acts without checking with you."),
+            detail: tr("Loft acts without checking with you."),
           },
         ],
         prefs.reviewMode,
         attempt((mode) => set("reviewMode", mode)),
       ),
+      row(
+        tr("High-risk voice passphrase"),
+        tr("2+ words to confirm paying, deleting or running by voice"),
+        prefs.voicePassphrase ? tr("On") : tr("Off"),
+      ),
+      h(".stack", null, passInput),
+      two(
+        prefs.voicePassphrase &&
+          btn(
+            "sec",
+            tr("Clear"),
+            quietly(() => set("voicePassphrase", "")),
+          ),
+        btn(
+          "pri",
+          tr("Save"),
+          quietly(() => set("voicePassphrase", passInput.value.trim())),
+        ),
+      ),
       tip(
         tr(
           never
             ? "A wrong click could send, buy or delete something. Stop still works at any time."
-            : "You can always say or press Stop.",
+            : "Speaker audio could trigger single words, so keep high-risk confirmations at 2+ words.",
         ),
-        never && "warn",
+        never ? "warn" : undefined,
       ),
     ];
   },
@@ -470,14 +939,55 @@ const pages = {
       return [
         tip(
           tr(
-            "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Opensky.",
+            "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Loft.",
           ),
         ),
       ];
     return [
       caps(prefs.shortcutKeys),
-      tip(tr("Opens and hides Opensky from any app.")),
+      tip(tr("Opens and hides Loft from any app.")),
       two(btn("sec", tr("Change"), () => recordShortcut())),
+    ];
+  },
+  bar() {
+    const currentScale = Math.round((prefs.barScale ?? 1) * 100);
+    return [
+      row(
+        tr("Bar scale"),
+        tr("Drag the bottom-right corner or press Ctrl +/-"),
+        segments(
+          tr("Bar scale"),
+          [
+            [0.75, "75%"],
+            [1, "100%"],
+            [1.25, "125%"],
+            [1.5, "150%"],
+          ],
+          prefs.barScale ?? 1,
+          attempt((v) => set("barScale", v)),
+        ),
+      ),
+      row(tr("Current scale"), "", currentScale + "%"),
+      toggles(
+        tr("Place over taskbar"),
+        tr("Keep Loft on top of the taskbar and full-screen overlays"),
+        prefs.allowTaskbarOverlay !== false,
+        attempt((on) => set("allowTaskbarOverlay", on)),
+      ),
+      toggles(
+        tr("Dual Mode"),
+        tr("Use your mouse on another screen without pausing Loft"),
+        !!prefs.dualMode,
+        attempt((on) => set("dualMode", on)),
+      ),
+      toggles(
+        tr("Show active processes"),
+        tr(
+          "Show status strip with model, voice, scope and step (Ctrl+Shift+P)",
+        ),
+        prefs.showProcessHud === true,
+        attempt((on) => set("showProcessHud", on)),
+      ),
     ];
   },
   more() {
@@ -490,7 +1000,7 @@ const pages = {
       section(
         "instructions",
         tr("Instructions"),
-        tr("How Opensky should work with you"),
+        tr("How Loft should work with you"),
       ),
       row(
         tr("Pause when I move the mouse"),
@@ -521,9 +1031,7 @@ const pages = {
           attempt((on) => set("shareControls", on)),
         ),
       section("updates", tr("Updates"), ""),
-      opens(tr("Set up again"), "", () =>
-        sky.invoke("openSetup", "welcome").catch(fail),
-      ),
+      opens(tr("Set up again"), "", () => openSetupPage("welcome")),
     ];
   },
   commands() {
@@ -580,7 +1088,7 @@ const pages = {
   },
   updates() {
     return [
-      row("Opensky " + prefs.version, prefs.updateProgress, ""),
+      row("Loft " + prefs.version, prefs.updateProgress, ""),
       prefs.packaged &&
         toggles(
           tr("Check every day"),
@@ -597,16 +1105,42 @@ const pages = {
       ),
     ];
   },
+  guide() {
+    return [
+      opens(
+        tr("Test everything works"),
+        tr("Check AI, voice, desktop & shortcut"),
+        () => openSetupPage("test"),
+      ),
+      opens(tr("Start quick tour"), tr("4 short tips with live demo"), () =>
+        openSetupPage("tour"),
+      ),
+      opens(tr("Practice on desktop"), tr("3 guided hands-on tasks"), () =>
+        openSetupPage("practice"),
+      ),
+      opens(tr("Run full onboarding"), tr("Profile, API key & settings"), () =>
+        openSetupPage("welcome"),
+      ),
+    ];
+  },
 };
 const titles = {
+  profiles: ["Profiles & AI", "main"],
+  privacy: ["Privacy & Network", "main"],
+  macros: ["Macros", "main"],
+  audit: ["Audit log", "main"],
+  guide: ["Self-check & tour", "main"],
   ai: ["Your AI", "main"],
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
   voice: ["Voice", "main"],
+  speech: ["Spoken replies", "voice"],
+  elevenlabs: ["ElevenLabs", "speech"],
   language: ["Language", "voice"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
   shortcut: ["Shortcut", "main"],
+  bar: ["Bar & Dual Mode", "main"],
   more: ["More", "main"],
   commands: ["What you can say", "more"],
   instructions: ["Instructions", "more"],
@@ -747,6 +1281,7 @@ function go(next) {
 }
 function openSettings(next = "main") {
   if (prefs?.wayland) return;
+  if (typeof closePalette === "function") closePalette();
   closeSheet();
   positions.clear();
   page = "";
@@ -771,7 +1306,14 @@ function settingsBack() {
 // Draw the open page again when something changed, but keep the place, what
 // is being typed and the focused control.
 function applyPrefs(next) {
+  const prevLocale = prefs?.locale;
   prefs = next;
+  if (
+    next.locale &&
+    next.locale !== prevLocale &&
+    typeof setUiLanguage === "function"
+  )
+    setUiLanguage(next.locale);
   input.lang = prefs.language === "auto" ? "" : prefs.language;
   refresh();
   if (

@@ -1,20 +1,64 @@
 const { whisperLanguage } = require("./languages");
 const { translate } = require("./i18n");
+const { createLogger, sanitizeUrl } = require("./logger");
+
+const log = createLogger("local-services");
 // The only configurable part of a local endpoint is its TCP port. Never follow
 // redirects, send API credentials or route local requests through a hosted fallback.
 const ports = { studio: 8080, whisper: 8178, minicpm: 9060, ollama: 11434 };
-function endpoint(name, env = process.env) {
+const runtimeEndpoints = new Map();
+function setServiceEndpoint(name, url) {
   if (!Object.hasOwn(ports, name)) throw Error("Unknown local service.");
-  const port =
-    env["OPENSKY_" + name.toUpperCase() + "_PORT"] || String(ports[name]);
+  if (!url) {
+    runtimeEndpoints.delete(name);
+    log.debug("Cleared runtime endpoint", { service: name });
+    return;
+  }
+  const parsed = new URL(url);
+  if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1")
+    throw Error("Local service endpoint must stay on 127.0.0.1.");
+  runtimeEndpoints.set(name, String(url).replace(/\/+$/, ""));
+  log.debug("Updated runtime endpoint", {
+    service: name,
+    url: sanitizeUrl(url),
+  });
+}
+function clearServiceEndpoints() {
+  runtimeEndpoints.clear();
+}
+function endpoint(name, env) {
+  if (!Object.hasOwn(ports, name)) throw Error("Unknown local service.");
+  if (env === undefined && runtimeEndpoints.has(name))
+    return runtimeEndpoints.get(name);
+  const source = env || process.env;
+  const upper = name.toUpperCase();
+  const port = source["LOFT_" + upper + "_PORT"] || String(ports[name]);
   if (!/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535)
     throw Error("Invalid local port for " + name + ".");
   return "http://127.0.0.1:" + port;
 }
-// The speech server packaged with Opensky. Without it, people run their own.
+const metadataCacheTtl = 60000;
+let metadataCache = new WeakMap();
+function clearLocalCache() {
+  metadataCache = new WeakMap();
+}
+function cacheBucket(request) {
+  if (typeof request !== "function") return null;
+  let bucket = metadataCache.get(request);
+  if (!bucket) {
+    bucket = new Map();
+    metadataCache.set(request, bucket);
+  }
+  return bucket;
+}
+// The speech server packaged with Loft. Without it, people run their own.
 let packaged = null;
 function usePackagedWhisper(server) {
   packaged = server;
+}
+let serviceStarter = null;
+function useServiceStarter(fn) {
+  serviceStarter = typeof fn === "function" ? fn : null;
 }
 class WhisperUnavailable extends Error {
   constructor(
@@ -61,6 +105,12 @@ function studioId(id) {
   );
 }
 async function studioModel(request = fetch, signal) {
+  signal?.throwIfAborted();
+  const key = "studio:" + endpoint("studio");
+  const bucket = cacheBucket(request);
+  const cached = bucket?.get(key);
+  if (cached && cached.expires > Date.now()) return cached.value;
+
   const fail =
     "Load a vision model in MonstarX Studio and check its local API on " +
     endpoint("studio") +
@@ -75,18 +125,42 @@ async function studioModel(request = fetch, signal) {
     throw Error(
       "This Studio model can’t see the screen. For Qwen4, choose 10 GB Memory Saver or turn it off.",
     );
+  bucket?.set(key, {
+    value: entry.id,
+    expires: Date.now() + metadataCacheTtl,
+  });
   return entry.id;
 }
 async function verifyOllama(model, request = fetch, signal) {
+  signal?.throwIfAborted();
   if (!localModel(model))
     throw Error("Choose a locally installed Ollama model.");
-  const info = await get("ollama", "/api/show", request, signal, {
-    model,
-  }).catch(() => {
-    throw Error(
-      "Start Ollama and install " + model + " before sending a screenshot.",
-    );
-  });
+  const key = "ollama:" + endpoint("ollama") + ":" + model;
+  const bucket = cacheBucket(request);
+  const cached = bucket?.get(key);
+  if (cached && cached.expires > Date.now()) return;
+
+  const probe = () =>
+    get("ollama", "/api/show", request, signal, {
+      model,
+    });
+  let info;
+  try {
+    info = await probe();
+  } catch {
+    if (serviceStarter && !signal?.aborted) {
+      const started = await serviceStarter("ollama", {
+        request,
+        signal,
+        currentUrl: endpoint("ollama"),
+      }).catch(() => null);
+      if (started) info = await probe().catch(() => null);
+    }
+    if (!info)
+      throw Error(
+        "Start Ollama and install " + model + " before sending a screenshot.",
+      );
+  }
   if (info?.remote_host || info?.remote_model)
     throw Error("Ollama cloud models are disabled in local mode.");
   if (
@@ -94,41 +168,66 @@ async function verifyOllama(model, request = fetch, signal) {
     !info.capabilities.includes("vision")
   )
     throw Error("Choose an installed Ollama model with vision support.");
+  bucket?.set("ollama:" + endpoint("ollama") + ":" + model, {
+    value: true,
+    expires: Date.now() + metadataCacheTtl,
+  });
 }
 async function ready(name, request = fetch, signal) {
   if (name === "whisper" && packaged) {
     // Never look for another speech server when this installation is damaged.
     if (packaged.incomplete)
       throw new WhisperUnavailable(
-        "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.",
+        "Part of Loft’s voice is missing. Install Loft again to use it. You can still type.",
       );
     const url = await packaged.start().catch(() => {
       throw new WhisperUnavailable(
-        "Voice couldn’t start. Try again, or reopen Opensky. You can still type.",
+        "Voice couldn’t start. Try again, or reopen Loft. You can still type.",
       );
     });
     signal?.throwIfAborted();
     return url;
   }
-  const health = await get(name, "/health", request, signal).catch((error) => {
-    if (name !== "whisper") return null;
-    signal?.throwIfAborted();
-    if (error instanceof WhisperUnavailable) throw error;
-    if (error instanceof SyntaxError) throw new WhisperUnavailable();
-    throw new WhisperUnavailable(
-      error.name === "TimeoutError"
-        ? "whisper-server at {url} timed out. Wait for the model to load, then refresh."
-        : "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.",
-    );
-  });
+  let health;
+  try {
+    health = await get(name, "/health", request, signal);
+  } catch (error) {
+    if (name !== "whisper") health = null;
+    else {
+      if (serviceStarter && !signal?.aborted) {
+        const started = await serviceStarter("whisper", {
+          request,
+          signal,
+          currentUrl: endpoint("whisper"),
+        }).catch(() => null);
+        if (started) return started;
+      }
+      signal?.throwIfAborted();
+      if (error instanceof WhisperUnavailable) throw error;
+      if (error instanceof SyntaxError) throw new WhisperUnavailable();
+      throw new WhisperUnavailable(
+        error.name === "TimeoutError"
+          ? "whisper-server at {url} timed out. Wait for the model to load, then refresh."
+          : "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.",
+      );
+    }
+  }
   if (name === "whisper") {
-    if (health?.status !== "ok") throw new WhisperUnavailable();
-    return;
+    if (health?.status === "ok") return endpoint("whisper");
+    if (serviceStarter && !signal?.aborted) {
+      const started = await serviceStarter("whisper", {
+        request,
+        signal,
+        currentUrl: endpoint("whisper"),
+      }).catch(() => null);
+      if (started) return started;
+    }
+    throw new WhisperUnavailable();
   }
   if (
     health?.status !== "ok" ||
     (name === "minicpm" &&
-      (health.engine !== "comni" || health.opensky_local !== true))
+      (health.engine !== "comni" || health.loft_local !== true))
   ) {
     throw Error(
       "Start Studio’s loopback-only MiniCPM server on " +
@@ -184,7 +283,18 @@ async function discover(provider, request = fetch, checkSpeech = true) {
   try {
     if (provider === "studio") result.models = [await studioModel(request)];
     else if (provider === "ollama") {
-      const list = await get("ollama", "/api/tags", request);
+      let list;
+      try {
+        list = await get("ollama", "/api/tags", request);
+      } catch (err) {
+        if (!serviceStarter) throw err;
+        const started = await serviceStarter("ollama", {
+          request,
+          currentUrl: endpoint("ollama"),
+        }).catch(() => null);
+        if (!started) throw err;
+        list = await get("ollama", "/api/tags", request);
+      }
       const models = Array.isArray(list?.models) ? list.models : [];
       result.models = models
         .filter(
@@ -238,7 +348,9 @@ async function transcribe(wav, request, signal, language, tr) {
   const server = packaged;
   const url = server
     ? await ready("whisper", request, signal)
-    : endpoint("whisper");
+    : serviceStarter
+      ? (await ready("whisper", request, signal)) || endpoint("whisper")
+      : endpoint("whisper");
   const form = new FormData();
   form.append(
     "file",
@@ -263,12 +375,20 @@ async function transcribe(wav, request, signal, language, tr) {
       "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.",
       tr,
     );
+  const startedAt = Date.now();
   const res = await request(url + "/inference", {
     method: "POST",
     body: form,
     redirect: "error",
     signal: requestSignal,
   }).catch((error) => {
+    if (signal?.aborted) {
+      log.debug("Whisper inference aborted");
+    } else {
+      log.warn("Whisper inference failed", {
+        error: error?.message || String(error),
+      });
+    }
     if (error.message === "fetch failed")
       throw Error(
         server
@@ -286,6 +406,11 @@ async function transcribe(wav, request, signal, language, tr) {
   });
   const text = data?.text;
   if (typeof text !== "string") throw Error("Missing local transcript.");
+  log.debug("Whisper transcription completed", {
+    ms: Date.now() - startedAt,
+    language: token,
+    chars: text.trim().length,
+  });
   const trimmed = text
     .trim()
     .replace(/[.!?。]+$/u, "")
@@ -300,6 +425,9 @@ async function transcribe(wav, request, signal, language, tr) {
 module.exports = {
   WhisperUnavailable,
   usePackagedWhisper,
+  useServiceStarter,
+  setServiceEndpoint,
+  clearServiceEndpoints,
   studioId,
   endpoint,
   localModel,
@@ -308,6 +436,7 @@ module.exports = {
   localSetup,
   studioModel,
   verifyOllama,
+  clearLocalCache,
   transcribe,
   timeoutError,
 };

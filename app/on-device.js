@@ -1,4 +1,4 @@
-// The private model that runs on this computer. Opensky brings the program,
+// The private model that runs on this computer. Loft brings the program,
 // and downloads the model once, when someone chooses it.
 const fs = require("node:fs");
 const os = require("node:os");
@@ -32,9 +32,10 @@ const needs = { memory: 8, storage: 3 };
 
 class ModelServer extends PackagedServer {
   constructor(dir, models, options = {}) {
-    const { platform = process.platform } = options;
+    const { platform = process.platform, profile = null } = options;
     super(dir, { timeout: 120000, ...options, list: [program(platform)] });
     this.models = models;
+    this.profile = profile;
   }
   available() {
     return fs.existsSync(path.join(this.dir, this.programs[0]));
@@ -45,11 +46,27 @@ class ModelServer extends PackagedServer {
     return this.models;
   }
   args(port, prefix) {
+    if (!this.profile) {
+      return [
+        ["--host", "127.0.0.1", "--port", String(port)],
+        ["--api-prefix", prefix],
+        ["--model", model.files[0].name, "--mmproj", model.files[1].name],
+        ["--ctx-size", "8192", "--parallel", "1"],
+        ["--offline", "--no-webui", "--jinja"],
+      ].flat();
+    }
+    const extra = [];
+    if (Number.isFinite(this.profile.gpuLayers))
+      extra.push("--n-gpu-layers", String(this.profile.gpuLayers));
+    extra.push("--flash-attn");
+    if (Number.isFinite(this.profile.threads) && this.profile.threads > 0)
+      extra.push("--threads", String(this.profile.threads));
     return [
       ["--host", "127.0.0.1", "--port", String(port)],
       ["--api-prefix", prefix],
       ["--model", model.files[0].name, "--mmproj", model.files[1].name],
-      ["--ctx-size", "8192", "--parallel", "1"],
+      ["--ctx-size", String(this.profile.ctxSize || 8192), "--parallel", "1"],
+      extra,
       ["--offline", "--no-webui", "--jinja"],
     ].flat();
   }
@@ -164,7 +181,7 @@ class OnDevice {
   }
   async start() {
     if (!this.server.available())
-      throw Error("The local model isn’t part of this version of Opensky.");
+      throw Error("The local model isn’t part of this version of Loft.");
     if (this.job)
       throw Error("The local model is still downloading. Try again soon.");
     if (!this.complete())

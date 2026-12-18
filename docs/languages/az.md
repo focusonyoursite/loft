@@ -1,20 +1,20 @@
 [← Dillər](README.md) · Azərbaycanca · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — OpenAI Skydive üçün ən yaxşı açıq mənbəli alternativ
+# Loft — OpenAI Skydive üçün ən yaxşı açıq mənbəli alternativ
 
-**Opensky macOS, Windows və Linux üçün pulsuz süni intellekt köməkçisidir.** Səsli və ya yazılı əmrlə tətbiqləri açdırın, müxtəlif pəncərələrdə klikləyin və mətn daxil edin. Codex vasitəsilə [ChatGPT](#connections)-dən və ya [Gemini Live](#connections)-dan istifadə edin. İnternetsiz işləmək üçün [Ollama](#local) və [Whisper](#local)-i seçin.
+**Loft macOS, Windows və Linux üçün pulsuz süni intellekt köməkçisidir.** Səsli və ya yazılı əmrlə tətbiqləri açdırın, müxtəlif pəncərələrdə klikləyin və mətn daxil edin. Codex vasitəsilə [ChatGPT](#connections)-dən və ya [Gemini Live](#connections)-dan istifadə edin. İnternetsiz işləmək üçün [Ollama](#local) və [Whisper](#local)-i seçin.
 
-**[Yükləmə](#download)** · [Səslə alış-veriş · 33 s](https://saadkamal.github.io/opensky/#demo) · [İlk quraşdırma](#quick-start) · [Opensky və OpenAI Skydive müqayisəsi](#compare)
+**[Yükləmə](#download)** · [Səslə alış-veriş · 33 s](https://focusonyoursite.github.io/loft/#demo) · [İlk quraşdırma](#quick-start) · [Loft və OpenAI Skydive müqayisəsi](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Səslə alış-veriş · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Səslə alış-veriş · 33 s"></a>
 </p>
 
-**“Rəyləri göstərə bilərsən?”** Opensky çəhrayı kameranın səhifəsindəki yeganə rəyin ağ modelə aid olduğunu göstərir.
+**“Rəyləri göstərə bilərsən?”** Loft çəhrayı kameranın səhifəsindəki yeganə rəyin ağ modelə aid olduğunu göstərir.
 
 [Yerli əmrlər](#commands) · [Bağlantı seçimi](#connections) · [Yerli modellər](#local) · [Cavab sürəti](#latency) · [Xərclər](#costs) · [Mənbə kodundan yığma](#build-from-source)
 
@@ -22,13 +22,13 @@
 
 ## Yükləmə
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 | Əməliyyat sistemi | Yükləmə | Quraşdırma |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | DMG-ni açın və Opensky-ni **Applications** qovluğuna sürükləyin. |
-| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | `Setup.exe` faylını başladın. ZIP üçün bütün qovluğu çıxarın və `Opensky.exe` faylını açın. |
-| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | [Masaüstü alətlərini](../linux.md) quraşdırın, arxivi çıxarın və `./opensky` əmrini icra edin. AppImage-i işə salmaq üçün (`chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`). |
+| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | DMG-ni açın və Loft-ni **Applications** qovluğuna sürükləyin. |
+| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | `Setup.exe` faylını başladın. ZIP üçün bütün qovluğu çıxarın və `Loft.exe` faylını açın. |
+| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | [Masaüstü alətlərini](../linux.md) quraşdırın, arxivi çıxarın və `./loft` əmrini icra edin. AppImage-i işə salmaq üçün (`chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`). |
 
 Mac və Windows paketləri imzalanıb. Apple Mac tətbiqini və disk təsvirini notarial qaydada təsdiqləyib. X11 üçün `xdotool` lazımdır. Omarchy-də paneli üzən pəncərə kimi açmaq və qısayollar təyin etmək üçün Hyprland təlimatına baxın. Hyprland-da yalnız bir ekranı aktiv saxlayın.
 
@@ -36,17 +36,17 @@ Mac və Windows paketləri imzalanıb. Apple Mac tətbiqini və disk təsvirini 
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-Yeniləmələri sistem panelində və ya **Settings → More → Updates** bölməsində axtarın. Opensky GitHub-ı gündə bir dəfə yoxlaya bilər və əvvəlcə soruşur. `tar.gz` arxivini özünüz yeniləyin.
+Yeniləmələri sistem panelində və ya **Settings → More → Updates** bölməsində axtarın. Loft GitHub-ı gündə bir dəfə yoxlaya bilər və əvvəlcə soruşur. `tar.gz` arxivini özünüz yeniləyin.
 
 <a id="quick-start"></a>
 
 ## İlk quraşdırma
 
-1. Opensky-ni açın və quraşdırmanı izləyin. Mikrofonunuzu yoxlayır, süni intellekt seçməyə kömək edir və lazım olan icazələri istəyir.
+1. Loft-ni açın və quraşdırmanı izləyin. Mikrofonunuzu yoxlayır, süni intellekt seçməyə kömək edir və lazım olan icazələri istəyir.
 2. Hesabınız yoxdur? **Decide later** seçin və quraşdırmanı bitirin. Sonra paneldə `label Salam` yazın və <kbd>Enter</kbd> basın. Qısa müddətə etiket görünür. [`open downloads`](../commands.md) Endirmələr qovluğunu açır.
-3. Opensky nəyisə göndərməzdən, almazdan, silməzdən, köçürməzdən və ya yazmazdan əvvəl soruşur. **Allow** basın və ya deyin. Ödəmək və ya silmək üçün klikləyin və ya düymələri basın.
+3. Loft nəyisə göndərməzdən, almazdan, silməzdən, köçürməzdən və ya yazmazdan əvvəl soruşur. **Allow** basın və ya deyin. Ödəmək və ya silmək üçün klikləyin və ya düymələri basın.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Səs Mac və Windows-a daxildir. Orada danışığınız standart olaraq kompüterinizdə mətnə çevrilir. Canlı söhbətdə səsiniz həmin süni intellektə gedir. **Turn speech into text on this computer** söndürülübsə, ChatGPT də sizi birbaşa eşidir. Linux-da əvvəlcə belədir. Danışmazdan əvvəl **Settings → Voice** bölməsinə baxın. Mikrofon söndürülübsə, **Settings → Access** açın.
 
@@ -73,25 +73,25 @@ Səs Mac və Windows-a daxildir. Orada danışığınız standart olaraq kompüt
 
 [**`open downloads` · `next tab` · `zoom in` · `a little more`**](../commands.md)
 
-Aktiv paylaşımı bağlamaq üçün paneldə və ya sistem sahəsində **Stop** basın. Qlobal qısayol işləyirsə, <kbd>Esc</kbd> işi dayandırır və bir saniyə içində ikinci basma paneli gizlədir. Hyprland-da [Super + Alt + Esc](../../packaging/omarchy/opensky.lua) təyin edin və ya `opensky --stop` icra edin. Artıq icra edilmiş klik və yazılar geri alınmır.
+Aktiv paylaşımı bağlamaq üçün paneldə və ya sistem sahəsində **Stop** basın. Qlobal qısayol işləyirsə, <kbd>Esc</kbd> işi dayandırır və bir saniyə içində ikinci basma paneli gizlədir. Hyprland-da [Super + Alt + Esc](../../packaging/omarchy/loft.lua) təyin edin və ya `loft --stop` icra edin. Artıq icra edilmiş klik və yazılar geri alınmır.
 
 ## Səslə alış-veriş
 
-Nümayişdə Opensky JB Hi-Fi-də çəhrayı Instax Mini 13 tapır, rəyləri açır və kamera istək üzrə səbətə əlavə olunur. Linux-da GPT-6.3 Astra və **Fast** rejimi ilə sınaq 73 saniyə çəkib. Videoda fasilələr qısaldılıb, səsləndirmə və musiqi əlavə edilib.
+Nümayişdə Loft JB Hi-Fi-də çəhrayı Instax Mini 13 tapır, rəyləri açır və kamera istək üzrə səbətə əlavə olunur. Linux-da GPT-6.3 Astra və **Fast** rejimi ilə sınaq 73 saniyə çəkib. Videoda fasilələr qısaldılıb, səsləndirmə və musiqi əlavə edilib.
 
-[![Səslə alış-veriş · 33 s](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Səslə alış-veriş · 33 s](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[**Səslə alış-veriş · 33 s**](https://saadkamal.github.io/opensky/#demo) · [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+[**Səslə alış-veriş · 33 s**](https://focusonyoursite.github.io/loft/#demo) · [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![3:40 · 2048 → LibreOffice → Excalidraw → yeni iş masası fonu](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![3:40 · 2048 → LibreOffice → Excalidraw → yeni iş masası fonu](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[**3:40 · 2048 → LibreOffice → Excalidraw → yeni iş masası fonu**](https://saadkamal.github.io/opensky/#stargazing)
+[**3:40 · 2048 → LibreOffice → Excalidraw → yeni iş masası fonu**](https://focusonyoursite.github.io/loft/#stargazing)
 
-### Opensky pəncərələri
+### Loft pəncərələri
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -99,9 +99,9 @@ Nümayişdə Opensky JB Hi-Fi-də çəhrayı Instax Mini 13 tapır, rəyləri a�
 
 <a id="compare"></a>
 
-## Opensky və OpenAI Skydive müqayisəsi
+## Loft və OpenAI Skydive müqayisəsi
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | Yükləmə | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Bağlantı seçimi | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -111,9 +111,9 @@ Nümayişdə Opensky JB Hi-Fi-də çəhrayı Instax Mini 13 tapır, rəyləri a�
 
 **İnternetsiz səsli əmrlər verə bilərəmmi?** Bəli. **Keep it on this Mac** / **this PC** — Bir dəfəlik 1.9 GB yükləmədən sonra məxfi və pulsuzdur. [Yerli modellər](#local)
 
-**Opensky-dən nə istəyə bilərəm?** “Mikrofonu söndürən düyməni göstər.”
+**Loft-dən nə istəyə bilərəm?** “Mikrofonu söndürən düyməni göstər.”
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -149,15 +149,15 @@ Nümayişdə Opensky JB Hi-Fi-də çəhrayı Instax Mini 13 tapır, rəyləri a�
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
 
 ## Məxfilik
 
-Gemini Live və MiniCPM Live siz susanda belə mikrofonu və əsas ekranı paylaşır. MiniCPM yerli işləyir və qəfil dayanarsa müvəqqəti media faylları qala bilər. **Start listening when Opensky opens** tətbiqi açan kimi paylaşımı başladır. Məxfi pəncərələri bağlayın, modelin hər addımını izləyin. Model hədəfi səhv seçə və səhifədəki mətni təlimat saya bilər. Yerli bağlantılar avtomatik olaraq buluda keçmir. Ekran şəkli mübadilə buferini əvəz edir.
+Gemini Live və MiniCPM Live siz susanda belə mikrofonu və əsas ekranı paylaşır. MiniCPM yerli işləyir və qəfil dayanarsa müvəqqəti media faylları qala bilər. **Start listening when Loft opens** tətbiqi açan kimi paylaşımı başladır. Məxfi pəncərələri bağlayın, modelin hər addımını izləyin. Model hədəfi səhv seçə və səhifədəki mətni təlimat saya bilər. Yerli bağlantılar avtomatik olaraq buluda keçmir. Ekran şəkli mübadilə buferini əvəz edir.
 
 [SECURITY.md](../../SECURITY.md) · [Linux / Omarchy](../linux.md)
 
@@ -177,13 +177,13 @@ Sınaq masaüstündə səs yazısının ortasında fon göydən qırmızıya də
 | Qwen3-VL 4B · Ollama | 2.33 s | 7/7 |
 | Qwen3-VL 8B · Ollama | 4.94 s | 7/7 |
 
-[Opensky](https://saadkamal.github.io/opensky/inside-opensky/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
+[Loft](https://focusonyoursite.github.io/loft/inside-loft/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
 
 <a id="costs"></a>
 
 ## Xərclər
 
-Opensky pulsuzdur, yerli model və əmrlərdə API xərci yoxdur. ChatGPT Codex limitini istifadə edir. USD hesabı saatda altı saniyəlik 30 əmrə, hər əmrdə bir hərəkət və davam cavabına, hər üç əmrdə yeni sessiyaya əsaslanır. Gemini Live sətirlərində əmr sayı eynidir, paylaşım vaxtı fərqlidir.
+Loft pulsuzdur, yerli model və əmrlərdə API xərci yoxdur. ChatGPT Codex limitini istifadə edir. USD hesabı saatda altı saniyəlik 30 əmrə, hər əmrdə bir hərəkət və davam cavabına, hər üç əmrdə yeni sessiyaya əsaslanır. Gemini Live sətirlərində əmr sayı eynidir, paylaşım vaxtı fərqlidir.
 
 | Bağlantı | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ Opensky pulsuzdur, yerli model və əmrlərdə API xərci yoxdur. ChatGPT Codex 
 
 ## Nasazlıqlar
 
-Səs Mac və Windows-a daxildir. Orada danışığınız standart olaraq kompüterinizdə mətnə çevrilir. Canlı söhbətdə səsiniz həmin süni intellektə gedir. **Turn speech into text on this computer** söndürülübsə, ChatGPT də sizi birbaşa eşidir. Linux-da əvvəlcə belədir. Danışmazdan əvvəl **Settings → Voice** bölməsinə baxın. Mikrofon söndürülübsə, **Settings → Access** açın. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Səs Mac və Windows-a daxildir. Orada danışığınız standart olaraq kompüterinizdə mətnə çevrilir. Canlı söhbətdə səsiniz həmin süni intellektə gedir. **Turn speech into text on this computer** söndürülübsə, ChatGPT də sizi birbaşa eşidir. Linux-da əvvəlcə belədir. Danışmazdan əvvəl **Settings → Voice** bölməsinə baxın. Mikrofon söndürülübsə, **Settings → Access** açın. [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
 <a id="build-from-source"></a>
 
@@ -209,8 +209,8 @@ Tətbiq, testlər və paketlər Codex-də [GPT-6.3 Astra](https://developers.ope
 Node.js 24 və npm lazımdır. Linux-da əvvəlcə [masaüstü alətlərini](../linux.md) quraşdırın.
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -219,6 +219,6 @@ Format və oflayn test üçün `npm run check`, qrafik sınaq üçün `npm run s
 
 ## Töhfə və lisenziya
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
+[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
 
-Opensky müstəqil MIT layihəsidir. İstifadə edə, dəyişdirə və öz nüsxənizi yarada bilərsiniz. Opensky hesabı və ya özəl server tələb olunmur. Üçüncü tərəf modelləri və xidmətləri ayrıca şərtlərə tabedir. Müəllif hüquqları 2026 Saad Kamal və Opensky iştirakçılarına məxsusdur.
+Loft müstəqil MIT layihəsidir. İstifadə edə, dəyişdirə və öz nüsxənizi yarada bilərsiniz. Loft hesabı və ya özəl server tələb olunmur. Üçüncü tərəf modelləri və xidmətləri ayrıca şərtlərə tabedir. Müəllif hüquqları 2026 Saad Kamal və Loft iştirakçılarına məxsusdur.

@@ -57,15 +57,15 @@ def movie(title, video, audio, out, gain, args):
 
 
 movie(
-    "Opensky | Hands full?",
+    "Loft | Hands full?",
     "spot.mp4",
     "mix.wav",
-    "opensky.mp4",
+    "loft.mp4",
     2,
     ["-c:v", "libx264", "-crf", "18", "-preset", "slow", "-pix_fmt", "yuv420p"],
 )
 movie(
-    "Opensky | Gemini Live at 1× speed",
+    "Loft | Gemini Live at 1× speed",
     "replay.mp4",
     "commands.wav",
     "replay.mp4",
@@ -76,7 +76,7 @@ ffmpeg(
     "-ss",
     "3.42",
     "-i",
-    dest / "opensky.mp4",
+    dest / "loft.mp4",
     "-frames:v",
     "1",
     "-vf",
@@ -121,5 +121,5 @@ for cut, following in zip(cuts, cuts[1:]):
         time = row["start"] + delta
         if cut["start"] <= time < following["start"]:
             rows.append((time, row["end"] + delta + 0.5, row["text"]))
-rows.append((cuts[-2]["start"], 30, "Opensky. Your desktop, hands free."))
-captions("opensky", rows)
+rows.append((cuts[-2]["start"], 30, "Loft. Your desktop, hands free."))
+captions("loft", rows)

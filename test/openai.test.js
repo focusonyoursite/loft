@@ -165,3 +165,80 @@ test("OpenAI and Google only get the words, never the recording", async () => {
     assert(!sent[0].includes("YXVkaW8="));
   }
 });
+
+test("Google runs streamed tool calls even when finish_reason is stop", async () => {
+  const acts = [];
+  const done = [];
+  let turn = 0;
+  const toolArgs = JSON.stringify({
+    steps: [
+      { action: "click", x: 400, y: 41, effect: "none" },
+      { action: "type", text: "Recycle Bin", effect: "none" },
+      { action: "press", text: "enter", effect: "none" },
+    ],
+  });
+  const sse = (chunks) =>
+    new Response(
+      chunks.map((c) => "data: " + JSON.stringify(c) + "\n\n").join(""),
+      {
+        headers: { "Content-Type": "text/event-stream" },
+      },
+    );
+  const bot = new Google(
+    "synthetic",
+    {
+      model: "gemini-4-neon",
+      preferences: "",
+      arm() {},
+      cancel() {},
+      status() {},
+      frame: async () => "data:image/jpeg;base64,frame",
+      act: async (steps) => {
+        acts.push(steps);
+        return "Executed";
+      },
+      error: assert.fail,
+      done: (text) => done.push(text),
+    },
+    async () => {
+      turn++;
+      return turn === 1
+        ? sse([
+            {
+              choices: [
+                {
+                  index: 0,
+                  delta: {
+                    role: "assistant",
+                    tool_calls: [
+                      {
+                        index: 0,
+                        id: "call_google_stop",
+                        type: "function",
+                        function: { name: "desktop", arguments: toolArgs },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+            { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+          ])
+        : sse([
+            {
+              choices: [
+                {
+                  index: 0,
+                  delta: { role: "assistant", content: "Opened Recycle Bin." },
+                  finish_reason: "stop",
+                },
+              ],
+            },
+          ]);
+    },
+  );
+  await bot.ask("Open Recycle Bin");
+  assert.equal(acts.length, 1);
+  assert.equal(acts[0][1].text, "Recycle Bin");
+  assert.deepEqual(done, ["Opened Recycle Bin."]);
+});

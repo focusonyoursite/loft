@@ -9,14 +9,51 @@ const bare = (text) =>
     .replace(/[’']/g, "")
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
-const refusals = ["no", "cancel", "stop", "dont", "no thanks", "dont do it"];
+const refusals = [
+  "no",
+  "cancel",
+  "stop",
+  "dont",
+  "no thanks",
+  "dont do it",
+  "nee",
+  "annuleer",
+  "annuleren",
+  "niet doen",
+  "weiger",
+  "afbreken",
+  "laat maar",
+];
+const approvals = [
+  "allow",
+  "confirm",
+  "approve",
+  "proceed",
+  "enter",
+  "go ahead",
+  "toestaan",
+  "akkoord",
+  "bevestig",
+  "bevestigen",
+  "ja doe maar",
+  "doorgaan",
+  "doe maar",
+];
 
-// “Allow” counts only as the whole sentence. Saying no is easier on purpose.
-function spokenAnswer(text, { yes, no }) {
+// Only whole utterances count. Refusals win everywhere; high-risk steps require
+// a configured multi-word passphrase when voice approval is enabled.
+function spokenAnswer(text, { yes, no, hand = false, passphrase = "" } = {}) {
   const said = bare(text);
   if (!said) return null;
-  if ([bare(no), ...refusals].includes(said)) return false;
-  return said === bare(yes) || said === "allow" ? true : null;
+  if ([bare(no), ...refusals].filter(Boolean).includes(said)) return false;
+  if (hand) {
+    const pass = bare(passphrase);
+    const words = pass.split(" ").filter(Boolean);
+    if (words.length < 2) return null;
+    return said === pass ? true : null;
+  }
+  if (said === bare(yes) || approvals.includes(said)) return true;
+  return null;
 }
 
 class Answer {

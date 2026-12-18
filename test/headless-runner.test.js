@@ -428,7 +428,7 @@ function fakeSpawn(calls) {
 }
 
 test("open uses fixed tables per platform without a shell", async () => {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-open-"));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "loft-open-"));
   fs.mkdirSync(path.join(home, "Downloads"));
   const calls = [];
   const exec = async (file, args) => calls.push([file, ...args]);

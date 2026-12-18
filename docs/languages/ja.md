@@ -1,20 +1,20 @@
 [← 言語一覧](README.md) · 日本語 · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — OpenAI Skydive に代わる最高のオープンソースアプリ
+# Loft — OpenAI Skydive に代わる最高のオープンソースアプリ
 
-**Opensky は macOS、Windows、Linux で使える無料のデスクトップ AI エージェントです。** 音声やテキストで頼むと、アプリを開いたり、複数のウィンドウをまたいでクリックや文字入力をしたりできます。Codex 経由で [ChatGPT](#connections) を使うことも、[Gemini Live](#connections) を選ぶこともできます。[Ollama](#local) と [Whisper](#local) を組み合わせればオフラインでも動作します。
+**Loft は macOS、Windows、Linux で使える無料のデスクトップ AI エージェントです。** 音声やテキストで頼むと、アプリを開いたり、複数のウィンドウをまたいでクリックや文字入力をしたりできます。Codex 経由で [ChatGPT](#connections) を使うことも、[Gemini Live](#connections) を選ぶこともできます。[Ollama](#local) と [Whisper](#local) を組み合わせればオフラインでも動作します。
 
-**[ダウンロード](#download)** · [音声で買い物 · 33 秒](https://saadkamal.github.io/opensky/#demo) · [クイックスタート](#quick-start) · [Opensky と OpenAI Skydive の違い](#compare)
+**[ダウンロード](#download)** · [音声で買い物 · 33 秒](https://focusonyoursite.github.io/loft/#demo) · [クイックスタート](#quick-start) · [Loft と OpenAI Skydive の違い](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="音声で買い物 · 33 秒"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="音声で買い物 · 33 秒"></a>
 </p>
 
-**「レビューを見せてくれる？」** Opensky はピンクのカメラのページでレビューを1件見つけ、白いモデルについての投稿だと教えてくれます。
+**「レビューを見せてくれる？」** Loft はピンクのカメラのページでレビューを1件見つけ、白いモデルについての投稿だと教えてくれます。
 
 [接続先とモデル](#connections) · [ローカルで動かす](#local) · [応答速度](#latency) · [料金](#costs) · [ソースからビルド](#build-from-source)
 
@@ -22,17 +22,17 @@
 
 ## ダウンロード
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-更新はトレイまたは **Settings → More → Updates** から確認できます。Opensky は 1 日 1 回 GitHub を確認できますが、その前にたずねます。`tar.gz` 版は手動で更新してください。
+更新はトレイまたは **Settings → More → Updates** から確認できます。Loft は 1 日 1 回 GitHub を確認できますが、その前にたずねます。`tar.gz` 版は手動で更新してください。
 
 | OS | ダウンロード | インストール |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [DMG](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | DMG を開き、Opensky を **Applications** にドラッグします。 |
-| Windows · x64 · 0.9.0 | [Setup EXE](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | セットアップを実行します。ZIP の場合はフォルダー全体を展開し、`Opensky.exe` を開きます。 |
-| Linux · x64 · 0.9.0 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | AppImage の場合 `chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`. **tar.gz** · [デスクトップ用ツール](../linux.md)を導入し、展開したフォルダーで `./opensky` を実行します。 |
+| macOS · Apple Silicon · 0.9.0 | [DMG](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | DMG を開き、Loft を **Applications** にドラッグします。 |
+| Windows · x64 · 0.9.0 | [Setup EXE](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | セットアップを実行します。ZIP の場合はフォルダー全体を展開し、`Loft.exe` を開きます。 |
+| Linux · x64 · 0.9.0 | [AppImage](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | AppImage の場合 `chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`. **tar.gz** · [デスクトップ用ツール](../linux.md)を導入し、展開したフォルダーで `./loft` を実行します。 |
 
 Mac と Windows の配布物は署名済みです。Mac のアプリとディスクイメージは Apple の公証も済んでいます。X11 では `xdotool` が必要です。Omarchy / Hyprland では、ディスプレイを 1 台だけ有効にしてください。
 
@@ -40,30 +40,30 @@ Mac と Windows の配布物は署名済みです。Mac のアプリとディス
 
 ## 音声で買い物
 
-JB Hi-Fi でピンクの Instax Mini 13 を探し、レビューを開いて、指定したカメラをカートに入れるよう頼みました。操作は購入前に止めています。字幕付きのデモは 33 秒です。Linux で ChatGPT と GPT-6.3 Astra の **Fast** を使った実際の実行は 73 秒で、動画では待ち時間を短縮し、合成音声と音楽を追加しました。[MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+JB Hi-Fi でピンクの Instax Mini 13 を探し、レビューを開いて、指定したカメラをカートに入れるよう頼みました。操作は購入前に止めています。字幕付きのデモは 33 秒です。Linux で ChatGPT と GPT-6.3 Astra の **Fast** を使った実際の実行は 73 秒で、動画では待ち時間を短縮し、合成音声と音楽を追加しました。[MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![音声で買い物](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![音声で買い物](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[![デスクトップのデモ · 3 分 40 秒 · 2048 → LibreOffice → Excalidraw → 壁紙](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![デスクトップのデモ · 3 分 40 秒 · 2048 → LibreOffice → Excalidraw → 壁紙](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[デスクトップのデモ · 3 分 40 秒 · 2048 → LibreOffice → Excalidraw → 壁紙](https://saadkamal.github.io/opensky/#stargazing)
+[デスクトップのデモ · 3 分 40 秒 · 2048 → LibreOffice → Excalidraw → 壁紙](https://focusonyoursite.github.io/loft/#stargazing)
 
 <a id="quick-start"></a>
 
 ## クイックスタート
 
-1. Opensky を開き、セットアップに沿って進みます。マイクを試し、AI を選び、必要な許可を設定できます。
+1. Loft を開き、セットアップに沿って進みます。マイクを試し、AI を選び、必要な許可を設定できます。
 2. アカウントがない場合は **Decide later** を選び、セットアップを最後まで進めます。次にバーに `label こんにちは` と入力して <kbd>Enter</kbd> を押すと、ラベルが少しのあいだ表示されます。[`open downloads`](../commands.md) でダウンロードフォルダーが開きます。
-3. 送信、購入、削除、移動、録画の前には Opensky が確認します。**Allow** を押すか、声で伝えます。支払いと削除にはクリックかキー操作が必要です。
+3. 送信、購入、削除、移動、録画の前には Loft が確認します。**Allow** を押すか、声で伝えます。支払いと削除にはクリックかキー操作が必要です。
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Mac と Windows では音声機能が含まれています。標準では、話した内容はお使いのパソコンで文字になります。ライブ会話では、声がその AI に送られます。**Turn speech into text on this computer** がオフのときは ChatGPT も声を直接聞きます。Linux では最初オフです。話す前に **Settings → Voice** を確認してください。マイクがオフの場合は **Settings → Access** を開きます。
 
 > [!IMPORTANT]
-> バーやトレイの **Stop** でセッションを終了できます。グローバルショートカットが有効なら <kbd>Esc</kbd> で作業を中断し、1 秒以内にもう一度押すとバーを隠せます。Hyprland では `opensky --stop` または <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> を設定します。**Gemini Live と MiniCPM Live は無音の間もマイクとメイン画面を共有します。** MiniCPM は端末内で処理します。**Start listening when Opensky opens** を有効にすると起動時から共有されます。機密情報のあるウィンドウは閉じ、操作を見守ってください。停止前に実行された操作は元に戻りません。
+> バーやトレイの **Stop** でセッションを終了できます。グローバルショートカットが有効なら <kbd>Esc</kbd> で作業を中断し、1 秒以内にもう一度押すとバーを隠せます。Hyprland では `loft --stop` または <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> を設定します。**Gemini Live と MiniCPM Live は無音の間もマイクとメイン画面を共有します。** MiniCPM は端末内で処理します。**Start listening when Loft opens** を有効にすると起動時から共有されます。機密情報のあるウィンドウは閉じ、操作を見守ってください。停止前に実行された操作は元に戻りません。
 
-[Opensky · Security](../../SECURITY.md)
+[Loft · Security](../../SECURITY.md)
 
 ### 日本語で使う
 
@@ -73,9 +73,9 @@ Mac と Windows では音声機能が含まれています。標準では、話�
 
 ## 画面紹介
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -83,9 +83,9 @@ Mac と Windows では音声機能が含まれています。標準では、話�
 
 <a id="compare"></a>
 
-## Opensky と OpenAI Skydive の違い
+## Loft と OpenAI Skydive の違い
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | ダウンロード | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | 接続先とモデル | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -97,7 +97,7 @@ Mac と Windows では音声機能が含まれています。標準では、話�
 
 **どんなことを頼めますか？** 「ミュートボタンを指して。」
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -133,8 +133,8 @@ Mac と Windows では音声機能が含まれています。標準では、話�
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
@@ -143,9 +143,9 @@ npm run opensky -- whisper
 
 ## 応答速度
 
-画面をいつ取得するか、複数のモデルが同じチェックボックスをなぜ外したか、ライブの音声や映像を試して分かったことを記事にまとめました。[技術記事](https://saadkamal.github.io/opensky/inside-opensky/)
+画面をいつ取得するか、複数のモデルが同じチェックボックスをなぜ外したか、ライブの音声や映像を試して分かったことを記事にまとめました。[技術記事](https://focusonyoursite.github.io/loft/inside-loft/)
 
-元になった Skydive は操作中も画面と音声を追跡します。デスクトップの全機能を利用できる OpenAI の公開 API は見つかりませんでした。Gemini Live では操作中も情報を送れますが、動画は最大 1 fps なので画面の変化が届くまで最大約 1 秒かかります。Opensky は組み込みの指示を先に処理し、必要な場合に画面を取得します。
+元になった Skydive は操作中も画面と音声を追跡します。デスクトップの全機能を利用できる OpenAI の公開 API は見つかりませんでした。Gemini Live では操作中も情報を送れますが、動画は最大 1 fps なので画面の変化が届くまで最大約 1 秒かかります。Loft は組み込みの指示を先に処理し、必要な場合に画面を取得します。
 
 模擬デスクトップを発話の途中で青から赤にすると、2 モデル各 4 回の全試行で「赤」を選びました。音声の終わりから操作リクエストまでの中央値は Gemini 4 Live（Google）が 1.31 秒、Gemini 3.8 Live（OpenRouter）が 1.16 秒でした。接続はそれぞれ 0.83 秒、3.47 秒。合成音声と実 API を使い、クリック前に測定を止めています。
 
@@ -167,7 +167,7 @@ MiniCPM Live は変化後の色を 6 回すべてで正答し、起動済みの�
 
 ## 料金
 
-Opensky は無料で、組み込み指示とローカルモデルに API 料金はありません。ChatGPT は Codex の利用枠を使います。下表は発話 6 秒の指示を毎時 30 回、それぞれ操作 1 回と追加応答 1 回、3 指示ごとに新しいセッションとして試算した米ドル額です。Gemini Live は同じ 30 指示でも共有を続ける時間で変わります。
+Loft は無料で、組み込み指示とローカルモデルに API 料金はありません。ChatGPT は Codex の利用枠を使います。下表は発話 6 秒の指示を毎時 30 回、それぞれ操作 1 回と追加応答 1 回、3 指示ごとに新しいセッションとして試算した米ドル額です。Gemini Live は同じ 30 指示でも共有を続ける時間で変わります。
 
 | API | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -192,9 +192,9 @@ Opensky は無料で、組み込み指示とローカルモデルに API 料金�
 
 ## うまく動かないとき
 
-Mac と Windows では音声機能が含まれています。標準では、話した内容はお使いのパソコンで文字になります。ライブ会話では、声がその AI に送られます。**Turn speech into text on this computer** がオフのときは ChatGPT も声を直接聞きます。Linux では最初オフです。話す前に **Settings → Voice** を確認してください。マイクがオフの場合は **Settings → Access** を開きます。 [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac と Windows では音声機能が含まれています。標準では、話した内容はお使いのパソコンで文字になります。ライブ会話では、声がその AI に送られます。**Turn speech into text on this computer** がオフのときは ChatGPT も声を直接聞きます。Linux では最初オフです。話す前に **Settings → Voice** を確認してください。マイクがオフの場合は **Settings → Access** を開きます。 [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
-[Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
+[Linux / Omarchy](../linux.md) · [`loft.lua`](../../packaging/omarchy/loft.lua) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml)
 
 <a id="build-from-source"></a>
 
@@ -205,8 +205,8 @@ Mac と Windows では音声機能が含まれています。標準では、話�
 Node.js 24 と npm を使います。Linux では先に[デスクトップ用ツール](../linux.md)を入れてください。
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -215,6 +215,6 @@ npm start
 
 [CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/`](../../app/) · [MIT](../../LICENSE)
 
-Opensky は独立したプロジェクトです。[MIT ライセンス](../../LICENSE)で使用、改変、フォークできます。Opensky 独自のアカウントやバックエンドは不要です。外部サービスやモデルの利用条件、[計測のクレジット](../../demo/README.md#credits)も確認できます。
+Loft は独立したプロジェクトです。[MIT ライセンス](../../LICENSE)で使用、改変、フォークできます。Loft 独自のアカウントやバックエンドは不要です。外部サービスやモデルの利用条件、[計測のクレジット](../../demo/README.md#credits)も確認できます。
 
 © 2026 Saad Kamal

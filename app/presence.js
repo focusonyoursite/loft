@@ -21,7 +21,7 @@ function entries({ tr, busy, listening, fix, keys, updates, settings }) {
   if (busy) list.push({ id: "stop", label: tr("Stop") });
   list.push({
     id: "show",
-    label: tr("Ask Opensky"),
+    label: tr("Ask Loft"),
     hint: keys.join(mac ? " " : " + "),
   });
   if (!busy && listening !== undefined)
@@ -39,15 +39,15 @@ function entries({ tr, busy, listening, fix, keys, updates, settings }) {
     });
   if (updates) list.push({ id: "updates", label: tr("Check for updates") });
   if (!list.at(-1).line) list.push({ line: true });
-  list.push({ id: "quit", label: tr("Quit Opensky"), hint: mac ? "⌘ Q" : "" });
+  list.push({ id: "quit", label: tr("Quit Loft"), hint: mac ? "⌘ Q" : "" });
   return list;
 }
 
-// Where Opensky lives: the menu bar or tray, the Dock or taskbar, or both.
+// Where Loft lives: the menu bar or tray, the Dock or taskbar, or both.
 class Presence {
   constructor({ state, choose, open, tr }) {
     Object.assign(this, { state, choose, open, tr });
-    this.tip = "Opensky";
+    this.tip = "Loft";
     ipcMain.on("menu:size", (event, height) => {
       if (event.sender !== this.menu?.webContents) return;
       if (Number.isFinite(height)) this.place(Math.ceil(height));
@@ -117,7 +117,7 @@ class Presence {
       transparent: true,
       resizable: true,
       show: false,
-      title: "Opensky",
+      title: "Loft",
       icon: path.join(__dirname, "../assets/icon.png"),
       webPreferences: { sandbox: true, contextIsolation: true },
     }));
@@ -149,7 +149,7 @@ class Presence {
     else if (!win && this.tray)
       this.tray.setContextMenu(Menu.buildFromTemplate(this.template()));
   }
-  // The right-click menu of Opensky's button in the Windows taskbar.
+  // The right-click menu of Loft's button in the Windows taskbar.
   tasks() {
     const task = (id, title) => ({
       program: process.execPath,
@@ -160,7 +160,7 @@ class Presence {
       iconIndex: 0,
     });
     app.setUserTasks([
-      task("show", this.tr("Ask Opensky")),
+      task("show", this.tr("Ask Loft")),
       task("settings", this.tr("Settings…")),
       task("stop", this.tr("Stop")),
     ]);

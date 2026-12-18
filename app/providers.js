@@ -34,7 +34,7 @@ const variables = {
   api: "OPENAI_API_KEY",
   vercel: "AI_GATEWAY_API_KEY",
   deepseek: "DEEPSEEK_API_KEY",
-  custom: "OPENSKY_CUSTOM_API_KEY",
+  custom: "LOFT_CUSTOM_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
   trustedrouter: "TRUSTEDROUTER_API_KEY",
   routerlive: "OPENROUTER_API_KEY",
@@ -45,7 +45,13 @@ const variables = {
 function takeProviderEnvironment(env) {
   const settings = Object.create(null);
   const names = new Set(Object.values(variables));
-  for (const name of [...names, "OPENSKY_CUSTOM_BASE_URL", "OPENSKY_MODEL"]) {
+  for (const name of [
+    ...names,
+    "ELEVENLABS_API_KEY",
+    "LOFT_CUSTOM_API_KEY",
+    "LOFT_CUSTOM_BASE_URL",
+    "LOFT_MODEL",
+  ]) {
     if (env[name] !== undefined) settings[name] = env[name];
   }
   // Windows names are case-insensitive. A spread copy of process.env isn't.
@@ -92,25 +98,27 @@ function modelSettings(config, env = process.env) {
   return {
     ...defaults,
     ollama: config.model || defaults.ollama,
-    api: env.OPENSKY_MODEL || defaults.api,
+    api: env.LOFT_MODEL || defaults.api,
     ...config.models,
   };
 }
 // A custom key only applies to its configured root, including any tenant path.
 function customEnvRoot(env) {
-  if (!env.OPENSKY_CUSTOM_API_KEY || !env.OPENSKY_CUSTOM_BASE_URL) return "";
+  const apiKey = env.LOFT_CUSTOM_API_KEY;
+  const baseUrl = env.LOFT_CUSTOM_BASE_URL;
+  if (!apiKey || !baseUrl) return "";
   try {
-    return normalizeBaseUrl(env.OPENSKY_CUSTOM_BASE_URL);
+    return normalizeBaseUrl(baseUrl);
   } catch {
     return "";
   }
 }
 function activeVariable(id, config, env) {
-  if (
-    id === "custom" &&
-    (!config.customBaseUrl || config.customBaseUrl !== customEnvRoot(env))
-  )
-    return null;
+  if (id === "custom") {
+    if (!config.customBaseUrl || config.customBaseUrl !== customEnvRoot(env))
+      return null;
+    return env.LOFT_CUSTOM_API_KEY ? "LOFT_CUSTOM_API_KEY" : null;
+  }
   return env[variables[id]] ? variables[id] : null;
 }
 function credentials(config, env = process.env) {
@@ -187,7 +195,12 @@ function saveConfig(config, prefs, storage, env = process.env) {
           : ""
         : config.speed,
     language: languageCode(prefs.language ?? config.language),
-    preferences: prefs.preferences.slice(0, 3000),
+    preferences: (typeof prefs.preferences === "string"
+      ? prefs.preferences
+      : typeof config.preferences === "string"
+        ? config.preferences
+        : ""
+    ).slice(0, 3000),
     onboarded: true,
     autoListen: !!prefs.autoListen,
   };
@@ -243,7 +256,7 @@ function saveConfig(config, prefs, storage, env = process.env) {
       )
         throw Error(
           id === "custom"
-            ? "Unlock the system key store or set both OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY."
+            ? "Unlock the system key store or set both LOFT_CUSTOM_BASE_URL and LOFT_CUSTOM_API_KEY."
             : "Unlock the system key store or set " + variables[id] + ".",
         );
       const secret = id === "custom" ? next.customBaseUrl + "\n" + key : key;
@@ -294,6 +307,52 @@ function routerModels(data) {
       (a, b) => Number(b.audio) - Number(a.audio) || a.id.localeCompare(b.id),
     );
 }
+function normalizeNetworkPolicy(config = {}, policy = {}) {
+  const cfg = config && typeof config === "object" ? config : {};
+  const pol = policy && typeof policy === "object" ? policy : {};
+  const airGapped = Boolean(pol.airGapped || cfg.airGapped);
+  const googleActive =
+    ["google", "gemini"].includes(cfg.provider) ||
+    String(cfg.profile || "").startsWith("google-ultra");
+  return {
+    airGapped,
+    locked: Boolean(pol.airGapped),
+    allowLanHosts: airGapped
+      ? false
+      : pol.allowLanHosts === false
+        ? false
+        : Boolean(pol.allowLanHosts || cfg.allowLanHosts),
+    allowGoogle: airGapped
+      ? false
+      : pol.allowGoogle === false
+        ? false
+        : Boolean(pol.allowGoogle || cfg.allowGoogle || googleActive),
+    allowCloudProviders: airGapped
+      ? false
+      : pol.allowCloudProviders === false
+        ? false
+        : Boolean(pol.allowCloudProviders || cfg.allowCloudProviders),
+    allowModelDownloads: airGapped
+      ? false
+      : pol.allowModelDownloads === false
+        ? false
+        : Boolean(pol.allowModelDownloads || cfg.allowModelDownloads),
+    allowUpdateChecks: airGapped
+      ? false
+      : pol.allowUpdateChecks === false
+        ? false
+        : Boolean(
+            pol.allowUpdateChecks ||
+            cfg.allowUpdateChecks ||
+            cfg.updateChecks === true,
+          ),
+    allowedLanHosts: Array.isArray(pol.allowedLanHosts)
+      ? [...pol.allowedLanHosts]
+      : Array.isArray(cfg.allowedLanHosts)
+        ? [...cfg.allowedLanHosts]
+        : [],
+  };
+}
 module.exports = {
   takeProviderEnvironment,
   availableKey,
@@ -305,6 +364,7 @@ module.exports = {
   hasCapability,
   codexModels,
   routerModels,
+  normalizeNetworkPolicy,
   liveModels,
   defaults,
   slots,

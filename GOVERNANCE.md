@@ -1,8 +1,8 @@
-# Maintaining Opensky together
+# Maintaining Loft together
 
-Hi, I’m [Saad Kamal](https://github.com/saadkamal). Thank you to everyone who’s helped build Opensky so far. When you narrow down a bug to a single keypress, translate a setup guide or come back after a release to confirm a fix, you make Opensky better for the next person who tries it.
+Thank you to everyone who’s helped build Loft so far. When you narrow down a bug to a single keypress, translate a setup guide or come back after a release to confirm a fix, you make Loft better for the next person who tries it.
 
-**Next year, I’d love to bring some of you into a core team.** I’ll set up a Discord server where we can get to know each other and work together. Until 31 December 2026, we’re [focusing on fixing bugs](ANNOUNCEMENT.md) so that Opensky is stable first.
+We continue to focus on stability, privacy, and everyday reliability across macOS, Windows, and Linux.
 
 ## Interested in becoming a maintainer?
 
@@ -18,7 +18,7 @@ If you think someone else would be a great maintainer, please encourage them to 
 
 ## Try reviewing a change
 
-Anyone can [pick an open pull request](https://github.com/saadkamal/opensky/pulls) in an area they know. Read the change, ask a question or describe a case the author might have missed. If you’d like to test it, follow the [contributing guide](CONTRIBUTING.md) and share what you tried and what happened.
+Anyone can [pick an open pull request](https://github.com/focusonyoursite/loft/pulls) in an area they know. Read the change, ask a question or describe a case the author might have missed. If you’d like to test it, follow the [contributing guide](CONTRIBUTING.md) and share what you tried and what happened.
 
 If you’re interested in maintaining that area, we can spend a release cycle reviewing changes and sorting through bug reports together. Then we’ll talk about what you enjoyed, what the community needs and how much time you’d like to give. If we agree on a role, we’ll share it publicly. You’re equally welcome to keep reviewing whenever you have time.
 
@@ -34,4 +34,4 @@ For now, I handle final reviews, merges and releases. My own changes go through 
 
 You can help review without any special access. As responsibilities grow, we’ll agree on the permissions needed and revisit them when someone changes roles or steps away. I’ll continue to manage repository access, signing, publishing and private security reports. I may pause access if there’s an immediate safety concern.
 
-For suspected vulnerabilities, please use [GitHub’s private reporting channel](https://github.com/saadkamal/opensky/security/advisories/new) so we can investigate safely. Our [security policy](SECURITY.md) explains what to include.
+For suspected vulnerabilities, please use [GitHub’s private reporting channel](https://github.com/focusonyoursite/loft/security/advisories/new) so we can investigate safely. Our [security policy](SECURITY.md) explains what to include.

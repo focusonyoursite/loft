@@ -150,3 +150,17 @@ test("watchActiveWindow cleanup stops polling immediately", async () => {
   await delay(30);
   assert.equal(reads, 0);
 });
+
+test("Visibility.restore reasserts alwaysOnTop on Windows after showInactive", () => {
+  const topCalls = [];
+  const win = {
+    ...fakeWindow(),
+    setAlwaysOnTop: (flag, level, rel) => topCalls.push([flag, level, rel]),
+  };
+  const visibility = new Visibility(win);
+  assert.equal(visibility.park(), true);
+  assert.equal(win.isVisible(), false);
+  visibility.restore("win32");
+  assert.equal(win.isVisible(), true);
+  assert.deepEqual(topCalls, [[true, "screen-saver", 1]]);
+});

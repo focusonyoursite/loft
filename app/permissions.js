@@ -56,6 +56,17 @@ function permissions(
       screenDetail: "Uses the same GNOME permission as desktop control.",
     };
   }
+  const wsl = Boolean(env.WSL_DISTRO_NAME || env.WSL_INTEROP);
+  if (wsl && !hypr) {
+    return {
+      input: "help",
+      screen: "help",
+      mic: "test",
+      detail:
+        "Running inside WSL. Start Loft on Windows with ./win.sh or start.bat.",
+      screenDetail: "WSL cannot capture or control your Windows desktop.",
+    };
+  }
   const missing = (hypr ? ["hyprctl", "wtype", "wlrctl"] : ["xdotool"]).filter(
     (bin) => !has(bin),
   );
@@ -86,11 +97,11 @@ async function requestMicrophone(system, openSettings) {
     return;
   if (status === "denied" && openSettings) await openSettings();
   throw Error(
-    "Turn on Opensky in System Settings → Privacy & Security → Microphone. Then quit and reopen Opensky.",
+    "Turn on Loft in System Settings → Privacy & Security → Microphone. Then quit and reopen Loft.",
   );
 }
 // macOS ties a permission to an app's ID and its signature. If another build
-// with the same ID was allowed before, System Settings shows Opensky switched
+// with the same ID was allowed before, System Settings shows Loft switched
 // on, but macOS still refuses this one. Remove that old entry before asking.
 const lists = {
   input: "Accessibility",
@@ -101,7 +112,7 @@ class OldAccess {
   constructor(plist, run = execFile, read = readFileSync) {
     Object.assign(this, { plist, run, read, done: new Set() });
   }
-  // At most once each time Opensky runs. macOS can report new screen access
+  // At most once each time Loft runs. macOS can report new screen access
   // only after a restart, so a second reset could remove a fresh permission.
   async clear(kind) {
     if (!Object.hasOwn(lists, kind) || this.done.has(kind)) return false;

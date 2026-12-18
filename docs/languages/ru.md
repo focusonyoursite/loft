@@ -1,20 +1,20 @@
 [← Языки](README.md) · Русский · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — Лучшая альтернатива OpenAI Skydive с открытым исходным кодом
+# Loft — Лучшая альтернатива OpenAI Skydive с открытым исходным кодом
 
-**Opensky — бесплатный ИИ-агент для macOS, Windows и Linux.** Скажите или напишите, какие приложения открыть, куда нажать и что ввести в разных окнах. Используйте [ChatGPT](#connections) через Codex или выберите [Gemini Live](#connections). С [Ollama](#local) и [Whisper](#local) можно работать без интернета.
+**Loft — бесплатный ИИ-агент для macOS, Windows и Linux.** Скажите или напишите, какие приложения открыть, куда нажать и что ввести в разных окнах. Используйте [ChatGPT](#connections) через Codex или выберите [Gemini Live](#connections). С [Ollama](#local) и [Whisper](#local) можно работать без интернета.
 
-**[Скачать](#download)** · [Покупки голосом · 33 с](https://saadkamal.github.io/opensky/#demo) · [Быстрый старт](#quick-start) · [Сравнение Opensky и OpenAI Skydive](#compare)
+**[Скачать](#download)** · [Покупки голосом · 33 с](https://focusonyoursite.github.io/loft/#demo) · [Быстрый старт](#quick-start) · [Сравнение Loft и OpenAI Skydive](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Покупки голосом · 33 с"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Покупки голосом · 33 с"></a>
 </p>
 
-**«Покажешь отзывы?»** Opensky находит на странице розового фотоаппарата единственный отзыв и замечает, что он о белой модели.
+**«Покажешь отзывы?»** Loft находит на странице розового фотоаппарата единственный отзыв и замечает, что он о белой модели.
 
 [Подключения и модели](#connections) · [Запуск на своём компьютере](#local) · [Время отклика](#latency) · [Стоимость](#costs) · [Сборка из исходников](#build-from-source)
 
@@ -22,17 +22,17 @@
 
 ## Скачать
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-Ищите обновления в области уведомлений или в **Settings → More → Updates**. Opensky может проверять GitHub раз в день и сначала спросит вас. Архив `tar.gz` обновляйте сами.
+Ищите обновления в области уведомлений или в **Settings → More → Updates**. Loft может проверять GitHub раз в день и сначала спросит вас. Архив `tar.gz` обновляйте сами.
 
 | OS | Скачать | Установка |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [DMG](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | Откройте DMG и перетащите Opensky в **Applications**. |
-| Windows · x64 · 0.9.0 | [Setup EXE](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | Запустите установщик. Если скачали ZIP, распакуйте всю папку и откройте `Opensky.exe`. |
-| Linux · x64 · 0.9.0 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | Для AppImage выполните `chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`. **tar.gz** · Установите [утилиты для рабочего стола](../linux.md), распакуйте архив и запустите `./opensky`. |
+| macOS · Apple Silicon · 0.9.0 | [DMG](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | Откройте DMG и перетащите Loft в **Applications**. |
+| Windows · x64 · 0.9.0 | [Setup EXE](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | Запустите установщик. Если скачали ZIP, распакуйте всю папку и откройте `Loft.exe`. |
+| Linux · x64 · 0.9.0 | [AppImage](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | Для AppImage выполните `chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`. **tar.gz** · Установите [утилиты для рабочего стола](../linux.md), распакуйте архив и запустите `./loft`. |
 
 Загрузки для Mac и Windows подписаны. Apple также нотариально заверила приложение и образ диска Mac. В Omarchy с Hyprland оставьте активным только один дисплей. В X11 используется `xdotool`.
 
@@ -40,30 +40,30 @@
 
 ## Покупки голосом
 
-Я попросил Opensky найти розовый Instax Mini 13 на сайте JB Hi-Fi, открыть отзывы и положить камеру в корзину. На этом сеанс закончился. Ролик с субтитрами занимает 33 секунды. Сам сеанс на Linux с ChatGPT и GPT-6.3 Astra в режиме **Fast** длился 73 секунды. Я вырезал паузы и добавил в видео синтезированный голос и музыку. [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+Я попросил Loft найти розовый Instax Mini 13 на сайте JB Hi-Fi, открыть отзывы и положить камеру в корзину. На этом сеанс закончился. Ролик с субтитрами занимает 33 секунды. Сам сеанс на Linux с ChatGPT и GPT-6.3 Astra в режиме **Fast** длился 73 секунды. Я вырезал паузы и добавил в видео синтезированный голос и музыку. [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![Покупки голосом](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Покупки голосом](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[![Демонстрация рабочего стола · 3 мин 40 с · 2048 → LibreOffice → Excalidraw → обои](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![Демонстрация рабочего стола · 3 мин 40 с · 2048 → LibreOffice → Excalidraw → обои](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[Демонстрация рабочего стола · 3 мин 40 с · 2048 → LibreOffice → Excalidraw → обои](https://saadkamal.github.io/opensky/#stargazing)
+[Демонстрация рабочего стола · 3 мин 40 с · 2048 → LibreOffice → Excalidraw → обои](https://focusonyoursite.github.io/loft/#stargazing)
 
 <a id="quick-start"></a>
 
 ## Быстрый старт
 
-1. Откройте Opensky и пройдите настройку. Она проверит микрофон, поможет выбрать ИИ и попросит нужный доступ.
+1. Откройте Loft и пройдите настройку. Она проверит микрофон, поможет выбрать ИИ и попросит нужный доступ.
 2. Нет аккаунта? Выберите **Decide later** и завершите настройку. Затем введите `label Привет` в строке и нажмите <kbd>Enter</kbd>. Ненадолго появится подпись. [`open downloads`](../commands.md) открывает папку загрузок.
-3. Opensky спрашивает, прежде чем что-то отправить, купить, удалить, переместить или записать. Нажмите **Allow** или скажите это. Для оплаты и удаления нужно щёлкнуть мышью или нажать клавиши.
+3. Loft спрашивает, прежде чем что-то отправить, купить, удалить, переместить или записать. Нажмите **Allow** или скажите это. Для оплаты и удаления нужно щёлкнуть мышью или нажать клавиши.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 На Mac и в Windows голосовое управление уже встроено. Там речь по умолчанию превращается в текст на вашем компьютере. В живом разговоре ваш голос отправляется выбранному ИИ. ChatGPT тоже слышит вас напрямую, если **Turn speech into text on this computer** выключено, как это бывает сначала в Linux. Прежде чем говорить, проверьте **Settings → Voice**. Если микрофон выключен, откройте **Settings → Access**.
 
 > [!IMPORTANT]
-> Кнопка **Stop** на панели или в трее завершает сеанс. При работающих глобальных сочетаниях <kbd>Esc</kbd> останавливает задачу, а повторное нажатие в течение секунды скрывает панель. В Hyprland назначьте `opensky --stop`, например на <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>. **Gemini Live и MiniCPM Live передают звук с микрофона и основной экран даже в тишине.** MiniCPM обрабатывает их на компьютере. Если включить **Start listening when Opensky opens**, передача начнётся при открытии приложения. Закройте личные окна и следите за действиями. Остановка не отменяет уже выполненный щелчок или нажатие клавиши.
+> Кнопка **Stop** на панели или в трее завершает сеанс. При работающих глобальных сочетаниях <kbd>Esc</kbd> останавливает задачу, а повторное нажатие в течение секунды скрывает панель. В Hyprland назначьте `loft --stop`, например на <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd>. **Gemini Live и MiniCPM Live передают звук с микрофона и основной экран даже в тишине.** MiniCPM обрабатывает их на компьютере. Если включить **Start listening when Loft opens**, передача начнётся при открытии приложения. Закройте личные окна и следите за действиями. Остановка не отменяет уже выполненный щелчок или нажатие клавиши.
 
-[Opensky · Security](../../SECURITY.md)
+[Loft · Security](../../SECURITY.md)
 
 ### Язык команд
 
@@ -73,9 +73,9 @@
 
 ## Интерфейс
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -83,9 +83,9 @@
 
 <a id="compare"></a>
 
-## Сравнение Opensky и OpenAI Skydive
+## Сравнение Loft и OpenAI Skydive
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | Скачать | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Подключения и модели | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -95,9 +95,9 @@
 
 **Можно ли управлять компьютером голосом без интернета?** Да. **Keep it on this Mac** / **this PC** — Приватно и бесплатно после одной загрузки 1.9 GB. [Запуск на своём компьютере](#local)
 
-**О чём можно попросить Opensky?** «Покажи кнопку отключения микрофона.»
+**О чём можно попросить Loft?** «Покажи кнопку отключения микрофона.»
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -133,8 +133,8 @@
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
@@ -143,9 +143,9 @@ npm run opensky -- whisper
 
 ## Время отклика
 
-Я написал, как приложение выбирает момент для снимка, почему сразу несколько моделей промахнулись по одному флажку и что показали испытания потокового звука и видео. [Техническая статья](https://saadkamal.github.io/opensky/inside-opensky/)
+Я написал, как приложение выбирает момент для снимка, почему сразу несколько моделей промахнулись по одному флажку и что показали испытания потокового звука и видео. [Техническая статья](https://focusonyoursite.github.io/loft/inside-loft/)
 
-Skydive наблюдает за экраном и слушает во время работы. Я не нашёл публичного API OpenAI для полноценного настольного сеанса. Gemini Live может обновлять звук и изображение во время действий, но видео ограничено одним кадром в секунду. Opensky сначала распознаёт встроенные команды, затем решает, потребуется ли снимок.
+Skydive наблюдает за экраном и слушает во время работы. Я не нашёл публичного API OpenAI для полноценного настольного сеанса. Gemini Live может обновлять звук и изображение во время действий, но видео ограничено одним кадром в секунду. Loft сначала распознаёт встроенные команды, затем решает, потребуется ли снимок.
 
 В тесте имитация рабочего стола менялась с синей на красную на середине фразы. Все восемь попыток дали красный цвет. Медиана соединения Gemini 4 Live и Gemini 3.8 Live составила 0,83 и 3,47 с, время от конца речи до запроса первого действия 1,31 и 1,16 с. Использовались синтезированный звук и настоящий API, отсчёт останавливался до клика или ввода, в отличие от теста Skydive.
 
@@ -167,7 +167,7 @@ MiniCPM Live назвал новый цвет в шести из шести пр
 
 ## Стоимость
 
-Opensky бесплатен. Встроенные команды и локальные модели не требуют оплаты API. ChatGPT использует лимит Codex. Таблица в долларах США рассчитана на 30 шестисекундных голосовых команд в час, одно действие и продолжение на команду, новый сеанс каждые три команды. Две оценки Gemini Live различаются временем непрерывной передачи при одинаковом числе команд.
+Loft бесплатен. Встроенные команды и локальные модели не требуют оплаты API. ChatGPT использует лимит Codex. Таблица в долларах США рассчитана на 30 шестисекундных голосовых команд в час, одно действие и продолжение на команду, новый сеанс каждые три команды. Две оценки Gemini Live различаются временем непрерывной передачи при одинаковом числе команд.
 
 | API | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -192,9 +192,9 @@ Opensky бесплатен. Встроенные команды и локаль�
 
 ## Решение проблем
 
-На Mac и в Windows голосовое управление уже встроено. Там речь по умолчанию превращается в текст на вашем компьютере. В живом разговоре ваш голос отправляется выбранному ИИ. ChatGPT тоже слышит вас напрямую, если **Turn speech into text on this computer** выключено, как это бывает сначала в Linux. Прежде чем говорить, проверьте **Settings → Voice**. Если микрофон выключен, откройте **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+На Mac и в Windows голосовое управление уже встроено. Там речь по умолчанию превращается в текст на вашем компьютере. В живом разговоре ваш голос отправляется выбранному ИИ. ChatGPT тоже слышит вас напрямую, если **Turn speech into text on this computer** выключено, как это бывает сначала в Linux. Прежде чем говорить, проверьте **Settings → Voice**. Если микрофон выключен, откройте **Settings → Access**. [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
-[Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
+[Linux / Omarchy](../linux.md) · [`loft.lua`](../../packaging/omarchy/loft.lua) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml)
 
 <a id="build-from-source"></a>
 
@@ -205,8 +205,8 @@ Opensky бесплатен. Встроенные команды и локаль�
 Нужны Node.js 24 и npm. В Linux сначала установите [утилиты рабочего стола](../linux.md).
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -215,6 +215,6 @@ npm start
 
 [CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/`](../../app/) · [MIT](../../LICENSE)
 
-Opensky — независимый проект под [лицензией MIT](../../LICENSE). Разрешено использовать, изменять и создавать форки. Своя учётная запись Opensky и частный сервер не нужны. У сторонних моделей и сервисов свои условия. [Благодарности участникам тестирования](../../demo/README.md#credits).
+Loft — независимый проект под [лицензией MIT](../../LICENSE). Разрешено использовать, изменять и создавать форки. Своя учётная запись Loft и частный сервер не нужны. У сторонних моделей и сервисов свои условия. [Благодарности участникам тестирования](../../demo/README.md#credits).
 
 © 2026 Saad Kamal

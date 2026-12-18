@@ -1,17 +1,28 @@
-/* The bar and the sheet that opens below it. See design/COMPONENTS.md. */
+/* The bar, command palette and sheet that opens below it. See design/COMPONENTS.md. */
 #bar {
   border-radius: var(--radius-sheet);
   margin: 0 auto;
   overflow: hidden;
+  position: relative;
   transition: width var(--motion-move) var(--ease-out);
   width: 240px;
 }
 #command {
+  -webkit-app-region: drag;
   align-items: center;
   display: flex;
   gap: 9px;
   height: 42px;
   padding: 0 6px 0 7px;
+}
+#command input,
+#command button,
+#command a,
+.words-clickable #words,
+.proc-strip,
+.scope-sheet,
+.scale-handle {
+  -webkit-app-region: no-drag;
 }
 #command img {
   -webkit-app-region: drag;
@@ -35,6 +46,7 @@
 }
 #words {
   flex: 1;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   min-width: 0;
   overflow: hidden;
@@ -56,6 +68,7 @@
   background: var(--color-stop);
   border-radius: 50%;
   flex: none;
+  font-variant-numeric: tabular-nums;
   height: 9px;
   margin: 0 2px;
   width: 9px;
@@ -67,8 +80,9 @@
   overflow: hidden;
   transition:
     margin var(--motion-quick) var(--ease-out),
-    opacity var(--motion-quick),
-    width var(--motion-quick) var(--ease-out);
+    opacity var(--motion-quick) var(--ease-out),
+    width var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
   width: 0;
 }
 .wide #gear,
@@ -78,6 +92,68 @@
   width: 30px;
 }
 #carry {
+  white-space: nowrap;
+}
+
+/* Expandable Command Palette */
+.palette {
+  border-top: 1px solid var(--color-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  transition: opacity var(--motion-move) var(--ease-out);
+}
+.palette-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 260px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.palette-row {
+  align-items: center;
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  display: flex;
+  font-size: var(--size-label);
+  gap: var(--space-3);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  text-align: left;
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
+  width: 100%;
+}
+.palette-row:hover:not(:disabled) {
+  background: var(--color-fill);
+}
+.palette-row:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.palette-row:focus-visible {
+  outline-offset: -2px;
+}
+.palette-row.active {
+  background: color-mix(
+    in srgb,
+    var(--color-accent) 26%,
+    var(--color-fill-hover)
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-sky) 45%, transparent);
+}
+.palette-meta {
+  align-items: center;
+  color: var(--color-text-3);
+  display: inline-flex;
+  flex: none;
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  gap: var(--space-2);
+  margin-left: auto;
   white-space: nowrap;
 }
 
@@ -94,6 +170,7 @@
   display: none;
 }
 .head {
+  -webkit-app-region: drag;
   align-items: center;
   background: inherit;
   display: flex;
@@ -103,6 +180,17 @@
   height: 46px;
   letter-spacing: -0.012em;
   margin-left: -8px;
+  text-wrap: balance;
+}
+.head button,
+.head a,
+#sheet button,
+#sheet a,
+.reply {
+  -webkit-app-region: no-drag;
+}
+#sheet h2 {
+  -webkit-app-region: drag;
 }
 .head .rnd {
   background: none;
@@ -115,6 +203,7 @@
   max-height: 262px;
   overflow: auto;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
   user-select: text;
 }
 .reply > * + * {
@@ -144,6 +233,7 @@
 .cmds span {
   color: var(--color-text-2);
   font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   margin-left: auto;
   text-align: right;
@@ -152,8 +242,358 @@
   color: var(--color-warn);
   font-size: var(--size-caption);
   padding: 6px 0 8px;
+  text-wrap: pretty;
 }
 /* Focus moves to the title when a page opens. It isn't a control. */
 .head [role="heading"]:focus {
   outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #bar,
+  #gear,
+  .palette,
+  .palette-row,
+  .owner-dot {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hidden at compact 240px rest just like #gear; reveals cleanly when .wide or active */
+.scope-pill,
+.proc-btn {
+  margin-left: -9px;
+  opacity: 0;
+  overflow: hidden;
+  padding-left: 0;
+  padding-right: 0;
+  transition:
+    margin var(--motion-quick) var(--ease-out),
+    opacity var(--motion-quick) var(--ease-out),
+    width var(--motion-quick) var(--ease-out);
+  width: 0;
+}
+.wide .scope-pill,
+.wide .proc-btn,
+.paused .scope-pill,
+.paused .proc-btn,
+.working .scope-pill,
+.working .proc-btn,
+.scope-pill:focus-visible,
+.proc-btn:focus-visible,
+.scope-pill.dual {
+  margin-left: 0;
+  opacity: 1;
+  width: auto;
+}
+.wide .proc-btn,
+.paused .proc-btn,
+.working .proc-btn,
+.proc-btn:focus-visible,
+.proc-btn.active {
+  margin-left: 0;
+  opacity: 1;
+  width: 30px;
+}
+.wide .scope-pill,
+.paused .scope-pill,
+.working .scope-pill,
+.scope-pill:focus-visible,
+.scope-pill.dual {
+  padding: 0 var(--space-2);
+}
+.owner-pill {
+  align-items: center;
+  background: var(--color-fill);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-2);
+  display: inline-flex;
+  flex: none;
+  font-size: var(--size-system);
+  font-weight: 560;
+  gap: 0;
+  height: var(--space-6);
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+.owner-pill span:not(.owner-dot) {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width var(--motion-quick) var(--ease-out),
+    opacity var(--motion-quick) var(--ease-out),
+    margin var(--motion-quick) var(--ease-out);
+}
+.wide .owner-pill,
+.paused .owner-pill,
+.working .owner-pill,
+.owner-pill.system {
+  gap: var(--space-1);
+}
+.wide .owner-pill span:not(.owner-dot),
+.paused .owner-pill span:not(.owner-dot),
+.working .owner-pill span:not(.owner-dot),
+.owner-pill.system span:not(.owner-dot) {
+  max-width: 64px;
+  opacity: 1;
+}
+.scope-pill {
+  align-items: center;
+  background: var(--color-fill);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-2);
+  display: inline-flex;
+  flex: none;
+  font-size: var(--size-system);
+  font-weight: 560;
+  gap: var(--space-1);
+  height: var(--space-6);
+  max-width: 112px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.owner-pill:hover,
+.scope-pill:hover {
+  background: var(--color-fill-hover);
+  color: var(--color-text);
+}
+.owner-dot {
+  background: var(--color-off);
+  border-radius: var(--radius-pill);
+  flex: none;
+  height: var(--space-2);
+  width: var(--space-2);
+}
+.owner-pill.system {
+  border-color: color-mix(in srgb, var(--color-ok) 45%, var(--color-line));
+  color: var(--color-text);
+}
+.owner-pill.system .owner-dot {
+  animation: loft-pulse 1.8s var(--ease-out) infinite;
+  background: var(--color-ok);
+}
+.owner-pill.paused {
+  border-color: color-mix(in srgb, var(--color-warn) 50%, var(--color-line));
+  color: var(--color-text);
+}
+.owner-pill.paused .owner-dot {
+  background: var(--color-warn);
+}
+.scope-pill.dual {
+  background: color-mix(in srgb, var(--color-sky) 18%, var(--color-fill));
+  border-color: color-mix(in srgb, var(--color-sky) 45%, var(--color-line));
+  color: var(--color-text);
+}
+.scope-pill span,
+.owner-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.proc-btn.active {
+  background: var(--color-fill-hover);
+  color: var(--color-sky);
+}
+.proc-strip {
+  align-items: center;
+  border-top: 1px solid var(--color-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+.proc-chip {
+  align-items: center;
+  background: var(--color-fill);
+  border-radius: var(--radius-small);
+  color: var(--color-text-2);
+  display: inline-flex;
+  font-size: var(--size-system);
+  font-variant-numeric: tabular-nums;
+  gap: var(--space-1);
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px var(--space-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proc-chip.live {
+  color: var(--color-text);
+}
+.proc-chip .dot {
+  background: var(--color-ok);
+  border-radius: var(--radius-pill);
+  flex: none;
+  height: 6px;
+  width: 6px;
+}
+.proc-chip.warn .dot {
+  background: var(--color-warn);
+}
+.scope-sheet {
+  border-top: 1px solid var(--color-line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 440px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.scope-head {
+  align-items: center;
+  display: flex;
+  font-size: var(--size-caption);
+  font-weight: 600;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+.scope-head-actions {
+  align-items: center;
+  display: flex;
+  gap: var(--space-1);
+}
+.scope-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.scope-label {
+  color: var(--color-text-3);
+  font-size: var(--size-system);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.scope-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.scope-minimap {
+  background: var(--color-well);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  height: 76px;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+.scope-monitor {
+  align-items: center;
+  background: var(--color-fill);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  box-sizing: border-box;
+  color: var(--color-text-2);
+  display: flex;
+  font-size: var(--size-system);
+  font-weight: 600;
+  justify-content: center;
+  padding: 2px;
+  position: absolute;
+}
+.scope-monitor:hover {
+  background: var(--color-fill-hover);
+  color: var(--color-text);
+}
+.scope-monitor.active {
+  background: color-mix(in srgb, var(--color-accent) 32%, var(--color-fill));
+  border-color: color-mix(in srgb, var(--color-sky) 65%, var(--color-line));
+  color: var(--color-text);
+}
+.scope-cards {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.scope-card {
+  align-items: stretch;
+  background: var(--color-fill);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow: hidden;
+  padding: var(--space-1);
+  text-align: left;
+}
+.scope-card:hover {
+  background: var(--color-fill-hover);
+}
+.scope-card.active {
+  background: color-mix(in srgb, var(--color-accent) 28%, var(--color-fill));
+  border-color: color-mix(in srgb, var(--color-sky) 60%, var(--color-line));
+}
+.scope-thumb {
+  aspect-ratio: 16 / 10;
+  background: var(--color-well);
+  border-radius: var(--radius-small);
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+.scope-card-title {
+  color: var(--color-text);
+  font-size: var(--size-caption);
+  font-weight: 560;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scope-card-sub {
+  color: var(--color-text-3);
+  font-size: var(--size-system);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scope-empty {
+  color: var(--color-text-3);
+  font-size: var(--size-system);
+  margin: 0;
+}
+.scope-opt {
+  background: var(--color-fill);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+.scope-opt:hover {
+  background: var(--color-fill-hover);
+  color: var(--color-text);
+}
+.scope-opt.active {
+  background: color-mix(in srgb, var(--color-accent) 28%, var(--color-fill));
+  border-color: color-mix(in srgb, var(--color-sky) 55%, var(--color-line));
+  color: var(--color-text);
+}
+.scale-handle {
+  bottom: 0;
+  cursor: nwse-resize;
+  height: var(--space-3);
+  opacity: 0.45;
+  position: absolute;
+  right: 0;
+  width: var(--space-3);
+}
+.scale-handle:hover {
+  opacity: 0.9;
+}
+@keyframes loft-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }

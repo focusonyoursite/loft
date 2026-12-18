@@ -1,12 +1,12 @@
 name: Bug report
-description: Tell us what failed, including problems installing or opening Opensky.
+description: Tell us what failed, including problems installing or opening Loft.
 body:
   - type: markdown
     attributes:
       value: |
         If someone already reported this, add your result to their issue.
         Use sample data. Leave out private prompts, personal paths, logs, screenshots, recordings and keys.
-        [Report security issues privately](https://github.com/saadkamal/opensky/security/advisories/new).
+        [Report security issues privately](https://github.com/focusonyoursite/loft/security/advisories/new).
   - type: input
     id: environment
     attributes:

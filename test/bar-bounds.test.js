@@ -111,3 +111,62 @@ test("a disconnected display resets the bar to the primary only when fully offsc
     ...compact,
   });
 });
+
+test("allowTaskbar permits placing the bar over the Windows taskbar without snapping back", () => {
+  const bar = new BarBounds();
+  const screen = {
+    getPrimaryDisplay: () => primary,
+    getDisplayMatching: () => primary,
+  };
+  const taskbarPoint = { x: 840, y: 1038, ...compact };
+  assert.deepEqual(
+    bar.fit(screen, taskbarPoint, compact, { allowTaskbar: true }),
+    {
+      x: 840,
+      y: 1038,
+      ...compact,
+    },
+  );
+  // With allowTaskbar disabled, the bar clamps back into workArea (1040 - 42 = 998).
+  assert.deepEqual(
+    bar.fit(screen, taskbarPoint, compact, { allowTaskbar: false }),
+    {
+      x: 840,
+      y: 998,
+      ...compact,
+    },
+  );
+});
+
+test("scale adjusts min/max dimensions proportionally and keeps the top-center anchor", () => {
+  const bar = new BarBounds();
+  const scaledCompact = {
+    width: Math.round(compact.width * 1.5),
+    height: Math.round(compact.height * 1.5),
+  };
+  const initial = bar.place(primary.workArea, null, scaledCompact, {
+    scale: 1.5,
+  });
+  assert.deepEqual(initial, { x: 780, y: 7, width: 360, height: 63 });
+
+  const sheet = bar.place(
+    primary.workArea,
+    initial,
+    { width: Math.round(352 * 1.5), height: Math.round(300 * 1.5) },
+    { scale: 1.5 },
+  );
+  assert.deepEqual(sheet, { x: 696, y: 7, width: 528, height: 450 });
+  assert.deepEqual(
+    bar.place(primary.workArea, sheet, scaledCompact, { scale: 1.5 }),
+    initial,
+  );
+
+  // At 0.75 scale, bounds can shrink cleanly below the 1x 180x42 floor.
+  const small = bar.place(
+    primary.workArea,
+    null,
+    { width: 140, height: 32 },
+    { scale: 0.75 },
+  );
+  assert.deepEqual(small, { x: 890, y: 7, width: 140, height: 32 });
+});

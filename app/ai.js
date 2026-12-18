@@ -1,34 +1,8 @@
-// The services Opensky works with, in the words people see. Shared by the main
+// The services Loft works with, in the words people see. Shared by the main
 // process and its windows, so a key is recognized before anything is sent.
 // “connection” is the id used in preferences. Live models hear you directly.
 const terra = "Sees your screen well, and answers quickly.";
 const services = [
-  {
-    name: "OpenAI",
-    key: /^sk-(?:proj|svcacct|admin)-/,
-    keyPage: "api",
-    models: [
-      {
-        connection: "openai",
-        id: "gpt-6.1-terra",
-        name: "GPT-6.1 Terra",
-        detail: "Sees your screen well. Billed separately from ChatGPT.",
-      },
-      {
-        connection: "openai",
-        id: "gpt-6.2-sol",
-        name: "GPT-6.2 Sol",
-        detail: "Better at long tasks. Costs more.",
-      },
-      {
-        connection: "api",
-        id: "gpt-realtime-2.1",
-        name: "GPT Realtime 2.1",
-        detail: "Hears you directly, so your voice goes to OpenAI.",
-        live: true,
-      },
-    ],
-  },
   {
     name: "Google",
     key: /^(?:AIza|AQ\.)/,
@@ -53,6 +27,39 @@ const services = [
         id: "gemini-4-neon",
         name: "Gemini 4 Neon",
         detail: "Your voice stays on this computer.",
+      },
+      {
+        connection: "google",
+        id: "gemini-4-carbon",
+        name: "Gemini 4 Carbon",
+        detail:
+          "Google’s deepest reasoning model for complex tasks. Your voice stays on this computer.",
+      },
+    ],
+  },
+  {
+    name: "OpenAI",
+    key: /^sk-(?:proj|svcacct|admin)-/,
+    keyPage: "api",
+    models: [
+      {
+        connection: "openai",
+        id: "gpt-6.1-terra",
+        name: "GPT-6.1 Terra",
+        detail: "Sees your screen well. Billed separately from ChatGPT.",
+      },
+      {
+        connection: "openai",
+        id: "gpt-6.2-sol",
+        name: "GPT-6.2 Sol",
+        detail: "Better at long tasks. Costs more.",
+      },
+      {
+        connection: "api",
+        id: "gpt-realtime-2.1",
+        name: "GPT Realtime 2.1",
+        detail: "Hears you directly, so your voice goes to OpenAI.",
+        live: true,
       },
     ],
   },

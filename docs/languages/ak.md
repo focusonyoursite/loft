@@ -1,34 +1,34 @@
 [← Kasa ahorow](README.md) · Akan · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — Dwumadi a ne koodu da hɔ ma obiara a eye paa a wubetumi de asi OpenAI Skydive ananmu
+# Loft — Dwumadi a ne koodu da hɔ ma obiara a eye paa a wubetumi de asi OpenAI Skydive ananmu
 
-**Opensky yɛ AI boafo a wubetumi de adi dwuma kwa wɔ macOS, Windows ne Linux so.** Fa wo nne anaa nkyerɛwee ka kyerɛ no sɛ ɛmmue dwumadi bi, ɛnklik anaa ɛnkyerɛw wɔ mfɛnsere ahorow mu. Fa [ChatGPT](#connections) di dwuma fa Codex so, paw [Gemini Live](#connections) anaa fa [Ollama](#local) ne [Whisper](#local) di dwuma a intanɛt nni hɔ.
+**Loft yɛ AI boafo a wubetumi de adi dwuma kwa wɔ macOS, Windows ne Linux so.** Fa wo nne anaa nkyerɛwee ka kyerɛ no sɛ ɛmmue dwumadi bi, ɛnklik anaa ɛnkyerɛw wɔ mfɛnsere ahorow mu. Fa [ChatGPT](#connections) di dwuma fa Codex so, paw [Gemini Live](#connections) anaa fa [Ollama](#local) ne [Whisper](#local) di dwuma a intanɛt nni hɔ.
 
-**[Twe Opensky](#download)** · [Fa nne tɔ ade · 33 s](https://saadkamal.github.io/opensky/#demo) · [Hyɛ ase](#quick-start) · [Opensky ne OpenAI Skydive](#compare)
+**[Twe Loft](#download)** · [Fa nne tɔ ade · 33 s](https://focusonyoursite.github.io/loft/#demo) · [Hyɛ ase](#quick-start) · [Loft ne OpenAI Skydive](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Fa nne tɔ ade · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Fa nne tɔ ade · 33 s"></a>
 </p>
 
-**“Wubetumi akyerɛ me nea adetɔfo aka?”** Opensky hu sɛ nea adetɔfo aka wɔ kamera a ɛyɛ pink no ho no fa nea ɛyɛ fitaa no ho.
+**“Wubetumi akyerɛ me nea adetɔfo aka?”** Loft hu sɛ nea adetɔfo aka wɔ kamera a ɛyɛ pink no ho no fa nea ɛyɛ fitaa no ho.
 
-[Ahyɛde a ɛyɛ adwuma wɔ kɔmputa no so](#commands) · [Paw nkitahodi](#connections) · [AI a ɛyɛ adwuma wɔ wo kɔmputa no so](#local) · [Mmuae no ahoɔhare](#latency) · [Ɛka](#costs) · [Fa koodu no yɛ Opensky](#build-from-source)
+[Ahyɛde a ɛyɛ adwuma wɔ kɔmputa no so](#commands) · [Paw nkitahodi](#connections) · [AI a ɛyɛ adwuma wɔ wo kɔmputa no so](#local) · [Mmuae no ahoɔhare](#latency) · [Ɛka](#costs) · [Fa koodu no yɛ Loft](#build-from-source)
 
 <a id="download"></a>
 
-## Twe Opensky
+## Twe Loft
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
-| Sistem | Twe Opensky | Hyehyɛ |
+| Sistem | Twe Loft | Hyehyɛ |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | Bue DMG na twe Opensky kɔ **Applications**. |
-| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | Bue `Setup.exe`. Sɛ wopaw ZIP a, yi folda no nyinaa fi mu na bue `Opensky.exe`. |
-| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | Hyehyɛ [kɔmputa nnwinnade](../linux.md), yi nkrataa a wɔamia no fi mu na bue `./opensky`. Sɛ wode AppImage di dwuma a (`chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`). |
+| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | Bue DMG na twe Loft kɔ **Applications**. |
+| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | Bue `Setup.exe`. Sɛ wopaw ZIP a, yi folda no nyinaa fi mu na bue `Loft.exe`. |
+| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | Hyehyɛ [kɔmputa nnwinnade](../linux.md), yi nkrataa a wɔamia no fi mu na bue `./loft`. Sɛ wode AppImage di dwuma a (`chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`). |
 
 Wɔde dijitaal nsaano nkyerɛwee ahyɛ Mac ne Windows fael no ase. Apple agye Mac dwumadi ne disk mfonini no atom. X11 de `xdotool` di dwuma. Wɔ Omarchy so, di Hyprland akwankyerɛ no akyi na ma adwumahyɛbea no ntena mfɛnsere no so na hyehyɛ akwan tiawa. Hyprland hia skrin baako a ɛreyɛ adwuma.
 
@@ -36,17 +36,17 @@ Wɔde dijitaal nsaano nkyerɛwee ahyɛ Mac ne Windows fael no ase. Apple agye Ma
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-Hwehwɛ nkɔso foforo wɔ tray no mu anaa **Settings → More → Updates**. Opensky betumi ahwɛ GitHub pɛnkoro da biara, na edi kan bisa wo. Wo ara yɛ `tar.gz` no foforo.
+Hwehwɛ nkɔso foforo wɔ tray no mu anaa **Settings → More → Updates**. Loft betumi ahwɛ GitHub pɛnkoro da biara, na edi kan bisa wo. Wo ara yɛ `tar.gz` no foforo.
 
 <a id="quick-start"></a>
 
 ## Hyɛ ase
 
-1. Bue Opensky na di nhyehyɛe no akyi. Ɛsɔ wo microphone hwɛ, ɛboa wo ma wopaw AI, na ɛsrɛ kwan a ehia.
+1. Bue Loft na di nhyehyɛe no akyi. Ɛsɔ wo microphone hwɛ, ɛboa wo ma wopaw AI, na ɛsrɛ kwan a ehia.
 2. Wunni akawnt? Paw **Decide later** na wie nhyehyɛe no. Afei kyerɛw `label Akwaaba` wɔ bar no mu na mia <kbd>Enter</kbd>. Nkyerɛwee bi bɛda adi kakra. [`open downloads`](../commands.md) bue wo Downloads folda.
-3. Opensky bisa wo ansa na akɔmena, atɔ, apopa, atu anaa akyere biribi. Mia anaa ka **Allow**. Sɛ wutua ka anaa wopopa biribi a, ɛsɛ sɛ woklik anaa womia safoa no.
+3. Loft bisa wo ansa na akɔmena, atɔ, apopa, atu anaa akyere biribi. Mia anaa ka **Allow**. Sɛ wutua ka anaa wopopa biribi a, ɛsɛ sɛ woklik anaa womia safoa no.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Nne ka ho wɔ Mac ne Windows so. Ɛhɔ no, wo kasa dan nkyerɛwee wɔ wo kɔmputa so gye sɛ wosesa no. Wɔ nkɔmmɔbɔ a ɛrekɔ so mu no, wo nne kɔ AI no nkyɛn. ChatGPT nso te wo nne tẽẽ sɛ **Turn speech into text on this computer** adum a, sɛnea ɛte wɔ Linux so mfitiase no. Hwɛ **Settings → Voice** ansa na woakasa. Sɛ microphone no adum a, bue **Settings → Access**.
 
@@ -73,25 +73,25 @@ Bue **Settings → Voice → Language**. Paw **Automatic** na kasa nsesa anaa pa
 
 [**`open downloads` · `next tab` · `zoom in` · `a little more`**](../commands.md)
 
-Mia **Stop** wɔ adwumahyɛbea no anaa sistɛm tray mu ansa na woakyerɛw ahyɛde, sɛ wopɛ sɛ wugyae nkyɛmu a. <kbd>Esc</kbd> gyae adwuma sɛ ɔkwan tiawa no yɛ adwuma. Mia bio wɔ simasin baako mu na ɛde adwumahyɛbea no sie. Wɔ Hyprland so, hyehyɛ [Super + Alt + Esc](../../packaging/omarchy/opensky.lua) anaa fa `opensky --stop`. Nea ayɛ dada no, Stop ntumi nsan mfa.
+Mia **Stop** wɔ adwumahyɛbea no anaa sistɛm tray mu ansa na woakyerɛw ahyɛde, sɛ wopɛ sɛ wugyae nkyɛmu a. <kbd>Esc</kbd> gyae adwuma sɛ ɔkwan tiawa no yɛ adwuma. Mia bio wɔ simasin baako mu na ɛde adwumahyɛbea no sie. Wɔ Hyprland so, hyehyɛ [Super + Alt + Esc](../../packaging/omarchy/loft.lua) anaa fa `loft --stop`. Nea ayɛ dada no, Stop ntumi nsan mfa.
 
 ## Fa nne tɔ ade
 
-Wɔ video no mu no, Opensky huu Instax Mini 13 a ne kɔla yɛ pink wɔ JB Hi-Fi. Ebuee adetɔfo nsɛm, na wɔsrɛɛ no no, ɛde mfiri no too kɛntɛn mu. GPT-6.3 Astra wɔ **Fast** mu wɔ Linux so gyee simasin 73. Wotwaa bere a wɔde twɛn no so na wɔde nne ne nnwom kaa ho.
+Wɔ video no mu no, Loft huu Instax Mini 13 a ne kɔla yɛ pink wɔ JB Hi-Fi. Ebuee adetɔfo nsɛm, na wɔsrɛɛ no no, ɛde mfiri no too kɛntɛn mu. GPT-6.3 Astra wɔ **Fast** mu wɔ Linux so gyee simasin 73. Wotwaa bere a wɔde twɛn no so na wɔde nne ne nnwom kaa ho.
 
-[![Fa nne tɔ ade · 33 s](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Fa nne tɔ ade · 33 s](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[**Fa nne tɔ ade · 33 s**](https://saadkamal.github.io/opensky/#demo) · [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+[**Fa nne tɔ ade · 33 s**](https://focusonyoursite.github.io/loft/#demo) · [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![3:40 · 2048 → LibreOffice → Excalidraw → skrin akyigyina foforo](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![3:40 · 2048 → LibreOffice → Excalidraw → skrin akyigyina foforo](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[**3:40 · 2048 → LibreOffice → Excalidraw → skrin akyigyina foforo**](https://saadkamal.github.io/opensky/#stargazing)
+[**3:40 · 2048 → LibreOffice → Excalidraw → skrin akyigyina foforo**](https://focusonyoursite.github.io/loft/#stargazing)
 
-### Opensky mfɛnsere
+### Loft mfɛnsere
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -99,11 +99,11 @@ Wɔ video no mu no, Opensky huu Instax Mini 13 a ne kɔla yɛ pink wɔ JB Hi-Fi.
 
 <a id="compare"></a>
 
-## Opensky ne OpenAI Skydive
+## Loft ne OpenAI Skydive
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
-| Twe Opensky | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
+| Twe Loft | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Paw nkitahodi | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
 | [Ɛka](#costs) | $0 · [MIT](../../LICENSE) | [ChatGPT Pro · Business Premium](https://learn.chatgpt.com/docs/features/skydive) |
 
@@ -113,7 +113,7 @@ Wɔ video no mu no, Opensky huu Instax Mini 13 a ne kɔla yɛ pink wɔ JB Hi-Fi.
 
 **Dɛn na metumi abisa?** “Kyerɛ me bɔtn a wɔde dum maekrofon no.”
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -149,15 +149,15 @@ Wɔ video no mu no, Opensky huu Instax Mini 13 a ne kɔla yɛ pink wɔ JB Hi-Fi.
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
 
 ## Ankorankoro nsɛm
 
-Gemini Live ne MiniCPM Live kyɛ maekrofon ne skrin titiriw no sɛ woyɛ dinn mpo. MiniCPM yɛ adwuma wɔ kɔmputa no so na sɛ egyae mpofirim a, ebetumi agyaw fael bere tiaa bi. **Start listening when Opensky opens** fi ase kyɛ bere a wubue no. To ankorankoro mfɛnsere mu, na hwɛ biribiara a ɛyɛ. AI betumi amia baabi a ɛmfata anaa afa krataafa nsɛm sɛ ahyɛde.
+Gemini Live ne MiniCPM Live kyɛ maekrofon ne skrin titiriw no sɛ woyɛ dinn mpo. MiniCPM yɛ adwuma wɔ kɔmputa no so na sɛ egyae mpofirim a, ebetumi agyaw fael bere tiaa bi. **Start listening when Loft opens** fi ase kyɛ bere a wubue no. To ankorankoro mfɛnsere mu, na hwɛ biribiara a ɛyɛ. AI betumi amia baabi a ɛmfata anaa afa krataafa nsɛm sɛ ahyɛde.
 
 [SECURITY.md](../../SECURITY.md) · [Linux / Omarchy](../linux.md)
 
@@ -177,13 +177,13 @@ Wɔ M3 Max a ɛwɔ 48 GB so, Whisper a ayɛ krado no de ahyɛde a ɛpia krataafa
 | Qwen3-VL 4B · Ollama | 2.33 s | 7/7 |
 | Qwen3-VL 8B · Ollama | 4.94 s | 7/7 |
 
-[Opensky](https://saadkamal.github.io/opensky/inside-opensky/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
+[Loft](https://focusonyoursite.github.io/loft/inside-loft/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
 
 <a id="costs"></a>
 
 ## Ɛka
 
-Opensky yɛ kwa. Ahyɛde ne AI a ɛwɔ kɔmputa so no nni API ka. ChatGPT de Codex kyɛfa di dwuma. USD akontaa no gyina ahyɛde 30 a emu biara yɛ simasin asia wɔ dɔnhwerew mu, adwuma ne akyi asɛm baako wɔ ahyɛde biara ho, ne nhyiam foforo wɔ ahyɛde abiɛsa akyi. Bere a wɔkyɛ skrin no na ɛsono wɔ Gemini Live nkyerɛwde abien no mu.
+Loft yɛ kwa. Ahyɛde ne AI a ɛwɔ kɔmputa so no nni API ka. ChatGPT de Codex kyɛfa di dwuma. USD akontaa no gyina ahyɛde 30 a emu biara yɛ simasin asia wɔ dɔnhwerew mu, adwuma ne akyi asɛm baako wɔ ahyɛde biara ho, ne nhyiam foforo wɔ ahyɛde abiɛsa akyi. Bere a wɔkyɛ skrin no na ɛsono wɔ Gemini Live nkyerɛwde abien no mu.
 
 | Nkitahodi | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -198,19 +198,19 @@ Opensky yɛ kwa. Ahyɛde ne AI a ɛwɔ kɔmputa so no nni API ka. ChatGPT de Cod
 
 ## Siesie ɔhaw
 
-Nne ka ho wɔ Mac ne Windows so. Ɛhɔ no, wo kasa dan nkyerɛwee wɔ wo kɔmputa so gye sɛ wosesa no. Wɔ nkɔmmɔbɔ a ɛrekɔ so mu no, wo nne kɔ AI no nkyɛn. ChatGPT nso te wo nne tẽẽ sɛ **Turn speech into text on this computer** adum a, sɛnea ɛte wɔ Linux so mfitiase no. Hwɛ **Settings → Voice** ansa na woakasa. Sɛ microphone no adum a, bue **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Nne ka ho wɔ Mac ne Windows so. Ɛhɔ no, wo kasa dan nkyerɛwee wɔ wo kɔmputa so gye sɛ wosesa no. Wɔ nkɔmmɔbɔ a ɛrekɔ so mu no, wo nne kɔ AI no nkyɛn. ChatGPT nso te wo nne tẽẽ sɛ **Turn speech into text on this computer** adum a, sɛnea ɛte wɔ Linux so mfitiase no. Hwɛ **Settings → Voice** ansa na woakasa. Sɛ microphone no adum a, bue **Settings → Access**. [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
 <a id="build-from-source"></a>
 
-## Fa koodu no yɛ Opensky
+## Fa koodu no yɛ Loft
 
 Wɔde [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) wɔ Codex mu yɛɛ dwumadi, sɔhwɛ ne fael a wɔde hyehyɛ no.
 
 Fa Node.js 24 ne npm. Wɔ Linux so, di kan hyehyɛ [kɔmputa nnwinnade](../linux.md).
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -219,6 +219,6 @@ Fa `npm run check` sɔ koodu no hwɛ a intanɛt nni hɔ, `npm run smoke` sɔ skr
 
 ## Ntoboa ne tumi krataa
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
+[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
 
-Opensky yɛ dwumadi a ɛde ne ho wɔ MIT tumi krataa ase. Wubetumi de adi dwuma, asesa anaa ayɛ wo de. Enhia Opensky akawnt anaa server a ɛyɛ kokoam. Nnwinnade ne AI a efi afoforo nkyɛn no wɔ wɔn ankasa nhyehyɛe. Hokwan 2026 Saad Kamal ne wɔn a wɔboa Opensky.
+Loft yɛ dwumadi a ɛde ne ho wɔ MIT tumi krataa ase. Wubetumi de adi dwuma, asesa anaa ayɛ wo de. Enhia Loft akawnt anaa server a ɛyɛ kokoam. Nnwinnade ne AI a efi afoforo nkyɛn no wɔ wɔn ankasa nhyehyɛe. Hokwan 2026 Saad Kamal ne wɔn a wɔboa Loft.

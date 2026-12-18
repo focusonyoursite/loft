@@ -1,20 +1,20 @@
 [← भाषाहरू](README.md) · नेपाली · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — OpenAI Skydive को उत्कृष्ट खुला स्रोत विकल्प
+# Loft — OpenAI Skydive को उत्कृष्ट खुला स्रोत विकल्प
 
-**Opensky macOS, Windows र Linux का लागि निःशुल्क AI डेस्कटप सहायक हो।** बोलेर वा लेखेर यसलाई एप खोल्न, फरक विन्डोमा क्लिक गर्न र टाइप गर्न लगाउनुहोस्। Codex मार्फत [ChatGPT](#connections) प्रयोग गर्नुहोस् वा [Gemini Live](#connections) छान्नुहोस्। इन्टरनेटबिना काम गर्न [Ollama](#local) र [Whisper](#local) प्रयोग गर्नुहोस्।
+**Loft macOS, Windows र Linux का लागि निःशुल्क AI डेस्कटप सहायक हो।** बोलेर वा लेखेर यसलाई एप खोल्न, फरक विन्डोमा क्लिक गर्न र टाइप गर्न लगाउनुहोस्। Codex मार्फत [ChatGPT](#connections) प्रयोग गर्नुहोस् वा [Gemini Live](#connections) छान्नुहोस्। इन्टरनेटबिना काम गर्न [Ollama](#local) र [Whisper](#local) प्रयोग गर्नुहोस्।
 
-**[डाउनलोड](#download)** · [बोलेर किनमेल · 33 s](https://saadkamal.github.io/opensky/#demo) · [छिटो सुरु गर्नुहोस्](#quick-start) · [Opensky र OpenAI Skydive को तुलना](#compare)
+**[डाउनलोड](#download)** · [बोलेर किनमेल · 33 s](https://focusonyoursite.github.io/loft/#demo) · [छिटो सुरु गर्नुहोस्](#quick-start) · [Loft र OpenAI Skydive को तुलना](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="बोलेर किनमेल · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="बोलेर किनमेल · 33 s"></a>
 </p>
 
-**“समीक्षाहरू देखाउन सक्छौ?”** गुलाबी क्यामेराको पृष्ठमा भएको एक मात्र समीक्षा सेतो मोडेलको हो भनेर Opensky ले देखाउँछ।
+**“समीक्षाहरू देखाउन सक्छौ?”** गुलाबी क्यामेराको पृष्ठमा भएको एक मात्र समीक्षा सेतो मोडेलको हो भनेर Loft ले देखाउँछ।
 
 [जडान र मोडेल छान्नुहोस्](#connections) · [आफ्नै कम्प्युटरमा चलाउनुहोस्](#local) · [प्रतिक्रिया कति छिटो आउँछ](#latency) · [लागत](#costs) · [स्रोत कोडबाट बनाउनुहोस्](#build-from-source)
 
@@ -22,17 +22,17 @@
 
 ## डाउनलोड
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-ट्रेबाट वा **Settings → More → Updates** मा अपडेट खोज्नुहोस्। Opensky ले दिनमा एक पटक GitHub हेर्न सक्छ र पहिले सोध्छ। `tar.gz` आफैँ अपडेट गर्नुहोस्।
+ट्रेबाट वा **Settings → More → Updates** मा अपडेट खोज्नुहोस्। Loft ले दिनमा एक पटक GitHub हेर्न सक्छ र पहिले सोध्छ। `tar.gz` आफैँ अपडेट गर्नुहोस्।
 
 | OS | डाउनलोड | स्थापना |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [DMG](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | DMG खोल्नुहोस् र Opensky लाई **Applications** फोल्डरमा तान्नुहोस्। |
-| Windows · x64 · 0.9.0 | [Setup EXE](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | इन्स्टलर चलाउनुहोस्। ZIP भए पूरै फोल्डर निकालेर `Opensky.exe` खोल्नुहोस्। |
-| Linux · x64 · 0.9.0 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | AppImage का लागि `chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`. **tar.gz** · [डेस्कटप उपकरण](../linux.md) स्थापना गरी आर्काइभ निकाल्नुहोस् र `./opensky` चलाउनुहोस्। |
+| macOS · Apple Silicon · 0.9.0 | [DMG](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | DMG खोल्नुहोस् र Loft लाई **Applications** फोल्डरमा तान्नुहोस्। |
+| Windows · x64 · 0.9.0 | [Setup EXE](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | इन्स्टलर चलाउनुहोस्। ZIP भए पूरै फोल्डर निकालेर `Loft.exe` खोल्नुहोस्। |
+| Linux · x64 · 0.9.0 | [AppImage](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | AppImage का लागि `chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`. **tar.gz** · [डेस्कटप उपकरण](../linux.md) स्थापना गरी आर्काइभ निकाल्नुहोस् र `./loft` चलाउनुहोस्। |
 
 Mac र Windows का डाउनलोड डिजिटल हस्ताक्षर गरिएका छन्। Apple ले Mac एप र डिस्क इमेज नोटराइज पनि गरेको छ। Omarchy / Hyprland मा एउटा मात्र स्क्रिन सक्रिय राख्नुहोस्। X11 मा `xdotool` प्रयोग हुन्छ।
 
@@ -40,30 +40,30 @@ Mac र Windows का डाउनलोड डिजिटल हस्ता�
 
 ## बोलेर किनमेल
 
-मैले JB Hi-Fi मा गुलाबी Instax Mini 13 खोज्न, समीक्षा खोल्न र क्यामेरा कार्टमा राख्न भनेँ। काम खरिद गर्नुअघि रोकियो। क्याप्सन भएको भिडियो 33 सेकेन्डको छ। Linux मा ChatGPT र GPT-6.3 Astra **Fast** प्रयोग गर्दा 73 सेकेन्ड लाग्यो। भिडियोमा प्रतीक्षा घटाएर कृत्रिम आवाज र सङ्गीत थपेको छु। [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+मैले JB Hi-Fi मा गुलाबी Instax Mini 13 खोज्न, समीक्षा खोल्न र क्यामेरा कार्टमा राख्न भनेँ। काम खरिद गर्नुअघि रोकियो। क्याप्सन भएको भिडियो 33 सेकेन्डको छ। Linux मा ChatGPT र GPT-6.3 Astra **Fast** प्रयोग गर्दा 73 सेकेन्ड लाग्यो। भिडियोमा प्रतीक्षा घटाएर कृत्रिम आवाज र सङ्गीत थपेको छु। [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![बोलेर किनमेल](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![बोलेर किनमेल](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[![डेस्कटप प्रदर्शन · 3 मिनेट 40 सेकेन्ड · 2048 → LibreOffice → Excalidraw → पृष्ठभूमि](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![डेस्कटप प्रदर्शन · 3 मिनेट 40 सेकेन्ड · 2048 → LibreOffice → Excalidraw → पृष्ठभूमि](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[डेस्कटप प्रदर्शन · 3 मिनेट 40 सेकेन्ड · 2048 → LibreOffice → Excalidraw → पृष्ठभूमि](https://saadkamal.github.io/opensky/#stargazing)
+[डेस्कटप प्रदर्शन · 3 मिनेट 40 सेकेन्ड · 2048 → LibreOffice → Excalidraw → पृष्ठभूमि](https://focusonyoursite.github.io/loft/#stargazing)
 
 <a id="quick-start"></a>
 
 ## छिटो सुरु गर्नुहोस्
 
-1. Opensky खोलेर सेटअप पछ्याउनुहोस्। यसले माइक्रोफोन जाँच्छ, AI छान्न मद्दत गर्छ र चाहिने अनुमति माग्छ।
+1. Loft खोलेर सेटअप पछ्याउनुहोस्। यसले माइक्रोफोन जाँच्छ, AI छान्न मद्दत गर्छ र चाहिने अनुमति माग्छ।
 2. खाता छैन? **Decide later** छान्नुहोस् र सेटअप पूरा गर्नुहोस्। त्यसपछि बारमा `label नमस्ते` टाइप गर्नुहोस् र <kbd>Enter</kbd> थिच्नुहोस्। केही बेर लेबल देखिन्छ। [`open downloads`](../commands.md) ले डाउनलोड फोल्डर खोल्छ।
-3. केही पठाउनु, किन्नु, मेटाउनु, सार्नु वा रेकर्ड गर्नुअघि Opensky ले सोध्छ। **Allow** थिच्नुहोस् वा भन्नुहोस्। तिर्न वा मेटाउन क्लिक गर्नु वा कुञ्जी थिच्नु पर्छ।
+3. केही पठाउनु, किन्नु, मेटाउनु, सार्नु वा रेकर्ड गर्नुअघि Loft ले सोध्छ। **Allow** थिच्नुहोस् वा भन्नुहोस्। तिर्न वा मेटाउन क्लिक गर्नु वा कुञ्जी थिच्नु पर्छ।
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Mac र Windows मा आवाज समावेश छ। त्यहाँ तपाईंको बोली सामान्यतया तपाईंकै कम्प्युटरमा पाठ बन्छ। प्रत्यक्ष कुराकानीमा तपाईंको आवाज त्यो AI मा जान्छ। **Turn speech into text on this computer** बन्द भए ChatGPT ले पनि तपाईंलाई सीधै सुन्छ। Linux मा सुरुमा यो बन्द हुन्छ। बोल्नुअघि **Settings → Voice** हेर्नुहोस्। माइक्रोफोन बन्द भए **Settings → Access** खोल्नुहोस्।
 
 > [!IMPORTANT]
-> बार वा ट्रेको **Stop** ले सत्र अन्त्य गर्छ। ग्लोबल सर्टकट चलेमा <kbd>Esc</kbd> ले काम रोक्नुहोस्, एक सेकेन्डभित्र फेरि थिचे बार लुक्छ। Hyprland मा <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> मा `opensky --stop` राख्न सक्नुहुन्छ। **Gemini Live र MiniCPM Live ले नबोल्दा पनि माइक र मुख्य स्क्रिन साझा गर्छन्।** MiniCPM ले यही कम्प्युटरमा प्रशोधन गर्छ। **Start listening when Opensky opens** चालू भए एप खुल्नेबित्तिकै साझेदारी सुरु हुन्छ। निजी विन्डो बन्द गरेर काम हेर्नुहोस्। **Stop** ले भइसकेको क्लिक वा टाइप उल्टाउँदैन।
+> बार वा ट्रेको **Stop** ले सत्र अन्त्य गर्छ। ग्लोबल सर्टकट चलेमा <kbd>Esc</kbd> ले काम रोक्नुहोस्, एक सेकेन्डभित्र फेरि थिचे बार लुक्छ। Hyprland मा <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> मा `loft --stop` राख्न सक्नुहुन्छ। **Gemini Live र MiniCPM Live ले नबोल्दा पनि माइक र मुख्य स्क्रिन साझा गर्छन्।** MiniCPM ले यही कम्प्युटरमा प्रशोधन गर्छ। **Start listening when Loft opens** चालू भए एप खुल्नेबित्तिकै साझेदारी सुरु हुन्छ। निजी विन्डो बन्द गरेर काम हेर्नुहोस्। **Stop** ले भइसकेको क्लिक वा टाइप उल्टाउँदैन।
 
-[Opensky · Security](../../SECURITY.md)
+[Loft · Security](../../SECURITY.md)
 
 ### नेपालीमा चलाउनुहोस्
 
@@ -73,9 +73,9 @@ Mac र Windows मा आवाज समावेश छ। त्यहाँ
 
 ## स्क्रिनका तस्बिर
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -83,9 +83,9 @@ Mac र Windows मा आवाज समावेश छ। त्यहाँ
 
 <a id="compare"></a>
 
-## Opensky र OpenAI Skydive को तुलना
+## Loft र OpenAI Skydive को तुलना
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | डाउनलोड | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | जडान र मोडेल छान्नुहोस् | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -95,9 +95,9 @@ Mac र Windows मा आवाज समावेश छ। त्यहाँ
 
 **के इन्टरनेटबिना आवाजले नियन्त्रण गर्न सकिन्छ?** सकिन्छ। **Keep it on this Mac** / **this PC** — एक पटक 1.9 GB डाउनलोड गरेपछि निजी र निःशुल्क। [आफ्नै कम्प्युटरमा चलाउनुहोस्](#local)
 
-**म Opensky लाई के भन्न सक्छु?** “माइक बन्द गर्ने बटन देखाऊ।”
+**म Loft लाई के भन्न सक्छु?** “माइक बन्द गर्ने बटन देखाऊ।”
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -133,8 +133,8 @@ Mac र Windows मा आवाज समावेश छ। त्यहाँ
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
@@ -143,9 +143,9 @@ npm run opensky -- whisper
 
 ## प्रतिक्रिया कति छिटो आउँछ
 
-एपले स्क्रिन कहिले खिच्छ, किन धेरै मोडेलले एउटै चेकबक्स छुटाए र लाइभ अडियो तथा भिडियो जाँचबाट के थाहा पाएँ भन्ने लेखेको छु। [प्राविधिक लेख](https://saadkamal.github.io/opensky/inside-opensky/)
+एपले स्क्रिन कहिले खिच्छ, किन धेरै मोडेलले एउटै चेकबक्स छुटाए र लाइभ अडियो तथा भिडियो जाँचबाट के थाहा पाएँ भन्ने लेखेको छु। [प्राविधिक लेख](https://focusonyoursite.github.io/loft/inside-loft/)
 
-Skydive ले काम गर्ने बेला पनि हेर्छ र सुन्छ। पूर्ण डेस्कटप सत्रका लागि OpenAI को सार्वजनिक API मैले फेला पारिनँ। Gemini Live ले काम हुँदा अद्यावधिक पठाउँछ, तर भिडियो प्रति सेकेन्ड एक फ्रेमसम्म छ। Opensky ले पहिले अन्तर्निर्मित आदेश खोज्छ र आवश्यक परे स्क्रिन खिच्छ।
+Skydive ले काम गर्ने बेला पनि हेर्छ र सुन्छ। पूर्ण डेस्कटप सत्रका लागि OpenAI को सार्वजनिक API मैले फेला पारिनँ। Gemini Live ले काम हुँदा अद्यावधिक पठाउँछ, तर भिडियो प्रति सेकेन्ड एक फ्रेमसम्म छ। Loft ले पहिले अन्तर्निर्मित आदेश खोज्छ र आवश्यक परे स्क्रिन खिच्छ।
 
 परीक्षणमा बोल्दै गर्दा नक्कली स्क्रिन नीलोबाट रातो बनाइयो। आठै पटक रातो चिनियो। Gemini 4 Live र Gemini 3.8 Live को जडान मध्यक 0.83 र 3.47 सेकेन्ड, बोलीको अन्त्यबाट पहिलो कामको अनुरोधसम्म 1.31 र 1.16 सेकेन्ड। कृत्रिम आवाज र वास्तविक API प्रयोग गरियो, क्लिक वा टाइप हुनुअघि समय रोकियो।
 
@@ -167,7 +167,7 @@ MiniCPM Live तयार भएको छवटै प्रयासमा न
 
 ## लागत
 
-Opensky निःशुल्क छ। अन्तर्निर्मित आदेश र स्थानीय मोडेलमा API शुल्क छैन। ChatGPT ले Codex को कोटा चलाउँछ। USD अनुमानमा घण्टामा 6 सेकेन्डका 30 आदेश, प्रत्येकमा एउटा काम र त्यसपछिको जवाफ, अनि तीन आदेशपछि नयाँ सत्र मानिएको छ। Gemini Live मा आदेश सङ्ख्या उही छ, साझा गर्ने समय फरक छ।
+Loft निःशुल्क छ। अन्तर्निर्मित आदेश र स्थानीय मोडेलमा API शुल्क छैन। ChatGPT ले Codex को कोटा चलाउँछ। USD अनुमानमा घण्टामा 6 सेकेन्डका 30 आदेश, प्रत्येकमा एउटा काम र त्यसपछिको जवाफ, अनि तीन आदेशपछि नयाँ सत्र मानिएको छ। Gemini Live मा आदेश सङ्ख्या उही छ, साझा गर्ने समय फरक छ।
 
 | API | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -192,9 +192,9 @@ Opensky निःशुल्क छ। अन्तर्निर्मित 
 
 ## समस्या समाधान
 
-Mac र Windows मा आवाज समावेश छ। त्यहाँ तपाईंको बोली सामान्यतया तपाईंकै कम्प्युटरमा पाठ बन्छ। प्रत्यक्ष कुराकानीमा तपाईंको आवाज त्यो AI मा जान्छ। **Turn speech into text on this computer** बन्द भए ChatGPT ले पनि तपाईंलाई सीधै सुन्छ। Linux मा सुरुमा यो बन्द हुन्छ। बोल्नुअघि **Settings → Voice** हेर्नुहोस्। माइक्रोफोन बन्द भए **Settings → Access** खोल्नुहोस्। [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Mac र Windows मा आवाज समावेश छ। त्यहाँ तपाईंको बोली सामान्यतया तपाईंकै कम्प्युटरमा पाठ बन्छ। प्रत्यक्ष कुराकानीमा तपाईंको आवाज त्यो AI मा जान्छ। **Turn speech into text on this computer** बन्द भए ChatGPT ले पनि तपाईंलाई सीधै सुन्छ। Linux मा सुरुमा यो बन्द हुन्छ। बोल्नुअघि **Settings → Voice** हेर्नुहोस्। माइक्रोफोन बन्द भए **Settings → Access** खोल्नुहोस्। [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
-[Linux / Omarchy](../linux.md) · [`opensky.lua`](../../packaging/omarchy/opensky.lua) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml)
+[Linux / Omarchy](../linux.md) · [`loft.lua`](../../packaging/omarchy/loft.lua) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml)
 
 <a id="build-from-source"></a>
 
@@ -205,8 +205,8 @@ Codex मा [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6
 Node.js 24 र npm चलाउनुहोस्। Linux मा पहिले [डेस्कटप उपकरण](../linux.md) स्थापना गर्नुहोस्।
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -215,6 +215,6 @@ npm start
 
 [CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/`](../../app/) · [MIT](../../LICENSE)
 
-Opensky स्वतन्त्र परियोजना हो। [MIT इजाजतपत्र](../../LICENSE) अनुसार चलाउन, बदल्न र फोर्क गर्न सकिन्छ। Opensky खाता वा निजी सर्भर चाहिँदैन। बाहिरी सेवा र मोडेलका आफ्नै सर्त छन्। [परीक्षणका श्रेय](../../demo/README.md#credits)।
+Loft स्वतन्त्र परियोजना हो। [MIT इजाजतपत्र](../../LICENSE) अनुसार चलाउन, बदल्न र फोर्क गर्न सकिन्छ। Loft खाता वा निजी सर्भर चाहिँदैन। बाहिरी सेवा र मोडेलका आफ्नै सर्त छन्। [परीक्षणका श्रेय](../../demo/README.md#credits)।
 
 © 2026 Saad Kamal

@@ -7,7 +7,7 @@ const asar = require("@electron/asar");
 const { verifySources } = require("../scripts/verify-sources");
 
 async function fixture(t, extra) {
-  const dir = fs.mkdtempSync(join(tmpdir(), "opensky-package-"));
+  const dir = fs.mkdtempSync(join(tmpdir(), "loft-package-"));
   const project = join(dir, "source");
   const archive = join(dir, "app.asar");
   t.after(() => {
@@ -56,9 +56,9 @@ test("packaging rejects private files even when present in the source", async (t
 
 test("packaging verifies external resources against the build inputs", async (t) => {
   const { archive, project } = await fixture(t);
-  const output = join(dirname(archive), "opensky.lua");
-  const source = join(project, "opensky.lua");
-  const check = () => verifySources(archive, project, ["opensky.lua"]);
+  const output = join(dirname(archive), "loft.lua");
+  const source = join(project, "loft.lua");
+  const check = () => verifySources(archive, project, ["loft.lua"]);
   fs.writeFileSync(source, "original");
   fs.copyFileSync(source, output);
   check();

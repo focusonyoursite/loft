@@ -108,17 +108,107 @@ function quartz() {
 }
 function windows() {
   const lib = ffi.load("user32.dll");
+  const kernel = ffi.load("kernel32.dll");
   const move = lib.func("int SetCursorPos(int, int)");
+  const getCursor = lib.func("int GetCursorPos(void *)");
   const mouse = lib.func(
     "void mouse_event(uint32_t, uint32_t, uint32_t, uint32_t, uintptr_t)",
   );
   const send = lib.func("uint32_t SendInput(uint32_t, const void *, int)");
   const active = lib.func("void *GetForegroundWindow()");
   const focus = lib.func("int SetForegroundWindow(void *)");
+  const getTopWindow = lib.func("void *GetTopWindow(void *)");
+  const getWindow = lib.func("void *GetWindow(void *, uint32_t)");
+  const isWindow = lib.func("int IsWindow(void *)");
+  const isVisible = lib.func("int IsWindowVisible(void *)");
+  const isIconic = lib.func("int IsIconic(void *)");
+  const getRect = lib.func("int GetWindowRect(void *, void *)");
+  const getText = lib.func("int GetWindowTextW(void *, void *, int)");
+  const getThreadPid = lib.func(
+    "uint32_t GetWindowThreadProcessId(void *, _Out_ uint32_t *)",
+  );
+  const openProc = kernel.func("void *OpenProcess(uint32_t, int, uint32_t)");
+  const closeProc = kernel.func("int CloseHandle(void *)");
+  const queryImage = kernel.func(
+    "int QueryFullProcessImageNameW(void *, uint32_t, void *, _Inout_ uint32_t *)",
+  );
   const held = lib.func("int16_t GetAsyncKeyState(int)");
   const device = lib.func(
     "int EnumDisplayDevicesW(const void *, uint32_t, void *, uint32_t)",
   );
+  const hwndMap = new Map();
+  const trackHwnd = (ptr) => {
+    if (!ptr) return "";
+    const addr = ffi.address(ptr);
+    if (!addr) return "";
+    const id = String(addr);
+    hwndMap.set(id, ptr);
+    if (hwndMap.size > 128) {
+      const oldest = hwndMap.keys().next().value;
+      if (oldest && oldest !== id) hwndMap.delete(oldest);
+    }
+    return id;
+  };
+  const resolveHwnd = (ref) => {
+    if (!ref) return null;
+    if (typeof ref === "string" || typeof ref === "number")
+      return hwndMap.get(String(ref)) || null;
+    return ref;
+  };
+  const processNameOf = (pid) => {
+    if (!pid) return "";
+    const proc = openProc(0x1000, 0, pid);
+    if (!proc) return "";
+    try {
+      const pathBuf = Buffer.alloc(1024);
+      const size = [512];
+      if (!queryImage(proc, 0, pathBuf, size) || !size[0]) return "";
+      const file = pathBuf
+        .toString("utf16le", 0, size[0] * 2)
+        .split("\\")
+        .at(-1);
+      return file ? file.replace(/\.exe$/i, "") : "";
+    } finally {
+      closeProc(proc);
+    }
+  };
+  const windowInfo = (ref) => {
+    const ptr = resolveHwnd(ref);
+    if (!ptr || !isWindow(ptr)) return null;
+    const id = trackHwnd(ptr);
+    const pidOut = [0];
+    getThreadPid(ptr, pidOut);
+    const pid = pidOut[0] || 0;
+    const titleBuf = Buffer.alloc(512);
+    const chars = getText(ptr, titleBuf, 256);
+    const title = chars > 0 ? titleBuf.toString("utf16le", 0, chars * 2) : "";
+    const rectBuf = Buffer.alloc(16);
+    let rect = null;
+    if (getRect(ptr, rectBuf)) {
+      const left = rectBuf.readInt32LE(0);
+      const top = rectBuf.readInt32LE(4);
+      const right = rectBuf.readInt32LE(8);
+      const bottom = rectBuf.readInt32LE(12);
+      if (right > left && bottom > top) {
+        rect = {
+          x: left,
+          y: top,
+          width: right - left,
+          height: bottom - top,
+        };
+      }
+    }
+    return {
+      hwnd: id,
+      pid,
+      processName: processNameOf(pid),
+      title,
+      rect,
+      visible: Boolean(isVisible(ptr)),
+      minimized: Boolean(isIconic(ptr)),
+      valid: true,
+    };
+  };
   // Page Up through the arrows and Delete share scan codes with the keypad.
   // Without the extended flag, Num Lock makes Windows release Shift around them.
   const extended = new Set([33, 34, 35, 36, 37, 38, 39, 40, 46]);
@@ -134,7 +224,55 @@ function windows() {
   }
   return {
     active,
-    focus,
+    hwndToken: (ptr) => trackHwnd(ptr),
+    focus: (ref) => {
+      const ptr = resolveHwnd(ref);
+      return ptr ? focus(ptr) : 0;
+    },
+    cursorPhysical: () => {
+      const buf = Buffer.alloc(8);
+      if (!getCursor(buf)) return null;
+      return { x: buf.readInt32LE(0), y: buf.readInt32LE(4) };
+    },
+    windowInfo,
+    activeWindowInfo: () => windowInfo(active()),
+    listWindows: (selfPid = process.pid) => {
+      const noise = new Set([
+        "Program Manager",
+        "Windows Input Experience",
+        "MSCTFIME UI",
+        "Default IME",
+        "NVIDIA GeForce Overlay",
+      ]);
+      const found = [];
+      let hwnd = getTopWindow(null);
+      let steps = 0;
+      while (hwnd && steps < 120 && found.length < 24) {
+        steps++;
+        const info = windowInfo(hwnd);
+        if (
+          info &&
+          info.pid !== selfPid &&
+          info.visible &&
+          !info.minimized &&
+          info.title.trim() &&
+          !noise.has(info.title.trim()) &&
+          info.rect &&
+          info.rect.width >= 80 &&
+          info.rect.height >= 60
+        ) {
+          found.push({
+            hwnd: info.hwnd,
+            pid: info.pid,
+            processName: info.processName,
+            title: info.title,
+            rect: info.rect,
+          });
+        }
+        hwnd = getWindow(hwnd, 2);
+      }
+      return found;
+    },
     typing: () => windowsTyping(held),
     enterHeld: () => held(13) < 0,
     // The number Windows gives the main display, or null if that's unclear.

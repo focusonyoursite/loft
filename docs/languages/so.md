@@ -1,20 +1,20 @@
 [← Luqadaha](README.md) · Soomaali · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — Beddelka ugu fiican ee OpenAI Skydive ee koodhkiisu furan yahay
+# Loft — Beddelka ugu fiican ee OpenAI Skydive ee koodhkiisu furan yahay
 
-**Opensky waa kaaliye AI oo bilaash ah oo ku shaqeeya macOS, Windows iyo Linux.** Cod ama qoraal ku weydii inuu furo barnaamijyo, gujiyo badhamo ama wax ku qoro daaqado kala duwan. Adeegso [ChatGPT](#connections) adigoo maraya Codex ama dooro [Gemini Live](#connections). Si aad u shaqayso internet la’aan, adeegso [Ollama](#local) iyo [Whisper](#local).
+**Loft waa kaaliye AI oo bilaash ah oo ku shaqeeya macOS, Windows iyo Linux.** Cod ama qoraal ku weydii inuu furo barnaamijyo, gujiyo badhamo ama wax ku qoro daaqado kala duwan. Adeegso [ChatGPT](#connections) adigoo maraya Codex ama dooro [Gemini Live](#connections). Si aad u shaqayso internet la’aan, adeegso [Ollama](#local) iyo [Whisper](#local).
 
-**[Soo dejiso](#download)** · [Cod ku dukaamayso · 33 s](https://saadkamal.github.io/opensky/#demo) · [Bilowga](#quick-start) · [Isbarbardhigga Opensky iyo OpenAI Skydive](#compare)
+**[Soo dejiso](#download)** · [Cod ku dukaamayso · 33 s](https://focusonyoursite.github.io/loft/#demo) · [Bilowga](#quick-start) · [Isbarbardhigga Loft iyo OpenAI Skydive](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Cod ku dukaamayso · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Cod ku dukaamayso · 33 s"></a>
 </p>
 
-**“Ma i tusi kartaa faallooyinka macaamiisha?”** Opensky wuxuu ogaadaa in faallada keliya ee ku jirta bogga kamaradda casaanka khafiifka ah ay ku saabsan tahay nooca cad.
+**“Ma i tusi kartaa faallooyinka macaamiisha?”** Loft wuxuu ogaadaa in faallada keliya ee ku jirta bogga kamaradda casaanka khafiifka ah ay ku saabsan tahay nooca cad.
 
 [Amarrada gudaha](#commands) · [Dooro isku xidhka](#connections) · [Moodeellada gudaha](#local) · [Xawaaraha jawaabta](#latency) · [Kharashyada](#costs) · [Ka dhis koodhka isha](#build-from-source)
 
@@ -22,13 +22,13 @@
 
 ## Soo dejiso
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 | Nidaamka | Soo dejiso | Rakibidda |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | Fur DMG, kadib Opensky u jiid galka **Applications**. |
-| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | Socodsii `Setup.exe`. Haddii aad ZIP adeegsato, soo saar galka oo dhan kadib fur `Opensky.exe`. |
-| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | Rakib [qalabka shaashadda](../linux.md), fur xidhmada, kadib socodsii `./opensky`. Si aad u socodsiiso AppImage (`chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`). |
+| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | Fur DMG, kadib Loft u jiid galka **Applications**. |
+| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | Socodsii `Setup.exe`. Haddii aad ZIP adeegsato, soo saar galka oo dhan kadib fur `Loft.exe`. |
+| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | Rakib [qalabka shaashadda](../linux.md), fur xidhmada, kadib socodsii `./loft`. Si aad u socodsiiso AppImage (`chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`). |
 
 Xidhmooyinka Mac iyo Windows waa la saxeexay. Apple waxay ansixisay barnaamijka Mac iyo sawirka diskiisa. X11 wuxuu adeegsadaa `xdotool`. Omarchy, ka eeg hagaha Hyprland sida loo sabbeeyo baarka loona dejiyo furayaasha gaagaaban. Hyprland wuxuu u baahan yahay hal shaashad oo shaqaynaysa.
 
@@ -36,17 +36,17 @@ Xidhmooyinka Mac iyo Windows waa la saxeexay. Apple waxay ansixisay barnaamijka 
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-Ka raadi cusboonaysiinta tray-ga ama **Settings → More → Updates**. Opensky wuxuu hal mar maalintii eegi karaa GitHub, marka horena wuu ku weydiiyaa. Adigu cusboonaysii `tar.gz`.
+Ka raadi cusboonaysiinta tray-ga ama **Settings → More → Updates**. Loft wuxuu hal mar maalintii eegi karaa GitHub, marka horena wuu ku weydiiyaa. Adigu cusboonaysii `tar.gz`.
 
 <a id="quick-start"></a>
 
 ## Bilowga
 
-1. Fur Opensky oo raac habaynta. Waxay tijaabisaa makarafoonka, kaa caawisaa inaad doorato AI, oo weydiisataa oggolaanshaha ay u baahan tahay.
+1. Fur Loft oo raac habaynta. Waxay tijaabisaa makarafoonka, kaa caawisaa inaad doorato AI, oo weydiisataa oggolaanshaha ay u baahan tahay.
 2. Akoon ma lihid? Dooro **Decide later** oo dhammaystir habaynta. Kadib qor `label Salaan` baarka oo riix <kbd>Enter</kbd>. Calaamad ayaa muddo kooban soo muuqata. [`open downloads`](../commands.md) wuxuu furaa galka Downloads.
-3. Opensky wuu ku weydiiyaa ka hor inta uusan wax dirin, iibsan, tirtirin, dhaqaajin ama duubin. Riix ama dheh **Allow**. Si aad wax u bixiso ama u tirtirto waa inaad gujiso ama riixdo furayaasha.
+3. Loft wuu ku weydiiyaa ka hor inta uusan wax dirin, iibsan, tirtirin, dhaqaajin ama duubin. Riix ama dheh **Allow**. Si aad wax u bixiso ama u tirtirto waa inaad gujiso ama riixdo furayaasha.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Codku wuu ku jiraa Mac iyo Windows. Halkaas, hadalkaaga caadi ahaan waxaa loo beddelaa qoraal kombiyuutarkaaga gudihiisa. Wada hadalka tooska ah, codkaagu wuxuu tagaa AI-gaas. ChatGPT sidoo kale si toos ah ayuu kuu maqlaa haddii **Turn speech into text on this computer** damsan yahay, sida uu bilowga ku yahay Linux. Eeg **Settings → Voice** ka hor intaadan hadlin. Haddii makarafoonku damsan yahay, fur **Settings → Access**.
 
@@ -73,25 +73,25 @@ Fur **Settings → Voice → Language**. **Automatic** ayaa afafka isu beddela, 
 
 [**`open downloads` · `next tab` · `zoom in` · `a little more`**](../commands.md)
 
-Dooro **Stop** baarka ama saxanka nidaamka si aad u joojiso gudbinta ka hor intaadan amar gudaha ah qorin. Hal riix oo <kbd>Esc</kbd> ah wuxuu joojiyaa hawsha haddii furaha guud shaqeeyo. Riixidda labaad ilbiriqsiga gudihiis waxay qarisaa baarka. Hyprland ku deji [Super + Alt + Esc](../../packaging/omarchy/opensky.lua) ama socodsii `opensky --stop`. Gujin ama qoraal dhacay dib ugama noqdaan.
+Dooro **Stop** baarka ama saxanka nidaamka si aad u joojiso gudbinta ka hor intaadan amar gudaha ah qorin. Hal riix oo <kbd>Esc</kbd> ah wuxuu joojiyaa hawsha haddii furaha guud shaqeeyo. Riixidda labaad ilbiriqsiga gudihiis waxay qarisaa baarka. Hyprland ku deji [Super + Alt + Esc](../../packaging/omarchy/loft.lua) ama socodsii `loft --stop`. Gujin ama qoraal dhacay dib ugama noqdaan.
 
 ## Cod ku dukaamayso
 
-Bandhiggu wuxuu tusayaa Opensky oo JB Hi-Fi ka helaya Instax Mini 13 casaan khafiif ah, furaya faallooyinka, dabadeedna ku daraya dambiisha marka la codsado. Tijaabada Linux, GPT-6.3 Astra iyo **Fast** waxay qaadatay 73 ilbiriqsi. Hakadyada waa la jaray, cod iyo muusigna waa lagu daray.
+Bandhiggu wuxuu tusayaa Loft oo JB Hi-Fi ka helaya Instax Mini 13 casaan khafiif ah, furaya faallooyinka, dabadeedna ku daraya dambiisha marka la codsado. Tijaabada Linux, GPT-6.3 Astra iyo **Fast** waxay qaadatay 73 ilbiriqsi. Hakadyada waa la jaray, cod iyo muusigna waa lagu daray.
 
-[![Cod ku dukaamayso · 33 s](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Cod ku dukaamayso · 33 s](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[**Cod ku dukaamayso · 33 s**](https://saadkamal.github.io/opensky/#demo) · [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+[**Cod ku dukaamayso · 33 s**](https://focusonyoursite.github.io/loft/#demo) · [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![3:40 · 2048 → LibreOffice → Excalidraw → sawir cusub oo shaashadda ah](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![3:40 · 2048 → LibreOffice → Excalidraw → sawir cusub oo shaashadda ah](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[**3:40 · 2048 → LibreOffice → Excalidraw → sawir cusub oo shaashadda ah**](https://saadkamal.github.io/opensky/#stargazing)
+[**3:40 · 2048 → LibreOffice → Excalidraw → sawir cusub oo shaashadda ah**](https://focusonyoursite.github.io/loft/#stargazing)
 
-### Daaqadaha Opensky
+### Daaqadaha Loft
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -99,9 +99,9 @@ Bandhiggu wuxuu tusayaa Opensky oo JB Hi-Fi ka helaya Instax Mini 13 casaan khaf
 
 <a id="compare"></a>
 
-## Isbarbardhigga Opensky iyo OpenAI Skydive
+## Isbarbardhigga Loft iyo OpenAI Skydive
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | Soo dejiso | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Dooro isku xidhka | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -111,9 +111,9 @@ Bandhiggu wuxuu tusayaa Opensky oo JB Hi-Fi ka helaya Instax Mini 13 casaan khaf
 
 **Cod ma ku amri karaa anigoon internet haysan?** Haa. **Keep it on this Mac** / **this PC** — Gaar iyo bilaash kadib hal soo dejin oo 1.9 GB ah. [Moodeellada gudaha](#local)
 
-**Maxaan weydiin karaa Opensky?** “I tus badhanka lagu damiyo makarafoonka.”
+**Maxaan weydiin karaa Loft?** “I tus badhanka lagu damiyo makarafoonka.”
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -149,15 +149,15 @@ Bandhiggu wuxuu tusayaa Opensky oo JB Hi-Fi ka helaya Instax Mini 13 casaan khaf
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
 
 ## Asturnaanta
 
-Gemini Live iyo MiniCPM Live waxay wadaagaan makarafoonka iyo shaashadda weyn xilliga aamusnaanta. MiniCPM gudaha ayuu ku farsameeyaa xogta, faylal ku meel gaar ahna way hadhi karaan marka uu burburo. **Start listening when Opensky opens** wuxuu wadaagga bilaabaa marka Opensky furmo. Xidh daaqadaha gaarka ah oo la soco fal kasta. Moodeelku wuu khaldi karaa bartilmaameedka ama qoraalka bogga ayuu amar u qaadan karaa. Adeeg gudaha ahi si toos ah uguma wareego daruurta.
+Gemini Live iyo MiniCPM Live waxay wadaagaan makarafoonka iyo shaashadda weyn xilliga aamusnaanta. MiniCPM gudaha ayuu ku farsameeyaa xogta, faylal ku meel gaar ahna way hadhi karaan marka uu burburo. **Start listening when Loft opens** wuxuu wadaagga bilaabaa marka Loft furmo. Xidh daaqadaha gaarka ah oo la soco fal kasta. Moodeelku wuu khaldi karaa bartilmaameedka ama qoraalka bogga ayuu amar u qaadan karaa. Adeeg gudaha ahi si toos ah uguma wareego daruurta.
 
 [SECURITY.md](../../SECURITY.md) · [Linux / Omarchy](../linux.md)
 
@@ -177,13 +177,13 @@ M3 Max oo 48 GB RAM leh, Whisper oo diyaar ah wuxuu amarka rogista ku jawaabay 3
 | Qwen3-VL 4B · Ollama | 2.33 s | 7/7 |
 | Qwen3-VL 8B · Ollama | 4.94 s | 7/7 |
 
-[Opensky](https://saadkamal.github.io/opensky/inside-opensky/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
+[Loft](https://focusonyoursite.github.io/loft/inside-loft/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
 
 <a id="costs"></a>
 
 ## Kharashyada
 
-Opensky waa bilaash. Amarrada iyo moodeellada gudaha ma laha kharash API. ChatGPT wuxuu isticmaalaa qoondada Codex. Qiyaasta USD waa 30 amar oo midkiiba lix ilbiriqsi yahay saacaddii, hal fal iyo daba-gal amar kasta, iyo kalfadhi cusub saddexdii amarba. Labada saf ee Gemini Live waxay ku kala duwan yihiin muddada wadaagista iyadoo tirada amaradu isku mid tahay.
+Loft waa bilaash. Amarrada iyo moodeellada gudaha ma laha kharash API. ChatGPT wuxuu isticmaalaa qoondada Codex. Qiyaasta USD waa 30 amar oo midkiiba lix ilbiriqsi yahay saacaddii, hal fal iyo daba-gal amar kasta, iyo kalfadhi cusub saddexdii amarba. Labada saf ee Gemini Live waxay ku kala duwan yihiin muddada wadaagista iyadoo tirada amaradu isku mid tahay.
 
 | Isku xidhka | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ Opensky waa bilaash. Amarrada iyo moodeellada gudaha ma laha kharash API. ChatGP
 
 ## Xallinta ciladaha
 
-Codku wuu ku jiraa Mac iyo Windows. Halkaas, hadalkaaga caadi ahaan waxaa loo beddelaa qoraal kombiyuutarkaaga gudihiisa. Wada hadalka tooska ah, codkaagu wuxuu tagaa AI-gaas. ChatGPT sidoo kale si toos ah ayuu kuu maqlaa haddii **Turn speech into text on this computer** damsan yahay, sida uu bilowga ku yahay Linux. Eeg **Settings → Voice** ka hor intaadan hadlin. Haddii makarafoonku damsan yahay, fur **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Codku wuu ku jiraa Mac iyo Windows. Halkaas, hadalkaaga caadi ahaan waxaa loo beddelaa qoraal kombiyuutarkaaga gudihiisa. Wada hadalka tooska ah, codkaagu wuxuu tagaa AI-gaas. ChatGPT sidoo kale si toos ah ayuu kuu maqlaa haddii **Turn speech into text on this computer** damsan yahay, sida uu bilowga ku yahay Linux. Eeg **Settings → Voice** ka hor intaadan hadlin. Haddii makarafoonku damsan yahay, fur **Settings → Access**. [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
 <a id="build-from-source"></a>
 
@@ -209,8 +209,8 @@ Barnaamijka, tijaabooyinka iyo xidhmooyinka waxaa lagu sameeyay [GPT-6.3 Astra](
 Isticmaal Node.js 24 iyo npm. Linux marka hore ku rakib [qalabka shaashadda](../linux.md).
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -219,6 +219,6 @@ npm start
 
 ## Wax ku biirinta iyo shatiga
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
+[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
 
-Opensky waa mashruuc madaxbannaan oo leh shatiga MIT. Waad adeegsan kartaa, beddeli kartaa, nuqulkaagana samayn kartaa. Akoon Opensky ama seerfar gaar ah looma baahna. Adeegyada iyo moodeellada kale waxay leeyihiin shuruudahooda. Xuquuqda daabacaadda 2026 Saad Kamal iyo wax ku biiriyeyaasha Opensky.
+Loft waa mashruuc madaxbannaan oo leh shatiga MIT. Waad adeegsan kartaa, beddeli kartaa, nuqulkaagana samayn kartaa. Akoon Loft ama seerfar gaar ah looma baahna. Adeegyada iyo moodeellada kale waxay leeyihiin shuruudahooda. Xuquuqda daabacaadda 2026 Saad Kamal iyo wax ku biiriyeyaasha Loft.

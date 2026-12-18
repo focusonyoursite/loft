@@ -14,9 +14,14 @@ const { findLabel, hit } = require("./controls/map");
 // malformed definition or a missing workflow's inputs to the model.
 const request = (text) => withoutCommandPrefix(text.trim());
 const managesWorkflows = (text) =>
-  /^(?:(?:save|delete)\s+workflow|list\s+workflows)\b/i.test(request(text));
+  /^(?:(?:save|delete)\s+workflow|list\s+workflows|(?:delete|verwijder)\s+macro|(?:list|toon|lijst)\s+macros)\b/i.test(
+    request(text),
+  );
 const isWorkflow = (text) =>
-  managesWorkflows(text) || /^run\s+workflow\b/i.test(request(text));
+  managesWorkflows(text) ||
+  /^(?:run\s+(?:workflow|macro)|start\s+macro|voer\s+macro)\b/i.test(
+    request(text),
+  );
 
 function json(text) {
   try {
@@ -186,6 +191,113 @@ async function replay(steps, { guard, run }) {
     : "Workflow complete";
 }
 
+function readWorkflows(file) {
+  const workflows = fs.existsSync(file)
+    ? json(fs.readFileSync(file, "utf8"))
+    : {};
+  if (!workflows || typeof workflows !== "object" || Array.isArray(workflows))
+    throw Error("Check the saved workflows.");
+  return workflows;
+}
+
+function normalizeWorkflowName(words) {
+  if (typeof words !== "string")
+    throw Error("Use a short workflow name with letters, numbers or hyphens.");
+  const name = words
+    .trim()
+    .replace(/[.?!。]+$/u, "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-");
+  if (!/^[a-z][a-z0-9-]{0,47}$/.test(name))
+    throw Error("Use a short workflow name with letters, numbers or hyphens.");
+  return name;
+}
+
+function parseCommand(line) {
+  const wfMatch =
+    /^(save|delete|run)\s+workflow\s+([a-z][a-z0-9 -]*?)(?: (?:with (.+)|([\[{].*)))?$/i.exec(
+      line,
+    );
+  if (wfMatch) {
+    return {
+      verb: wfMatch[1].toLowerCase(),
+      words: wfMatch[2],
+      single: wfMatch[3],
+      argument: wfMatch[4],
+    };
+  }
+  const macroMatch =
+    /^(start|run|delete|verwijder)\s+macro\s+([a-z][a-z0-9 -]*?)(?:\s+(?:(?:with|met)\s+(.+)|([\[{].*)))?$/i.exec(
+      line,
+    );
+  if (macroMatch) {
+    const rawVerb = macroMatch[1].toLowerCase();
+    const verb =
+      rawVerb === "start"
+        ? "run"
+        : rawVerb === "verwijder"
+          ? "delete"
+          : rawVerb;
+    return {
+      verb,
+      words: macroMatch[2],
+      single: macroMatch[3],
+      argument: macroMatch[4],
+    };
+  }
+  const nlRunMatch =
+    /^voer\s+macro\s+([a-z][a-z0-9 -]*?)\s+uit(?:\s+(?:(?:with|met)\s+(.+)|([\[{].*)))?$/i.exec(
+      line,
+    );
+  if (nlRunMatch) {
+    return {
+      verb: "run",
+      words: nlRunMatch[1],
+      single: nlRunMatch[2],
+      argument: nlRunMatch[3],
+    };
+  }
+  return null;
+}
+
+function listWorkflowEntries(directory) {
+  const file = path.join(directory, "workflows.json");
+  if (!fs.existsSync(file)) return [];
+  const workflows = readWorkflows(file);
+  return Object.keys(workflows)
+    .sort()
+    .map((name) => {
+      const steps = Array.isArray(workflows[name]) ? [...workflows[name]] : [];
+      let fields = [];
+      try {
+        fields = compile(steps).fields;
+      } catch {
+        fields = [];
+      }
+      return { name, steps, fields };
+    });
+}
+
+function saveWorkflowSteps(
+  directory,
+  rawName,
+  lines,
+  { overwrite = false } = {},
+) {
+  const name = normalizeWorkflowName(rawName);
+  const { fields } = compile(lines);
+  fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const file = path.join(directory, "workflows.json");
+  const workflows = readWorkflows(file);
+  if (!overwrite && Object.hasOwn(workflows, name))
+    throw Error("This workflow already exists.");
+  const normalizedLines = lines.map((line) => line.trim());
+  workflows[name] = normalizedLines;
+  save(file, workflows);
+  return { name, steps: [...normalizedLines], fields };
+}
+
 async function workflow(text, options) {
   const { directory, voice } = options;
   const line = voice
@@ -194,25 +306,19 @@ async function workflow(text, options) {
         .trimEnd()
     : request(text);
   const file = path.join(directory, "workflows.json");
-  const workflows = fs.existsSync(file)
-    ? json(fs.readFileSync(file, "utf8"))
-    : {};
-  if (!workflows || typeof workflows !== "object" || Array.isArray(workflows))
-    throw Error("Check the saved workflows.");
-  if (/^list\s+workflows(?:,?\s+please)?$/i.test(line))
-    return Object.keys(workflows).sort().join(", ") || "No saved workflows";
-  const match =
-    /^(save|delete|run)\s+workflow\s+([a-z][a-z0-9 -]*?)(?: (?:with (.+)|([\[{].*)))?$/i.exec(
+  const workflows = readWorkflows(file);
+  if (
+    /^(?:list\s+workflows|(?:list|toon|lijst)\s+macros)(?:,?\s+(?:please|alsjeblieft))?$/i.test(
       line,
-    );
-  if (!match) throw Error("Check the workflow name and arguments.");
-  const [, operation, words, single, argument] = match;
-  const verb = operation.toLowerCase();
+    )
+  )
+    return Object.keys(workflows).sort().join(", ") || "No saved workflows";
+  const parsed = parseCommand(line);
+  if (!parsed) throw Error("Check the workflow name and arguments.");
+  const { verb, words, single, argument } = parsed;
   if (voice && verb !== "run")
     throw Error("Type changes to saved workflows in the bar.");
-  const name = words.trim().toLowerCase().replace(/\s+/g, "-");
-  if (!/^[a-z][a-z0-9-]{0,47}$/.test(name))
-    throw Error("Use a short workflow name with letters, numbers or hyphens.");
+  const name = normalizeWorkflowName(words);
   const exists = Object.hasOwn(workflows, name);
   if (verb === "save") {
     if (exists) throw Error("This workflow already exists.");
@@ -232,4 +338,12 @@ async function workflow(text, options) {
   return replay(bind(compile(workflows[name]), argument, single), options);
 }
 
-module.exports = { isWorkflow, managesWorkflows, workflow };
+module.exports = {
+  isWorkflow,
+  managesWorkflows,
+  workflow,
+  listWorkflowEntries,
+  saveWorkflowSteps,
+  normalizeWorkflowName,
+  compile,
+};

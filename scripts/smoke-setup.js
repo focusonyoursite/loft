@@ -31,10 +31,10 @@ module.exports = async function checkSetup({
     ),
     "Setup must not expose Node or raw IPC",
   );
-  await title("Your computer, by voice");
+  await title("Start with Loft");
   assert(await run("document.body.scrollWidth <= innerWidth"));
-  // Opening Opensky again leads back here, not to a bar that can't do much.
-  app.emit("second-instance", {}, ["opensky"], "", { waylandOnly: false });
+  // Opening Loft again leads back here, not to a bar that can't do much.
+  app.emit("second-instance", {}, ["loft"], "", { waylandOnly: false });
   assert(win.isVisible() && !bar.isVisible());
 
   // Only setup's own page can move it, start listening or draw the guide.
@@ -53,12 +53,12 @@ module.exports = async function checkSetup({
   assert.equal(await run("step"), "welcome");
 
   // Voice. A “no” keeps typing available and never traps anyone.
-  await next();
+  await run('go("mic")');
   if (process.platform === "linux") {
     await title("Voice needs one more step");
     await next();
   } else {
-    await title("Let Opensky hear you");
+    await title("Let Loft hear you");
     if (mac) {
       access.refuse = true;
       await next();
@@ -182,7 +182,7 @@ module.exports = async function checkSetup({
     "the practice to notice a finished request",
   );
   await run('go("ready")');
-  await title("Opensky is ready");
+  await title("Loft is ready");
   await until(() => !find("coach"), "the practice panel to close");
   // Closing setup here must not start it again next time.
   assert.equal(

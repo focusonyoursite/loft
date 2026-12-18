@@ -8,11 +8,16 @@ const {
 } = require("electron");
 const path = require("node:path");
 const { Speech } = require("./speech");
+const { createLogger } = require("./logger");
+
+const rendererLog = createLogger("renderer");
 
 const mac = process.platform === "darwin";
 const size = { width: 720, height: 596 };
 const steps = [
   "welcome",
+  "test",
+  "tour",
   "mic",
   "voice",
   "ai",
@@ -93,7 +98,7 @@ class Setup {
       fullscreenable: false,
       hasShadow: mac,
       show: false,
-      title: "Opensky",
+      title: "Loft",
       webPreferences: {
         preload: path.join(__dirname, "setup-preload.js"),
         sandbox: true,
@@ -103,6 +108,26 @@ class Setup {
     });
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("will-navigate", (event) => event.preventDefault());
+    const rlog = rendererLog.child(file);
+    win.webContents.on("console-message", (event) => {
+      const lvl = event.level;
+      const msg = event.message;
+      const src = event.sourceId;
+      const ln = event.lineNumber;
+      const method =
+        lvl === 3 || lvl === "error"
+          ? "error"
+          : lvl === 2 || lvl === "warning"
+            ? "warn"
+            : "info";
+      rlog[method](msg, {
+        source: src ? path.basename(src) : "",
+        line: ln || 0,
+      });
+    });
+    win.webContents.on("render-process-gone", (_, details) => {
+      rlog.error("Renderer process gone", details);
+    });
     win.loadFile(path.join(__dirname, file + ".html"));
     return win;
   }
@@ -222,7 +247,7 @@ class Setup {
     this.stopListening();
   }
 
-  /* Dragging Opensky into a list in System Settings. macOS decides. Opensky
+  /* Dragging Loft into a list in System Settings. macOS decides. Loft
      only watches whether the permission changed. */
   bundle() {
     const program = app.getPath("exe");
@@ -288,11 +313,12 @@ class Setup {
     if (this.coach && !this.coach.isDestroyed()) return;
     const { workArea } = screen.getPrimaryDisplay();
     const width = Math.min(660, workArea.width - 140);
+    const height = 180;
     this.coach = this.create("coach", {
       width,
-      height: 158,
+      height,
       x: Math.round(workArea.x + (workArea.width - width) / 2),
-      y: workArea.y + workArea.height - 158 - 22,
+      y: Math.max(workArea.y + 16, workArea.y + workArea.height - height - 48),
       alwaysOnTop: true,
       skipTaskbar: true,
       ...(mac ? { type: "panel" } : {}),
@@ -320,7 +346,7 @@ class Setup {
     this.coach.setBounds({
       ...bounds,
       height: next,
-      y: workArea.y + workArea.height - next - 22,
+      y: Math.max(workArea.y + 16, workArea.y + workArea.height - next - 48),
     });
     if (mac) this.coach.invalidateShadow();
   }

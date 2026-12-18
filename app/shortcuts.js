@@ -3,26 +3,61 @@ const keys = {
   "new tab": "primary+t",
   "open a new tab": "primary+t",
   "open new tab": "primary+t",
+  "nieuwe tab": "primary+t",
+  "nieuw tabblad": "primary+t",
+  "tabblad openen": "primary+t",
+  "close tab": "primary+w",
+  "sluit tab": "primary+w",
+  "sluit tabblad": "primary+w",
   "next tab": "ctrl+tab",
+  "volgende tab": "ctrl+tab",
+  "volgend tabblad": "ctrl+tab",
   "previous tab": "ctrl+shift+tab",
+  "vorige tab": "ctrl+shift+tab",
+  "vorig tabblad": "ctrl+shift+tab",
   "last tab": "primary+9",
   "reopen closed tab": "primary+shift+t",
   "reopen the last tab": "primary+shift+t",
   "address bar": "primary+l",
   "select the address bar": "primary+l",
   "focus the address bar": "primary+l",
+  adresbalk: "primary+l",
   "find on page": "primary+f",
   "find on this page": "primary+f",
+  "zoek op pagina": "primary+f",
+  refresh: "primary+r",
+  reload: "primary+r",
+  ververs: "primary+r",
+  verversen: "primary+r",
+  herlaad: "primary+r",
   "zoom in": "primary+=",
+  inzoomen: "primary+=",
   "zoom out": "primary+-",
+  uitzoomen: "primary+-",
   "reset zoom": "primary+0",
   "actual size": "primary+0",
+  "normale grootte": "primary+0",
   "page down": "pagedown",
   "page up": "pageup",
   "select all": "primary+a",
+  "alles selecteren": "primary+a",
+  copy: "primary+c",
+  kopieer: "primary+c",
   "copy selection": "primary+c",
   "copy the selection": "primary+c",
   "copy selected text": "primary+c",
+  paste: "primary+v",
+  plak: "primary+v",
+  undo: "primary+z",
+  "ongedaan maken": "primary+z",
+  redo: "primary+shift+z",
+  opnieuw: "primary+shift+z",
+  "snap left": "meta+left",
+  "venster links": "meta+left",
+  "snap right": "meta+right",
+  "venster rechts": "meta+right",
+  maximize: "meta+up",
+  maximaliseer: "meta+up",
   "bold the selection": "primary+b",
   "bold selected text": "primary+b",
   "italicize the selection": "primary+i",
@@ -32,8 +67,12 @@ const keys = {
 };
 const navigation = {
   "go back": ["primary+[", "alt+left"],
+  "ga terug": ["primary+[", "alt+left"],
   "go forward": ["primary+]", "alt+right"],
+  "ga vooruit": ["primary+]", "alt+right"],
   "switch apps": ["primary+tab", "alt+tab"],
+  "switch window": ["primary+tab", "alt+tab"],
+  "wissel venster": ["primary+tab", "alt+tab"],
   "scroll to the top": ["primary+up", "ctrl+home"],
   "scroll to the bottom": ["primary+down", "ctrl+end"],
   "start of line": ["primary+left", "home"],
@@ -70,11 +109,29 @@ function shortcut(text, platform) {
         : Number(amount);
     return { action: "scroll", dy: direction === "up" ? -dy : dy };
   }
+  const nlScroll =
+    /^(?:scroll )?(een beetje |iets )?(omhoog|naar boven|omlaag|naar beneden)(?: (\d+))?$/.exec(
+      text,
+    );
+  if (nlScroll) {
+    const [, small, dir, amount] = nlScroll;
+    if (!(small && amount)) {
+      const up = dir === "omhoog" || dir === "naar boven";
+      const dy = small ? 200 : amount ? Number(amount) : 600;
+      return { action: "scroll", dy: up ? -dy : dy };
+    }
+  }
   if (/^(?:right|double)[ -]click$/.test(text))
     return {
       action: text.startsWith("right") ? "right_click" : "double_click",
     };
+  if (/^(?:rechts|dubbel)[ -]?klik$/.test(text))
+    return {
+      action: text.startsWith("rechts") ? "right_click" : "double_click",
+    };
   if (/^(?:take a |copy a )?screenshot$/.test(text))
+    return { action: "copy_region", x: 0, y: 0, w: 1000, h: 1000 };
+  if (/^(?:maak een |kopieer een )?schermafbeelding$/.test(text))
     return { action: "copy_region", x: 0, y: 0, w: 1000, h: 1000 };
 }
 module.exports = { shortcut };

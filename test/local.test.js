@@ -26,7 +26,7 @@ const studio = (vision = true) =>
     ],
   });
 const liveHealth = () =>
-  ok({ status: "ok", engine: "comni", opensky_local: true });
+  ok({ status: "ok", engine: "comni", loft_local: true });
 const frame = "data:image/jpeg;base64,YWJj";
 
 test("Whisper health checks distinguish connection, timeout and readiness failures", async () => {
@@ -167,12 +167,12 @@ function callbacks(events) {
 }
 test("local endpoints are restricted to IPv4 loopback and valid ports", () => {
   assert.equal(
-    endpoint("studio", { OPENSKY_STUDIO_PORT: "8181" }),
+    endpoint("studio", { LOFT_STUDIO_PORT: "8181" }),
     "http://127.0.0.1:8181",
   );
   for (const port of ["0", "65536", "080", "8080@host", "8443/path"]) {
     assert.throws(
-      () => endpoint("studio", { OPENSKY_STUDIO_PORT: port }),
+      () => endpoint("studio", { LOFT_STUDIO_PORT: port }),
       /Invalid local port/,
     );
   }
@@ -270,7 +270,7 @@ test("a model change or Stop during discovery prevents screen capture", async ()
     else assert.match(events[0], /changed/);
   }
 });
-test("local speech dispatches an exact built-in after 260 ms without capturing the screen", async () => {
+test("local speech dispatches an exact built-in after 200 ms without capturing the screen", async () => {
   const events = [],
     requests = [];
   const client = new LocalVision(
@@ -282,12 +282,12 @@ test("local speech dispatches an exact built-in after 260 ms without capturing t
       const bytes = Buffer.from(await req.body.get("file").arrayBuffer());
       assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
       assert.equal(bytes.readUInt32LE(24), 16000);
-      assert.equal(bytes.readUInt32LE(40), 10 * 640);
+      assert.equal(bytes.readUInt32LE(40), 7 * 640);
       return ok({ text: " Scroll down. " });
     },
   );
   for (let i = 0; i < 4; i++) client.audio(Buffer.alloc(640, 10));
-  for (let i = 0; i < 12; i++) client.audio(Buffer.alloc(640));
+  for (let i = 0; i < 9; i++) client.audio(Buffer.alloc(640));
   await tick();
   assert.deepEqual(requests, ["http://127.0.0.1:8178/inference"]);
   assert.deepEqual(events, []);

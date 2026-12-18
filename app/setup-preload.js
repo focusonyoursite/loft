@@ -33,6 +33,14 @@ contextBridge.exposeInMainWorld("sky", {
         "getKey",
         "startAtLogin",
         "setup",
+        "hardware",
+        "profiles",
+        "discoverLocal",
+        "applyProfile",
+        "switchProfile",
+        "verifyKey",
+        "selfTest",
+        "openLog",
       ].includes(name)
     )
       return ipc.invoke(name, ...args);

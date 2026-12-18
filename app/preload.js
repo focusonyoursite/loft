@@ -15,6 +15,10 @@ contextBridge.exposeInMainWorld("sky", {
         "command",
         "next",
         "warm",
+        "switchProfile",
+        "saveMacro",
+        "clearRecent",
+        "setScale",
       ].includes(name)
     )
       ipc.send(name, ...args);
@@ -34,6 +38,17 @@ contextBridge.exposeInMainWorld("sky", {
         "checkUpdates",
         "openLink",
         "openSetup",
+        "profiles",
+        "switchProfile",
+        "suggestions",
+        "hardware",
+        "auditLog",
+        "auditExport",
+        "macro",
+        "openLog",
+        "elevenLabs",
+        "scope",
+        "control",
       ].includes(name)
     )
       return ipc.invoke(name, ...args);

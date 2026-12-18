@@ -1,10 +1,23 @@
 const $ = (id) => document.getElementById(id);
 const input = $("prompt");
 const panel = $("bar");
+const palette = $("palette");
+const statusPill = $("status-pill");
+const ownerBadge = $("owner-badge");
+const scopeBtn = $("scope-btn");
+const procToggle = $("proc-toggle");
+const processStrip = $("process-strip");
+const scopeSheet = $("scope-sheet");
+const scaleHandle = $("scale-handle");
 const wave = new Wave($("wave"));
+palette.hidden = true;
+statusPill.hidden = true;
+processStrip.hidden = true;
+scopeSheet.hidden = true;
 $("gear").append(draw("gear"));
 $("go").append(draw("mic"));
 $("stop").append(draw("stop"));
+procToggle.append(draw("activity"));
 
 let prefs,
   // What the bar is doing. Only the main process changes it, except for a
@@ -16,6 +29,10 @@ let prefs,
   voice = false,
   audioReady = false,
   busy = false,
+  paletteItems = [],
+  paletteIndex = -1,
+  paletteTimer,
+  paletteOpen = false,
   stream,
   context,
   audioTimer,
@@ -25,7 +42,20 @@ let prefs,
   display,
   opening,
   displayVersion = 0,
-  version = 0;
+  version = 0,
+  scopeOpen = false,
+  telemetry = {
+    owner: "user",
+    phase: "idle",
+    dualMode: false,
+    scope: { kind: "desktop", badge: "Desktop", detail: "All screens" },
+    ai: "",
+    stt: "",
+    tts: "",
+    step: "",
+    scale: 1,
+    queuedCount: 0,
+  };
 const video = document.createElement("video");
 video.muted = true;
 
@@ -35,18 +65,21 @@ let size = { width: 240, height: 42 },
   shrink;
 const measure = document.createElement("canvas").getContext("2d");
 function wantedWidth() {
+  if (!palette.hidden) return 520;
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
+  if (!scopeSheet.hidden) return 460;
+  const hudFloor = !processStrip.hidden ? 430 : 240;
   if (mode === "idle" && (!hint || input.value))
-    return over || input.value ? 320 : 240;
-  if (mode === "listening" && !said) return 190;
+    return over || input.value ? Math.max(430, hudFloor) : hudFloor;
+  if (mode === "listening" && !said) return hudFloor === 430 ? 430 : 190;
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";
-  const extra = { listening: 180, paused: 88 + $("carry").offsetWidth };
+  const extra = { listening: 180, paused: 210 + $("carry").offsetWidth };
   return Math.min(
-    400,
+    520,
     Math.max(
-      220,
-      Math.ceil(measure.measureText(said || hint).width) + (extra[mode] || 118),
+      hudFloor === 430 ? 430 : mode === "listening" ? 220 : 360,
+      Math.ceil(measure.measureText(said || hint).width) + (extra[mode] || 200),
     ),
   );
 }
@@ -84,17 +117,32 @@ function refresh() {
   panel.classList.toggle("wide", idle && (over || typed));
   panel.classList.toggle("listening", mode === "listening");
   panel.classList.toggle("heard", mode === "listening" && !!said);
+  panel.classList.toggle("paused", mode === "paused");
+  panel.classList.toggle("working", ["working", "waiting"].includes(mode));
+  panel.classList.toggle(
+    "words-clickable",
+    mode === "paused" || mode === "done",
+  );
   input.hidden = !idle;
   input.placeholder =
     !$("sheet").hidden && $("sheet").dataset.kind === "reply"
       ? tr("Ask a follow-up…")
-      : hint || tr("Ask Opensky…");
+      : hint || tr("Ask Loft…");
   $("words").hidden = idle || (mode === "listening" && !said);
   $("words").textContent = said;
   $("rec").hidden = !recording;
   $("wave").hidden = mode !== "listening";
   $("gear").hidden = !idle || !!prefs?.wayland;
   $("carry").hidden = mode !== "paused";
+  const showStatusPill =
+    idle &&
+    !prefs?.wayland &&
+    $("settings").hidden &&
+    !!prefs?.network &&
+    (paletteOpen || typed);
+  statusPill.hidden = !showStatusPill;
+  if (showStatusPill) renderStatusPill();
+  renderTelemetry();
   $("mark").hidden = !["working", "done"].includes(mode);
   $("mark").className = "st " + (mode === "done" ? "ok" : "go");
   $("stop").hidden = !(running || recording);
@@ -113,6 +161,366 @@ function refresh() {
   else wave.stop();
   fit();
 }
+function renderStatusPill() {
+  const netMode = prefs?.network?.mode || "local-only";
+  const profileLabel =
+    netMode === "air-gapped"
+      ? tr("Air-gapped")
+      : netMode === "local-only"
+        ? tr("100% Local")
+        : netMode === "lan"
+          ? tr("LAN Server")
+          : prefs?.activeProfile?.name || tr("Google AI Ultra");
+  const dotClass =
+    netMode === "external" ? "warn" : netMode === "google-ultra" ? "sky" : "ok";
+  statusPill.replaceChildren(
+    h("span.privacy-dot." + dotClass),
+    h("span", null, profileLabel),
+  );
+  statusPill.setAttribute("aria-label", profileLabel);
+  statusPill.title = profileLabel;
+}
+function renderTelemetry() {
+  const hideExtra =
+    !!prefs?.wayland || !$("settings").hidden || !$("sheet").hidden;
+  ownerBadge.hidden = hideExtra;
+  scopeBtn.hidden = hideExtra || mode === "listening";
+  procToggle.hidden = hideExtra || mode === "listening";
+  if (hideExtra) {
+    processStrip.hidden = true;
+    scopeSheet.hidden = true;
+    return;
+  }
+  const pausedState = mode === "paused" || telemetry.phase === "paused";
+  const sys =
+    !pausedState &&
+    (telemetry.owner === "system" ||
+      voice ||
+      busy ||
+      ["listening", "working", "waiting"].includes(mode));
+  ownerBadge.className =
+    "owner-pill " + (sys ? "system" : pausedState ? "paused" : "user");
+  const ownerLabel = sys ? "Loft" : tr("You");
+  ownerBadge.replaceChildren(h("span.owner-dot"), h("span", null, ownerLabel));
+  ownerBadge.title = sys
+    ? tr("Loft is active. Click to take over.")
+    : tr("You are active. Click to let Loft listen.");
+  ownerBadge.setAttribute("aria-label", ownerBadge.title);
+
+  const scopeLabel = telemetry.scope?.badge || tr("Desktop");
+  const dual = Boolean(telemetry.dualMode ?? prefs?.dualMode);
+  scopeBtn.className = "scope-pill" + (dual ? " dual" : "");
+  scopeBtn.replaceChildren(
+    h("span", null, dual ? `${scopeLabel} · Dual` : scopeLabel),
+  );
+  scopeBtn.title = telemetry.scope?.detail || tr("Scope and Dual Mode");
+  scopeBtn.setAttribute("aria-label", scopeBtn.title);
+
+  const showHud =
+    prefs?.showProcessHud === true &&
+    $("sheet").hidden &&
+    $("settings").hidden &&
+    palette.hidden;
+  procToggle.classList.toggle("active", prefs?.showProcessHud === true);
+  processStrip.hidden = !showHud;
+  if (showHud) {
+    const audioChips = [];
+    if (telemetry.stt && telemetry.tts && telemetry.stt !== telemetry.tts) {
+      audioChips.push(
+        h("span.proc-chip", null, tr("In: {name}", { name: telemetry.stt })),
+        h("span.proc-chip", null, tr("Voice: {name}", { name: telemetry.tts })),
+      );
+    } else if (telemetry.stt) {
+      audioChips.push(h("span.proc-chip", null, telemetry.stt));
+    } else if (telemetry.tts) {
+      audioChips.push(
+        h("span.proc-chip", null, tr("Voice: {name}", { name: telemetry.tts })),
+      );
+    }
+    const chips = [
+      h(
+        "span.proc-chip" + (sys ? ".live" : pausedState ? ".warn" : ""),
+        null,
+        h("span.dot"),
+        sys ? tr("Loft active") : pausedState ? tr("Paused") : tr("You active"),
+      ),
+      telemetry.ai && h("span.proc-chip", null, telemetry.ai),
+      ...audioChips,
+      dual && h("span.proc-chip.live", null, tr("Dual Mode")),
+      !pausedState &&
+        telemetry.step &&
+        h("span.proc-chip", null, telemetry.step),
+      telemetry.queuedCount > 0 &&
+        h(
+          "span.proc-chip.live",
+          null,
+          tr("Queued: {count}", { count: telemetry.queuedCount }),
+        ),
+    ].filter(Boolean);
+    processStrip.replaceChildren(...chips);
+  }
+  scopeSheet.hidden = !scopeOpen || !$("settings").hidden || !$("sheet").hidden;
+}
+function closeScopeSheet() {
+  if (!scopeOpen) return;
+  scopeOpen = false;
+  scopeSheet.hidden = true;
+  scopeSheet.replaceChildren();
+  refresh();
+}
+async function openScopeSheet() {
+  scopeOpen = !scopeOpen;
+  if (!scopeOpen) return closeScopeSheet();
+  closePalette();
+  const data = await sky.invoke("scope", "listDisplays").catch(() => null);
+  if (!scopeOpen) return;
+  const current = data?.scope || telemetry.scope || { kind: "desktop" };
+  const dual = Boolean(data?.dualMode ?? prefs?.dualMode);
+  const displays = Array.isArray(data?.displays) ? data.displays : [];
+  const displayMap = Array.isArray(data?.displayMap) ? data.displayMap : [];
+  const tabs = Array.isArray(data?.tabs) ? data.tabs : [];
+  const windows = Array.isArray(data?.windows) ? data.windows : [];
+  const choose = async (action, payload) => {
+    const res = await sky.invoke("scope", action, payload).catch(fail);
+    if (res?.scope) {
+      telemetry = {
+        ...telemetry,
+        scope: { ...telemetry.scope, ...res.scope },
+        dualMode: res.dualMode,
+      };
+    }
+    closeScopeSheet();
+    refresh();
+  };
+  const renderCard = (item, kind) => {
+    const active =
+      current.kind === kind &&
+      current.hwnd &&
+      String(current.hwnd) === String(item.hwnd);
+    const title =
+      kind === "tab" ? item.tabTitle || item.title : item.label || item.title;
+    const sub =
+      kind === "tab"
+        ? item.browserName || item.processName || "Browser"
+        : item.title !== item.label
+          ? item.processName || ""
+          : item.processName && !/ApplicationFrameHost/i.test(item.processName)
+            ? item.processName
+            : "";
+    return h(
+      "button.scope-card" + (active ? ".active" : ""),
+      {
+        title: item.title || title,
+        onclick: () =>
+          choose(kind === "tab" ? "bindTabById" : "bindWindowById", item),
+      },
+      item.thumbnail && h("img.scope-thumb", { src: item.thumbnail, alt: "" }),
+      h(".scope-card-title", null, title),
+      sub && h(".scope-card-sub", null, sub),
+    );
+  };
+  scopeSheet.replaceChildren(
+    h(
+      ".scope-head",
+      null,
+      h("span", null, tr("Scope and Dual Mode")),
+      h(
+        ".scope-head-actions",
+        null,
+        h(
+          "button.scope-opt" + (dual ? ".active" : ""),
+          {
+            onclick: async () => {
+              await sky.invoke("scope", "setDualMode", { enabled: !dual });
+              if (prefs) prefs = { ...prefs, dualMode: !dual };
+              scopeOpen = false;
+              await openScopeSheet();
+            },
+          },
+          dual ? tr("Dual Mode: On") : tr("Dual Mode: Off"),
+        ),
+        btn("sec sm", tr("Close"), closeScopeSheet),
+      ),
+    ),
+    h(
+      ".scope-section",
+      null,
+      h(".scope-label", null, tr("Screens")),
+      displayMap.length > 0 &&
+        h(
+          ".scope-minimap",
+          null,
+          ...displayMap.map((m) =>
+            h(
+              "button.scope-monitor" +
+                (current.kind === "display" && current.displayId === m.id
+                  ? ".active"
+                  : ""),
+              {
+                style: `left:${m.left}%;top:${m.top}%;width:${m.width}%;height:${m.height}%`,
+                onclick: () => choose("bindDisplay", { displayId: m.id }),
+              },
+              m.primary ? `${m.shortLabel} ★` : m.shortLabel,
+            ),
+          ),
+        ),
+      h(
+        ".scope-grid",
+        null,
+        h(
+          "button.scope-opt" + (current.kind === "desktop" ? ".active" : ""),
+          { onclick: () => choose("bindDesktop") },
+          tr("All screens"),
+        ),
+        ...displays.map((d) =>
+          h(
+            "button.scope-opt" +
+              (current.kind === "display" && current.displayId === d.id
+                ? ".active"
+                : ""),
+            { onclick: () => choose("bindDisplay", { displayId: d.id }) },
+            d.label,
+          ),
+        ),
+      ),
+    ),
+    h(
+      ".scope-section",
+      null,
+      h(".scope-label", null, tr("Browser tabs")),
+      tabs.length > 0
+        ? h(".scope-cards", null, ...tabs.map((t) => renderCard(t, "tab")))
+        : h(
+            ".scope-grid",
+            null,
+            h("p.scope-empty", null, tr("No open browser tabs detected")),
+            h(
+              "button.scope-opt" + (current.kind === "tab" ? ".active" : ""),
+              { onclick: () => choose("bindActiveTab") },
+              tr("Current tab"),
+            ),
+          ),
+    ),
+    h(
+      ".scope-section",
+      null,
+      h(".scope-label", null, tr("Apps & windows")),
+      windows.length > 0
+        ? h(
+            ".scope-cards",
+            null,
+            ...windows.map((w) => renderCard(w, "window")),
+          )
+        : h(
+            ".scope-grid",
+            null,
+            h("p.scope-empty", null, tr("No open app windows detected")),
+            h(
+              "button.scope-opt" + (current.kind === "window" ? ".active" : ""),
+              { onclick: () => choose("bindActiveWindow") },
+              data?.lastWindow?.label
+                ? tr("Window: {name}", { name: data.lastWindow.label })
+                : tr("Active window"),
+            ),
+          ),
+    ),
+  );
+  scopeSheet.hidden = false;
+  refresh();
+}
+const clampBarScale = (v) =>
+  Math.round(Math.min(1.6, Math.max(0.75, v)) * 100) / 100;
+function stepScale(delta, persist = true) {
+  const cur = clampBarScale(prefs?.barScale ?? telemetry.scale ?? 1);
+  const next = delta === 0 ? 1 : clampBarScale(cur + delta);
+  if (prefs) prefs = { ...prefs, barScale: next };
+  telemetry = { ...telemetry, scale: next };
+  sky.send("setScale", next);
+  if (persist) sky.invoke("set", "barScale", next).catch(() => {});
+}
+function closePalette() {
+  clearTimeout(paletteTimer);
+  paletteOpen = false;
+  paletteItems = [];
+  paletteIndex = -1;
+  if (!palette.hidden) {
+    palette.hidden = true;
+    palette.replaceChildren();
+    refresh();
+  }
+}
+function renderPalette() {
+  if (
+    !paletteOpen ||
+    !paletteItems.length ||
+    !$("settings").hidden ||
+    !$("sheet").hidden
+  ) {
+    palette.hidden = true;
+    palette.replaceChildren();
+    return;
+  }
+  palette.hidden = false;
+  const list = h(
+    ".palette-list",
+    { role: "listbox", "aria-label": tr("Suggestions") },
+    ...paletteItems.map((item, idx) =>
+      h(
+        "button.palette-row" + (idx === paletteIndex ? ".active" : ""),
+        {
+          type: "button",
+          role: "option",
+          "aria-selected": String(idx === paletteIndex),
+          onclick: () => runPaletteItem(item),
+        },
+        h("span", null, item.title),
+        h(
+          "span.palette-meta",
+          null,
+          item.category && h("span", null, tr(item.category)),
+          item.latency && h("span", null, item.latency),
+        ),
+      ),
+    ),
+  );
+  palette.replaceChildren(list);
+  refresh();
+}
+function runPaletteItem(item) {
+  if (!item) return;
+  closePalette();
+  input.value = "";
+  if (item.command?.startsWith("__profile__:")) {
+    sky.send("switchProfile", item.command.slice("__profile__:".length));
+  } else if (item.command) {
+    sky.send("command", item.command);
+  }
+  refresh();
+}
+function loadPalette(query = "") {
+  if (
+    prefs?.wayland ||
+    mode !== "idle" ||
+    !$("settings").hidden ||
+    !$("sheet").hidden
+  )
+    return;
+  clearTimeout(paletteTimer);
+  paletteTimer = setTimeout(
+    async () => {
+      const list = await sky.invoke("suggestions", query).catch(() => []);
+      if (!Array.isArray(list) || !list.length || mode !== "idle") {
+        closePalette();
+        return;
+      }
+      paletteOpen = true;
+      paletteItems = list;
+      paletteIndex = query.trim() ? 0 : -1;
+      renderPalette();
+    },
+    query ? 45 : 0,
+  );
+}
 function show(next, text = "") {
   clearTimeout(doneTimer);
   clearInterval(recordTimer);
@@ -129,6 +537,7 @@ function closeSheet() {
   $("sheet").replaceChildren();
 }
 function openSheet(kind, ...nodes) {
+  closePalette();
   if (!$("settings").hidden) closeSettings();
   $("sheet").replaceChildren(...nodes.filter(Boolean));
   $("sheet").dataset.kind = kind;
@@ -211,10 +620,25 @@ function notice({ title, text, left, right, progress }) {
       else sky.send("next", b.act);
     });
   const buttons = [left && button("sec", left), right && button("pri", right)];
+  const showLogLink =
+    progress === undefined &&
+    right?.act !== "update" &&
+    right?.act !== "daily:on" &&
+    left?.act !== "daily:on";
   openSheet(
     "notice",
     h("b.sh", null, title),
-    h("p.sp2", { dir: "auto" }, text),
+    h(
+      "p.sp2",
+      { dir: "auto" },
+      text,
+      showLogLink &&
+        h(
+          "button.link.log-link",
+          { type: "button", onclick: () => sky.invoke("openLog") },
+          tr("Open log"),
+        ),
+    ),
     progress !== undefined &&
       h(".prog", null, h("i", { style: `width:${progress}%` })),
     (left || right) && two(...buttons.filter(Boolean)),
@@ -235,6 +659,7 @@ function offer(data = offered) {
   $("sheet").dataset.kind = "offer";
 }
 function fail(e) {
+  console.error("[bar] notice error:", reason(e));
   notice({
     title: tr("That didn’t work"),
     text: tr(reason(e)),
@@ -243,8 +668,18 @@ function fail(e) {
 }
 function finish({ kind, text, notice: problem }) {
   clearTimeout(startErrorTimer);
-  if (kind === "notice") return notice(problem);
-  if (kind === "paused") return show("paused", text);
+  if (kind === "notice") {
+    console.warn(
+      "[bar] end notice:",
+      problem?.title || "",
+      problem?.text || "",
+    );
+    return notice(problem);
+  }
+  if (kind === "paused") {
+    console.info("[bar] paused:", text);
+    return show("paused", text);
+  }
   if (kind === "missed" || kind === "note") {
     show("idle");
     hint = text;
@@ -275,7 +710,47 @@ panel.onmouseleave = () => {
 };
 input.oninput = () => {
   refresh();
+  if (mode === "idle" && !prefs?.wayland) {
+    if (input.value.trim()) loadPalette(input.value);
+    else closePalette();
+  }
   if (!prefs?.wayland && input.value.length === 1) sky.send("warm");
+};
+input.onkeydown = (e) => {
+  if (
+    e.key === "ArrowDown" &&
+    !paletteOpen &&
+    mode === "idle" &&
+    !prefs?.wayland &&
+    $("settings").hidden &&
+    $("sheet").hidden
+  ) {
+    e.preventDefault();
+    loadPalette(input.value);
+    return;
+  }
+  if (!paletteOpen || !paletteItems.length) return;
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    paletteIndex = (paletteIndex + 1) % paletteItems.length;
+    renderPalette();
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    paletteIndex =
+      (paletteIndex - 1 + paletteItems.length) % paletteItems.length;
+    renderPalette();
+  } else if (
+    e.key === "Enter" &&
+    paletteIndex >= 0 &&
+    paletteItems[paletteIndex]
+  ) {
+    e.preventDefault();
+    runPaletteItem(paletteItems[paletteIndex]);
+  }
+};
+statusPill.onclick = () => {
+  closePalette();
+  openSettings("profiles");
 };
 $("gear").onfocus = () => {
   over = true;
@@ -300,6 +775,7 @@ function releaseDisplay() {
 }
 function reset() {
   release();
+  stopAudio();
   clearTimeout(audioTimer);
   context?.close();
   context = null;
@@ -368,6 +844,7 @@ async function startVoice(automatic) {
 }
 $("command").onsubmit = async (e) => {
   e.preventDefault();
+  closePalette();
   if (input.value.trim()) {
     clearTimeout(startErrorTimer);
     closeSheet();
@@ -395,16 +872,95 @@ async function beginVoice(automatic = false) {
     // Stop can close the AudioContext while addModule is still loading.
     // A cancelled start must never shut down the next recording.
     if (requested !== version) return;
+    console.error("[bar] beginVoice failed:", reason(e));
     sky.send("stop");
     startErrorTimer = setTimeout(() => fail(e), 60);
   } finally {
     if (starting === requested) starting = undefined;
   }
 }
-$("stop").onclick = () => sky.send("stop");
+$("stop").onclick = () => {
+  stopAudio();
+  sky.send("stop");
+};
 $("carry").onclick = () => sky.send("next", "carry");
+ownerBadge.onclick = () => {
+  if (telemetry.owner === "system" || voice || busy) {
+    sky.invoke("control", "takeover").catch(fail);
+  } else {
+    sky.invoke("control", "handback").catch(fail);
+  }
+};
+scopeBtn.onclick = () => {
+  void openScopeSheet();
+};
+procToggle.onclick = () => {
+  const next = !(prefs?.showProcessHud === true);
+  if (prefs) prefs = { ...prefs, showProcessHud: next };
+  renderTelemetry();
+  fit();
+  sky.invoke("set", "showProcessHud", next).catch(() => {});
+};
+scaleHandle.onpointerdown = (e) => {
+  if (typeof window === "undefined") return;
+  e.preventDefault();
+  const startX = e.screenX;
+  const startY = e.screenY;
+  const startScale = clampBarScale(prefs?.barScale ?? telemetry.scale ?? 1);
+  let latest = startScale;
+  const onMove = (ev) => {
+    const delta = (ev.screenX - startX + (ev.screenY - startY)) / 240;
+    latest = clampBarScale(startScale + delta);
+    if (prefs) prefs = { ...prefs, barScale: latest };
+    telemetry = { ...telemetry, scale: latest };
+    sky.send("setScale", latest);
+  };
+  const onUp = () => {
+    window.removeEventListener?.("pointermove", onMove);
+    window.removeEventListener?.("pointerup", onUp);
+    sky.invoke("set", "barScale", latest).catch(() => {});
+  };
+  window.addEventListener?.("pointermove", onMove);
+  window.addEventListener?.("pointerup", onUp);
+};
+if (typeof window !== "undefined") {
+  window.addEventListener?.(
+    "wheel",
+    (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      stepScale(e.deltaY < 0 ? 0.05 : -0.05, true);
+    },
+    { passive: false },
+  );
+}
+$("words").onclick = () => {
+  if (mode === "paused" || mode === "done") {
+    show("idle");
+    input.focus();
+  }
+};
 document.onkeydown = (e) => {
-  if (e.isComposing || e.key !== "Escape") return;
+  if (e.isComposing) return;
+  if (e.ctrlKey && e.shiftKey && (e.key === "P" || e.key === "p")) {
+    e.preventDefault();
+    procToggle.onclick();
+    return;
+  }
+  if (e.ctrlKey && ["=", "+", "-", "0"].includes(e.key)) {
+    e.preventDefault();
+    stepScale(e.key === "0" ? 0 : e.key === "-" ? -0.1 : 0.1, true);
+    return;
+  }
+  if (e.key !== "Escape") return;
+  if (scopeOpen) {
+    closeScopeSheet();
+    return;
+  }
+  if (paletteOpen) {
+    closePalette();
+    return;
+  }
   if (!$("settings").hidden) settingsBack();
   else if (!$("sheet").hidden) {
     const { kind } = $("sheet").dataset;
@@ -412,6 +968,9 @@ document.onkeydown = (e) => {
     if (kind === "offer") sky.send("next", "daily:later");
     closeSheet();
     refresh();
+  } else if (mode === "paused") {
+    show("idle");
+    input.focus();
   } else sky.send("hide");
 };
 function capture() {
@@ -422,7 +981,7 @@ function capture() {
       .getDisplayMedia({ video: { frameRate: 24 }, audio: false })
       .catch((cause) => {
         if (v !== displayVersion) throw Error("Cancelled");
-        throw Error("Opensky couldn’t see the screen.", { cause });
+        throw Error("Loft couldn’t see the screen.", { cause });
       });
     if (v !== displayVersion) {
       s.getTracks().forEach((t) => t.stop());
@@ -442,14 +1001,14 @@ function capture() {
   return opening;
 }
 const frameCanvas = document.createElement("canvas");
-async function media(kind, arg, fresh = false) {
+async function media(kind, arg, fresh = false, maxEdge = 1440, quality = 0.78) {
   if (fresh) {
     // Bind every GNOME recording to a new verified source. Leave the voice
     // session and any newer recording alone on failure or cancellation.
     releaseDisplay();
     const current = displayVersion;
     try {
-      return await media(kind, arg);
+      return await media(kind, arg, false, maxEdge, quality);
     } finally {
       if (current === displayVersion) releaseDisplay();
     }
@@ -473,7 +1032,8 @@ async function media(kind, arg, fresh = false) {
   const { videoWidth: w, videoHeight: h } = video;
   const c = kind === "crop" ? document.createElement("canvas") : frameCanvas;
   const r = kind === "crop" ? arg : { x: 0, y: 0, w: 1000, h: 1000 };
-  const scale = kind === "crop" ? 1 : Math.min(1, 1440 / Math.max(w, h));
+  const scale =
+    kind === "crop" ? 1 : Math.min(1, (maxEdge || 1440) / Math.max(w, h));
   const width = Math.max(1, Math.round(((w * r.w) / 1000) * scale));
   const height = Math.max(1, Math.round(((h * r.h) / 1000) * scale));
   if (c.width !== width) c.width = width;
@@ -489,7 +1049,9 @@ async function media(kind, arg, fresh = false) {
     c.width,
     c.height,
   );
-  return kind === "crop" ? c.toDataURL() : c.toDataURL("image/jpeg", 0.78);
+  return kind === "crop"
+    ? c.toDataURL()
+    : c.toDataURL("image/jpeg", quality || 0.78);
 }
 function record(seconds) {
   const started = performance.now();
@@ -509,8 +1071,109 @@ function record(seconds) {
   announce(said);
   recordTimer = setInterval(tick, 500);
 }
+let playbackContext = null;
+let nextPlayTime = 0;
+const activeSources = new Set();
+
+function ensurePlayback(sampleRate) {
+  if (!playbackContext || playbackContext.state === "closed") {
+    playbackContext = new AudioContext(sampleRate ? { sampleRate } : undefined);
+    nextPlayTime = 0;
+  }
+  if (playbackContext.state === "suspended")
+    playbackContext.resume?.().catch(() => {});
+  return playbackContext;
+}
+
+function stopAudio() {
+  for (const source of activeSources) {
+    try {
+      source.stop();
+    } catch {}
+    try {
+      source.disconnect();
+    } catch {}
+  }
+  activeSources.clear();
+  nextPlayTime = 0;
+}
+
+function playPcm(base64, rate = 24000) {
+  if (typeof base64 !== "string" || !base64) return;
+  try {
+    const raw = atob(base64);
+    const sampleCount = Math.floor(raw.length / 2);
+    if (!sampleCount) return;
+    const bytes = new Uint8Array(sampleCount * 2);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+    const view = new DataView(bytes.buffer);
+    const floats = new Float32Array(sampleCount);
+    for (let i = 0; i < sampleCount; i++)
+      floats[i] = view.getInt16(i * 2, true) / 32768;
+    const ctx = ensurePlayback(rate);
+    const buffer = ctx.createBuffer(1, sampleCount, rate);
+    buffer.copyToChannel(floats, 0);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    const start = Math.max(ctx.currentTime + 0.01, nextPlayTime);
+    nextPlayTime = start + buffer.duration;
+    activeSources.add(source);
+    source.onended = () => {
+      activeSources.delete(source);
+      source.disconnect();
+    };
+    source.start(start);
+  } catch (e) {
+    console.warn("[bar] playPcm failed:", e?.message || e);
+  }
+}
+
+async function playAudioBytes(base64) {
+  if (typeof base64 !== "string" || !base64) return;
+  try {
+    stopAudio();
+    const raw = atob(base64);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const ctx = ensurePlayback();
+    const decoded = await ctx.decodeAudioData(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    );
+    const source = ctx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(ctx.destination);
+    activeSources.add(source);
+    source.onended = () => {
+      activeSources.delete(source);
+      source.disconnect();
+    };
+    source.start();
+  } catch (e) {
+    console.warn("[bar] playAudioBytes failed:", e?.message || e);
+  }
+}
+
 sky.on("ui", async (name, data) => {
   switch (name) {
+    case "audioChunk":
+      playPcm(data?.data, data?.rate);
+      break;
+    case "speakAudio":
+      void playAudioBytes(data?.data);
+      break;
+    case "speakStop":
+      stopAudio();
+      break;
+    case "telemetry":
+      if (data && typeof data === "object") {
+        telemetry = { ...telemetry, ...data };
+        refresh();
+      }
+      break;
+    case "displayChanged":
+      releaseDisplay();
+      break;
     case "prefs":
       applyPrefs(data);
       break;
@@ -592,7 +1255,13 @@ sky.on("ui", async (name, data) => {
         sky.send(
           "result",
           data.id,
-          await media(data.kind, data.arg, data.fresh),
+          await media(
+            data.kind,
+            data.arg,
+            data.fresh,
+            data.maxEdge,
+            data.quality,
+          ),
         );
       } catch (e) {
         sky.send("result", data.id, null, e.message);

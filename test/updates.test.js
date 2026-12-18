@@ -1,11 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { Updates, findUpdate, verifyManifest } = require("../app/updates");
+const { NetworkGate } = require("../app/network-gate");
 const { translate } = require("../app/i18n");
 const release = (version, ...names) => ({
   tag_name: "v" + version,
   assets: names.map((name) => ({
-    name: name.startsWith("latest") ? name : "Opensky-" + version + "-" + name,
+    name: name.startsWith("latest") ? name : "Loft-" + version + "-" + name,
     state: "uploaded",
   })),
 });
@@ -14,7 +15,7 @@ const manifest = {
   version: "0.10.1",
   files: [
     {
-      url: "Opensky-0.10.1-mac-arm64.zip",
+      url: "Loft-0.10.1-mac-arm64.zip",
       sha512: Buffer.alloc(64).toString("base64"),
     },
   ],
@@ -86,11 +87,12 @@ function fixture(answers, overrides = {}) {
     app: { getVersion: () => "0.6.2", isPackaged: true },
     platform: "darwin",
     arch: "arm64",
-    request: async (url) => {
+    request: async (url, init) => {
       assert.match(
         url,
-        /^https:\/\/api.github.com\/repos\/saadkamal\/opensky\/releases\?/,
+        /^https:\/\/api\.github\.com\/repos\/focusonyoursite\/loft\/releases\?/,
       );
+      assert.equal(init?.headers?.["User-Agent"], "Loft-update-check");
       return Response.json([mac]);
     },
     ask: async ({ action }) => {
@@ -113,7 +115,7 @@ test("download and restart are separate user choices", async () => {
   assert.equal(engine.autoDownload, false);
   assert.ok(
     events.includes(
-      "https://github.com/saadkamal/opensky/releases/download/v0.10.1/",
+      "https://github.com/focusonyoursite/loft/releases/download/v0.10.1/",
     ),
   );
   assert.ok(!events.includes("install"));
@@ -136,7 +138,7 @@ test("Chinese update prompts preserve version numbers and the choice to defer", 
     });
     await client.check();
     assert.equal(prompt.action, download);
-    assert.match(prompt.title, /Opensky 0\.10\.1/);
+    assert.match(prompt.title, /Loft 0\.10\.1/);
     assert.match(prompt.text, /0\.6\.2/);
     assert.deepEqual(events, []);
   }
@@ -162,7 +164,7 @@ test("a source build only opens the official release page", async () => {
   await client.check();
   assert.equal(
     target,
-    "https://github.com/saadkamal/opensky/releases/tag/v0.10.1",
+    "https://github.com/focusonyoursite/loft/releases/tag/v0.10.1",
   );
   assert.deepEqual(events, ["View release"]);
 });
@@ -299,7 +301,7 @@ test("download progress ignores non-finite percentages and clamps valid ones", a
   });
   await client.check();
   // Once when the download starts, then for every valid number.
-  const text = "Getting Opensky 0.10.1";
+  const text = "Getting Loft 0.10.1";
   assert.deepEqual(progress, [
     [text, 0],
     [text, 0],
@@ -330,4 +332,49 @@ test("an updater error while the restart prompt is open invalidates its confirma
   assert.ok(events.includes("View releases"));
   assert.ok(!events.includes("stop"));
   assert.ok(!events.includes("install"));
+});
+
+test("network gate blocks latest() and download() without making network requests", async () => {
+  let requests = 0;
+  let engineCalls = 0;
+  const gate = new NetworkGate({ allowUpdateChecks: false });
+  const { client } = fixture([], {
+    gate,
+    request: async () => {
+      requests++;
+      return Response.json([mac]);
+    },
+    engine: () => ({
+      on() {},
+      setFeedURL() {},
+      checkForUpdates: async () => {
+        engineCalls++;
+        return { isUpdateAvailable: true, updateInfo: manifest };
+      },
+      downloadUpdate: async () => {
+        engineCalls++;
+      },
+      quitAndInstall() {},
+    }),
+  });
+  await assert.rejects(() => client.latest(), /blocked by policy/);
+  await assert.rejects(
+    () =>
+      client.download({
+        version: "0.10.1",
+        file: "Loft-0.10.1-mac-arm64.zip",
+        automatic: true,
+      }),
+    /blocked by policy/,
+  );
+  assert.equal(requests, 0);
+  assert.equal(engineCalls, 0);
+
+  const airGappedGate = new NetworkGate({
+    airGapped: true,
+    allowUpdateChecks: true,
+  });
+  client.gate = airGappedGate;
+  await assert.rejects(() => client.latest(), /air-gapped lock/);
+  assert.equal(requests, 0);
 });

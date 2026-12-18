@@ -47,7 +47,12 @@ const verbs = {
 function question(
   { step, item, kind, app, words = "", hand },
   tr,
-  { voice = false, keys = "", platform = process.platform } = {},
+  {
+    voice = false,
+    keys = "",
+    platform = process.platform,
+    passphrase = "",
+  } = {},
 ) {
   const { action } = step;
   const click = action.includes("click");
@@ -57,21 +62,19 @@ function question(
   let details = "";
   let no = "Cancel";
   const pressing = () =>
-    tr(
-      where
-        ? "Opensky will press {keys} in {app}."
-        : "Opensky will press {keys}.",
-      {
-        keys: keyNames(step.text, platform),
-        app: where,
-      },
-    );
+    tr(where ? "Loft will press {keys} in {app}." : "Loft will press {keys}.", {
+      keys: keyNames(step.text, platform),
+      app: where,
+    });
   const clicking = () =>
     tr(
       where
-        ? "Opensky will click “{name}” in {app}."
-        : "Opensky will click “{name}”.",
-      { name, app: where },
+        ? "Loft will click “{name}” in {app}."
+        : "Loft will click “{name}”.",
+      {
+        name,
+        app: where,
+      },
     );
   // What the click, key or text does, in the plainest terms we have.
   const effect = () => {
@@ -79,7 +82,7 @@ function question(
     if (action === "press") return pressing();
     if (name) return clicking();
     return tr(
-      "Opensky can’t read what this button does. Check the picture first.",
+      "Loft can’t read what this button does. Check the picture first.",
     );
   };
   if (kind === "pay") {
@@ -132,14 +135,23 @@ function question(
     details = effect();
   }
   no = tr(no);
-  const spoken = voice && !hand;
-  const how = hand
-    ? keys
-      ? tr("Click Allow or press {keys}. Voice can’t approve this.", { keys })
-      : tr("Click Allow to continue. Voice can’t approve this.")
-    : spoken
-      ? tr("Say “Allow” or “{no}”", { no })
-      : keys && tr("{keys} allows. Esc cancels.", { keys });
+  const pass = String(passphrase || "").trim();
+  const hasPassphrase = Boolean(
+    voice && hand && pass.length >= 6 && pass.split(/\s+/).length >= 2,
+  );
+  const spoken = voice && (!hand || hasPassphrase);
+  const how =
+    hand && hasPassphrase
+      ? tr("Say “{passphrase}” or click Allow.", { passphrase: pass })
+      : hand
+        ? keys
+          ? tr("Click Allow or press {keys}. Voice can’t approve this.", {
+              keys,
+            })
+          : tr("Click Allow to continue. Voice can’t approve this.")
+        : spoken
+          ? tr("Say “Allow” or “{no}”", { no })
+          : keys && tr("{keys} allows. Esc cancels.", { keys });
   return { title, details, no, yes: tr("Allow"), how, spoken, click };
 }
 module.exports = { question, visible, keyNames };

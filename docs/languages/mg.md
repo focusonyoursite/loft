@@ -1,20 +1,20 @@
 [← Fiteny](README.md) · Malagasy · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — Ny safidy tsara indrindra misy kaody misokatra ho solon’ny OpenAI Skydive
+# Loft — Ny safidy tsara indrindra misy kaody misokatra ho solon’ny OpenAI Skydive
 
-**Opensky dia mpanampy AI maimaimpoana ho an’ny macOS, Windows ary Linux.** Angataho am-peo na an-tsoratra izy hanokatra rindranasa, hanindry bokotra ary hanoratra amin’ny varavarankely samihafa. Ampiasao ny [ChatGPT](#connections) amin’ny alalan’ny Codex na fidio ny [Gemini Live](#connections). Raha tsy misy internet dia ampiasao ny [Ollama](#local) sy [Whisper](#local).
+**Loft dia mpanampy AI maimaimpoana ho an’ny macOS, Windows ary Linux.** Angataho am-peo na an-tsoratra izy hanokatra rindranasa, hanindry bokotra ary hanoratra amin’ny varavarankely samihafa. Ampiasao ny [ChatGPT](#connections) amin’ny alalan’ny Codex na fidio ny [Gemini Live](#connections). Raha tsy misy internet dia ampiasao ny [Ollama](#local) sy [Whisper](#local).
 
-**[Fampidinana](#download)** · [Miantsena amin’ny feo · 33 s](https://saadkamal.github.io/opensky/#demo) · [Fanombohana](#quick-start) · [Fampitahana an’i Opensky sy OpenAI Skydive](#compare)
+**[Fampidinana](#download)** · [Miantsena amin’ny feo · 33 s](https://focusonyoursite.github.io/loft/#demo) · [Fanombohana](#quick-start) · [Fampitahana an’i Loft sy OpenAI Skydive](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Miantsena amin’ny feo · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Miantsena amin’ny feo · 33 s"></a>
 </p>
 
-**“Azonao aseho ahy ve ny hevitry ny mpividy?”** Hitan’ny Opensky fa momba ilay fakantsary fotsy ny hany hevitra ao amin’ny pejin’ilay fakantsary mavokely.
+**“Azonao aseho ahy ve ny hevitry ny mpividy?”** Hitan’ny Loft fa momba ilay fakantsary fotsy ny hany hevitra ao amin’ny pejin’ilay fakantsary mavokely.
 
 [Baiko mandeha eo an-toerana](#commands) · [Fifidianana fifandraisana](#connections) · [Modely eo amin’ny solosaina](#local) · [Hafainganam-pamaliana](#latency) · [Sarany](#costs) · [Fananganana avy amin’ny kaody](#build-from-source)
 
@@ -22,13 +22,13 @@
 
 ## Fampidinana
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 | Rafitra | Fampidinana | Fametrahana |
 | --- | --- | --- |
-| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | Sokafy ny DMG ary tariho mankany amin’ny **Applications** ny Opensky. |
-| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | Alefaso `Setup.exe`. Raha ZIP no ampiasaina, vahao ny lahatahiry manontolo ary sokafy `Opensky.exe`. |
-| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | Apetraho ny [fitaovana ho an’ny birao](../linux.md), vahao ny tahiry ary alefaso `./opensky`. Raha hampandeha ny AppImage (`chmod +x Opensky-0.9.0-linux-x64.AppImage && ./Opensky-0.9.0-linux-x64.AppImage`). |
+| macOS · Apple Silicon · 0.9.0 | [**DMG**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | Sokafy ny DMG ary tariho mankany amin’ny **Applications** ny Loft. |
+| Windows · x64 · 0.9.0 | [**EXE**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | Alefaso `Setup.exe`. Raha ZIP no ampiasaina, vahao ny lahatahiry manontolo ary sokafy `Loft.exe`. |
+| Linux · x64 · 0.9.0 | [**AppImage**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | Apetraho ny [fitaovana ho an’ny birao](../linux.md), vahao ny tahiry ary alefaso `./loft`. Raha hampandeha ny AppImage (`chmod +x Loft-0.9.0-linux-x64.AppImage && ./Loft-0.9.0-linux-x64.AppImage`). |
 
 Voasonia ny fonosana Mac sy Windows. Nohamarinin’i Apple ny rindranasa Mac sy ny sarin’ny kapila. Ny X11 mampiasa `xdotool`. Ho an’ny Omarchy, araho ny torolalana Hyprland hampitsingevana ny bara sy hametrahana hitsin-dàlana. Mitaky efijery iray miasa ny Hyprland.
 
@@ -36,17 +36,17 @@ Voasonia ny fonosana Mac sy Windows. Nohamarinin’i Apple ny rindranasa Mac sy 
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-Tadiavo ao amin’ny tray na **Settings → More → Updates** ny fanavaozana. Afaka mijery GitHub indray mandeha isan’andro ny Opensky, ary manontany aloha. Ianao no manavao ny `tar.gz`.
+Tadiavo ao amin’ny tray na **Settings → More → Updates** ny fanavaozana. Afaka mijery GitHub indray mandeha isan’andro ny Loft, ary manontany aloha. Ianao no manavao ny `tar.gz`.
 
 <a id="quick-start"></a>
 
 ## Fanombohana
 
-1. Sokafy ny Opensky ary araho ny fandrindrana. Mizaha ny mikrô izy, manampy anao hisafidy AI ary mangataka ny alalana ilainy.
+1. Sokafy ny Loft ary araho ny fandrindrana. Mizaha ny mikrô izy, manampy anao hisafidy AI ary mangataka ny alalana ilainy.
 2. Tsy manana kaonty? Safidio ny **Decide later** ary vitao ny fandrindrana. Avy eo soraty ao amin’ny bara ny `label Salama` dia tsindrio ny <kbd>Enter</kbd>. Hisy marika hiseho vetivety. Manokatra ny lahatahiry Downloads ny [`open downloads`](../commands.md).
-3. Manontany ny Opensky alohan’ny handefasana, hividianana, hamafana, hamindrana na handraisana zavatra. Tsindrio na lazao ny **Allow**. Mila manindry amin’ny totozy na amin’ny fanalahidy ianao raha handoa na hamafa.
+3. Manontany ny Loft alohan’ny handefasana, hividianana, hamafana, hamindrana na handraisana zavatra. Tsindrio na lazao ny **Allow**. Mila manindry amin’ny totozy na amin’ny fanalahidy ianao raha handoa na hamafa.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Tafiditra ao amin’ny Mac sy Windows ny feo. Any, ny fitenenanao dia lasa soratra ao amin’ny solosainanao raha tsy ovainao. Amin’ny resaka mivantana, mandeha any amin’io AI io ny feonao. Mandre anao mivantana koa ny ChatGPT raha maty ny **Turn speech into text on this computer**, toy ny amin’ny voalohany ao amin’ny Linux. Jereo ny **Settings → Voice** alohan’ny hitenenanao. Raha maty ny mikrô, sokafy ny **Settings → Access**.
 
@@ -73,25 +73,25 @@ Sokafy **Settings → Voice → Language**. Ampiasao **Automatic** hiovaova fite
 
 [**`open downloads` · `next tab` · `zoom in` · `a little more`**](../commands.md)
 
-Tsindrio **Stop** eo amin’ny bara na faritry ny fampandrenesana hampitsahatra fizarana. <kbd>Esc</kbd> mampijanona asa raha mandeha ny hitsin-dàlana. Tsindrio indray ao anatin’ny segondra iray hanafina ny bara. Ao amin’ny Hyprland, ataovy [Super + Alt + Esc](../../packaging/omarchy/opensky.lua) na alefaso `opensky --stop`. Tsy miverina ny asa efa vita.
+Tsindrio **Stop** eo amin’ny bara na faritry ny fampandrenesana hampitsahatra fizarana. <kbd>Esc</kbd> mampijanona asa raha mandeha ny hitsin-dàlana. Tsindrio indray ao anatin’ny segondra iray hanafina ny bara. Ao amin’ny Hyprland, ataovy [Super + Alt + Esc](../../packaging/omarchy/loft.lua) na alefaso `loft --stop`. Tsy miverina ny asa efa vita.
 
 ## Miantsena amin’ny feo
 
-Tao amin’ny lahatsary, nahita Instax Mini 13 mavokely tao amin’ny JB Hi-Fi i Opensky, nanokatra hevitra avy amin’ny mpividy, ary nampiditra azy tao anaty harona rehefa nangatahina. Naharitra 73 segondra ny fitsapana Linux tamin’ny GPT-6.3 Astra sy **Fast**. Nofohezina ny fiandrasana ary nampiana feo sy mozika.
+Tao amin’ny lahatsary, nahita Instax Mini 13 mavokely tao amin’ny JB Hi-Fi i Loft, nanokatra hevitra avy amin’ny mpividy, ary nampiditra azy tao anaty harona rehefa nangatahina. Naharitra 73 segondra ny fitsapana Linux tamin’ny GPT-6.3 Astra sy **Fast**. Nofohezina ny fiandrasana ary nampiana feo sy mozika.
 
-[![Miantsena amin’ny feo · 33 s](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Miantsena amin’ny feo · 33 s](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[**Miantsena amin’ny feo · 33 s**](https://saadkamal.github.io/opensky/#demo) · [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+[**Miantsena amin’ny feo · 33 s**](https://focusonyoursite.github.io/loft/#demo) · [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![3:40 · 2048 → LibreOffice → Excalidraw → sary afara vaovao](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![3:40 · 2048 → LibreOffice → Excalidraw → sary afara vaovao](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[**3:40 · 2048 → LibreOffice → Excalidraw → sary afara vaovao**](https://saadkamal.github.io/opensky/#stargazing)
+[**3:40 · 2048 → LibreOffice → Excalidraw → sary afara vaovao**](https://focusonyoursite.github.io/loft/#stargazing)
 
-### Ny varavarankelin’i Opensky
+### Ny varavarankelin’i Loft
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -99,9 +99,9 @@ Tao amin’ny lahatsary, nahita Instax Mini 13 mavokely tao amin’ny JB Hi-Fi i
 
 <a id="compare"></a>
 
-## Fampitahana an’i Opensky sy OpenAI Skydive
+## Fampitahana an’i Loft sy OpenAI Skydive
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | Fampidinana | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Fifidianana fifandraisana | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -111,9 +111,9 @@ Tao amin’ny lahatsary, nahita Instax Mini 13 mavokely tao amin’ny JB Hi-Fi i
 
 **Afaka manome baiko am-peo ve aho raha tsy misy internet?** Eny. **Keep it on this Mac** / **this PC** — Tsiambaratelo sy maimaim-poana aorian’ny fisintonana 1.9 GB indray mandeha. [Modely eo amin’ny solosaina](#local)
 
-**Inona no azoko angatahina amin’ny Opensky?** “Atoroy ahy ny bokotra hamonoana ny mikrô.”
+**Inona no azoko angatahina amin’ny Loft?** “Atoroy ahy ny bokotra hamonoana ny mikrô.”
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -149,15 +149,15 @@ Tao amin’ny lahatsary, nahita Instax Mini 13 mavokely tao amin’ny JB Hi-Fi i
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
 
 ## Tsiambaratelo
 
-Mizara mikrô sy seho voalohany i Gemini Live sy MiniCPM Live na mangina aza ianao. Eo amin’ny solosaina no iasan’i MiniCPM, ary mety hisy rakitra vonjimaika raha tapaka tampoka. **Start listening when Opensky opens** manomboka mizara raha vao misokatra. Akatona ny varavarankely manokana ary araho maso ny asa. Mety hisafidy bokotra diso ny modely na handray soratra anaty pejy ho baiko.
+Mizara mikrô sy seho voalohany i Gemini Live sy MiniCPM Live na mangina aza ianao. Eo amin’ny solosaina no iasan’i MiniCPM, ary mety hisy rakitra vonjimaika raha tapaka tampoka. **Start listening when Loft opens** manomboka mizara raha vao misokatra. Akatona ny varavarankely manokana ary araho maso ny asa. Mety hisafidy bokotra diso ny modely na handray soratra anaty pejy ho baiko.
 
 [SECURITY.md](../../SECURITY.md) · [Linux / Omarchy](../linux.md)
 
@@ -177,13 +177,13 @@ Tamin’ny M3 Max misy 48 GB, nangataka fampikorisana tao anatin’ny 369 ms avy
 | Qwen3-VL 4B · Ollama | 2.33 s | 7/7 |
 | Qwen3-VL 8B · Ollama | 4.94 s | 7/7 |
 
-[Opensky](https://saadkamal.github.io/opensky/inside-opensky/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
+[Loft](https://focusonyoursite.github.io/loft/inside-loft/) · [Gemini Live](../latency.md) · [Whisper](../benchmarks/whisper.md) · [CSV / JSON](../benchmarks/)
 
 <a id="costs"></a>
 
 ## Sarany
 
-Maimaim-poana ny Opensky. Tsy misy sarany API ny baiko sy modely eo an-toerana. Mampiasa ny anjara Codex ny ChatGPT. Ny tombana USD dia baiko 30 maharitra enina segondra isan’ora, hetsika sy fanarahana isaky ny baiko, ary fivoriana vaovao isaky ny baiko telo. Ny faharetan’ny fizarana no maha samy hafa ireo andalana Gemini Live.
+Maimaim-poana ny Loft. Tsy misy sarany API ny baiko sy modely eo an-toerana. Mampiasa ny anjara Codex ny ChatGPT. Ny tombana USD dia baiko 30 maharitra enina segondra isan’ora, hetsika sy fanarahana isaky ny baiko, ary fivoriana vaovao isaky ny baiko telo. Ny faharetan’ny fizarana no maha samy hafa ireo andalana Gemini Live.
 
 | Fifandraisana | 1 h | 5 h | 8 h |
 | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ Maimaim-poana ny Opensky. Tsy misy sarany API ny baiko sy modely eo an-toerana. 
 
 ## Famahana olana
 
-Tafiditra ao amin’ny Mac sy Windows ny feo. Any, ny fitenenanao dia lasa soratra ao amin’ny solosainanao raha tsy ovainao. Amin’ny resaka mivantana, mandeha any amin’io AI io ny feonao. Mandre anao mivantana koa ny ChatGPT raha maty ny **Turn speech into text on this computer**, toy ny amin’ny voalohany ao amin’ny Linux. Jereo ny **Settings → Voice** alohan’ny hitenenanao. Raha maty ny mikrô, sokafy ny **Settings → Access**. [GitHub Issues](https://github.com/saadkamal/opensky/issues)
+Tafiditra ao amin’ny Mac sy Windows ny feo. Any, ny fitenenanao dia lasa soratra ao amin’ny solosainanao raha tsy ovainao. Amin’ny resaka mivantana, mandeha any amin’io AI io ny feonao. Mandre anao mivantana koa ny ChatGPT raha maty ny **Turn speech into text on this computer**, toy ny amin’ny voalohany ao amin’ny Linux. Jereo ny **Settings → Voice** alohan’ny hitenenanao. Raha maty ny mikrô, sokafy ny **Settings → Access**. [GitHub Issues](https://github.com/focusonyoursite/loft/issues)
 
 <a id="build-from-source"></a>
 
@@ -209,8 +209,8 @@ Ny rindranasa, fitsapana sy fonosana dia natao tamin’ny [GPT-6.3 Astra](https:
 Ampiasao Node.js 24 sy npm. Amin’ny Linux apetraho aloha ireo [fitaovana ho an’ny birao](../linux.md).
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -219,6 +219,6 @@ Ampiasao `npm run check` amin’ny endriky ny kaody sy fitsapana tsy mila aterin
 
 ## Fandraisana anjara sy fahazoan-dalana
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
+[CONTRIBUTING.md](../../CONTRIBUTING.md) · [`app/commands.js`](../../app/commands.js) · [`app/main.js`](../../app/main.js) · [GitHub Issues](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml) · [MIT](../../LICENSE) · [Demo](../../demo/README.md#credits)
 
-Tetikasa mahaleo tena manana fahazoan-dalana MIT i Opensky. Azonao ampiasaina, ovana na anaovana dika manokana. Tsy ilaina ny kaonty Opensky na mpizara manokana. Manana fitsipika manokana ny tolotra sy modely avy amin’ny hafa. Zon’ny mpamorona 2026 Saad Kamal sy ny mpandray anjara amin’i Opensky.
+Tetikasa mahaleo tena manana fahazoan-dalana MIT i Loft. Azonao ampiasaina, ovana na anaovana dika manokana. Tsy ilaina ny kaonty Loft na mpizara manokana. Manana fitsipika manokana ny tolotra sy modely avy amin’ny hafa. Zon’ny mpamorona 2026 Saad Kamal sy ny mpandray anjara amin’i Loft.

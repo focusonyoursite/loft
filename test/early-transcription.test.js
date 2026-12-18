@@ -59,7 +59,7 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
       input(12, true);
       await tick();
       assert.deepEqual(previews, ["open docs"]);
-      input(12);
+      input(9);
       await tick();
       assert.deepEqual(replies, []);
       input(1);
@@ -72,7 +72,7 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
       ]);
 
       input(10, true);
-      input(13);
+      input(10);
       await tick();
       assert.deepEqual(previews, ["open docs", "", "Scroll down"]);
       assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
@@ -87,7 +87,7 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
         Client,
         () => "Scroll down.",
       );
-      input(5);
+      input(2);
       assert.equal(signals.length, 0);
       input(7);
       await tick();
@@ -111,7 +111,7 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
       );
       const { translate } = require("../app/i18n");
       client.tr = (key, values) => translate("zh-Hans", key, values);
-      input(13);
+      input(10);
       late.reject(new DOMException("deadline", "TimeoutError"));
       await tick();
       assert.equal(signals.length, 1);
@@ -128,11 +128,11 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
       const { input, signals, actions, errors } = setup(Client, (n) =>
         n === 1 ? "Click." : "Scroll up.",
       );
-      input(12);
+      input(9);
       await tick();
       input(5, true);
       assert(signals[0].aborted);
-      input(13);
+      input(10);
       await tick();
       assert.deepEqual(actions, [{ action: "scroll", dy: -600 }]);
       assert.equal(signals.length, 2);
@@ -143,7 +143,7 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
   test(
     Client.name + " cancels a late transcript before and after the pause",
     async () => {
-      for (const quiet of [6, 13]) {
+      for (const quiet of [3, 10]) {
         const late = Promise.withResolvers();
         const { client, input, signals, actions, errors } = setup(
           Client,
@@ -192,11 +192,11 @@ test("an early timeout is discarded if the speaker resumes", async () => {
     if (n === 1) throw new DOMException("deadline", "TimeoutError");
     return "Scroll down.";
   });
-  input(6);
+  input(3);
   await tick();
   assert.deepEqual(errors, []);
   input(5, true);
-  input(13);
+  input(10);
   await tick();
   assert.equal(signals.length, 2);
   assert.deepEqual(errors, []);
@@ -208,7 +208,7 @@ test("a failed early request retries only the completed clip", async () => {
     if (n === 1) throw Error("transient");
     return "Scroll down.";
   });
-  input(12);
+  input(9);
   await tick();
   assert.equal(signals.length, 1);
   input(1);
@@ -223,14 +223,14 @@ test("long speech and repeated pauses bound the amount of early local work", asy
     const { input, signals, actions } = setup(LocalVision, () => "Scroll up.");
     if (long) input(150, true);
     for (let pause = 0; pause < 4; pause++) {
-      input(8);
+      input(5);
       input(4, true);
     }
     await tick();
     assert.equal(signals.length, long ? 0 : 2);
     assert(signals.every((s) => s.aborted));
     assert.deepEqual(actions, []);
-    input(13);
+    input(10);
     await tick();
     assert.equal(signals.length, long ? 1 : 3);
     assert.deepEqual(actions, [{ action: "scroll", dy: -600 }]);
@@ -263,4 +263,40 @@ test("a remote audio provider gets no speculative request", async () => {
   client.close();
   assert.equal(signals.length, 0);
   assert.deepEqual(actions, []);
+});
+
+test("brief quiet gaps keep partial transcription alive until the pre-end pause", async () => {
+  const { Speech } = require("../app/speech");
+  const signals = [];
+  let release;
+  const speech = new Speech(
+    () => {},
+    () => {},
+    undefined,
+    16000,
+  );
+  speech.useLocalTranscription(
+    (_wav, signal) => {
+      signals.push(signal);
+      return new Promise((resolve) => {
+        if (!release) release = resolve;
+        else resolve("final text");
+      });
+    },
+    () => {},
+  );
+  const loud = Buffer.alloc(16000 / 25, 20);
+  const quiet = Buffer.alloc(16000 / 25, 0);
+  for (let i = 0; i < 4; i++) speech.push(loud);
+  for (let i = 0; i < 15; i++) speech.push(loud);
+  assert.equal(signals.length, 1);
+  // Brief 20 ms quiet syllable dip must NOT abort in-flight partial request.
+  speech.push(quiet);
+  assert.equal(signals[0].aborted, false);
+  // Reaching pauseBlocks - 7 (quiet === 3) discards partial cleanly and starts final/early request.
+  speech.push(quiet);
+  speech.push(quiet);
+  assert.equal(signals[0].aborted, true);
+  assert.equal(signals.length, 2);
+  release("");
 });

@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'"
+      content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'"
     />
-    <title>Opensky</title>
+    <title>Loft</title>
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="bar.css" />
@@ -14,22 +14,51 @@
   <body>
     <main id="bar" class="surface">
       <form id="command">
-        <img src="../assets/icon.svg" alt="" title="Drag to move Opensky" />
+        <img src="../assets/icon.svg" alt="" title="Drag to move Loft" />
+        <button
+          id="owner-badge"
+          type="button"
+          class="owner-pill user"
+          title="Active control"
+          aria-label="Active control"
+        ></button>
         <canvas id="wave" hidden></canvas>
         <i id="rec" hidden></i>
         <input
           id="prompt"
           dir="auto"
-          placeholder="Ask Opensky…"
+          placeholder="Ask Loft…"
           autocomplete="off"
           spellcheck="false"
-          aria-label="Ask Opensky"
+          aria-label="Ask Loft"
         />
         <span id="words" dir="auto" hidden></span>
         <i id="mark" class="st" hidden></i>
         <button id="carry" type="button" class="btn pri sm" hidden>
           Carry on
         </button>
+        <button
+          id="scope-btn"
+          type="button"
+          class="scope-pill"
+          title="Scope and Dual Mode"
+          aria-label="Scope and Dual Mode"
+        ></button>
+        <button
+          id="status-pill"
+          type="button"
+          class="privacy-pill"
+          title="Active profile and privacy status"
+          aria-label="Active profile and privacy status"
+          hidden
+        ></button>
+        <button
+          id="proc-toggle"
+          type="button"
+          class="rnd proc-btn"
+          title="Active processes"
+          aria-label="Active processes"
+        ></button>
         <button
           id="gear"
           type="button"
@@ -52,8 +81,32 @@
           hidden
         ></button>
       </form>
+      <section
+        id="process-strip"
+        class="proc-strip"
+        aria-label="Active processes"
+        hidden
+      ></section>
+      <section
+        id="scope-sheet"
+        class="scope-sheet"
+        aria-label="Scope binding"
+        hidden
+      ></section>
+      <section
+        id="palette"
+        class="palette"
+        aria-label="Command palette"
+        hidden
+      ></section>
       <section id="sheet" hidden></section>
       <section id="settings" hidden></section>
+      <div
+        id="scale-handle"
+        class="scale-handle"
+        title="Drag to scale Loft"
+        aria-hidden="true"
+      ></div>
     </main>
     <div id="live" class="sr" role="status"></div>
     <script src="i18n.js"></script>

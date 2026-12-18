@@ -38,6 +38,46 @@ const aliases = {
   "system preferences": "settings",
   "photo booth": "camera",
   "apple music": "music",
+  rekenmachine: "calculator",
+  bestanden: "files",
+  verkenner: "files",
+  notities: "notes",
+  instellingen: "settings",
+  agenda: "calendar",
+  muziek: "music",
+  kladblok: "notepad",
+  "e-mail": "mail",
+  email: "mail",
+  kalender: "calendar",
+  bureaublad: "desktop",
+  documenten: "documents",
+  afbeeldingen: "pictures",
+  "video's": "videos",
+};
+const googleUrls = Object.freeze({
+  gemini: "https://gemini.google.com",
+  "deep research": "https://gemini.google.com",
+  notebooklm: "https://notebooklm.google.com",
+  "ai studio": "https://aistudio.google.com",
+  "google flow": "https://labs.google/fx/tools/flow",
+  colab: "https://colab.research.google.com",
+  drive: "https://drive.google.com",
+  gmail: "https://mail.google.com",
+  docs: "https://docs.new",
+  sheets: "https://sheets.new",
+  slides: "https://slides.new",
+  vids: "https://vids.new",
+});
+const googleAliases = {
+  "google gemini": "gemini",
+  "google notebooklm": "notebooklm",
+  "google ai studio": "ai studio",
+  "google colab": "colab",
+  "google drive": "drive",
+  "google docs": "docs",
+  "google sheets": "sheets",
+  "google slides": "slides",
+  "google vids": "vids",
 };
 // "Chrome", "Google Chrome.app" and "Safari" mean listed programs.
 function appName(text) {
@@ -125,9 +165,12 @@ function normalizeShortcut(value) {
 // Workflows also accept these prefixes but their values are case-sensitive.
 function withoutCommandPrefix(input) {
   return input
-    .replace(/^(?:hey,?\s+)?open\s*sky,?\s+/i, "")
-    .replace(/^(?:please,?\s+)?(?:can|could)\s+you\s+/i, "")
-    .replace(/^please,?\s+/i, "");
+    .replace(/^(?:hey,?\s+)?loft,?\s+/i, "")
+    .replace(
+      /^(?:(?:please|alsjeblieft),?\s+)?(?:(?:can|could)\s+you|(?:kun|wil)\s+je)\s+/i,
+      "",
+    )
+    .replace(/^(?:please|alsjeblieft),?\s+/i, "");
 }
 function spoken(input) {
   const text = input
@@ -136,14 +179,21 @@ function spoken(input) {
     .replace(/[.!?]+$/, "")
     .trim()
     .replace(/\s+/g, " ");
-  return withoutCommandPrefix(text).replace(/,? please$/, "");
+  return withoutCommandPrefix(text).replace(/,? (?:please|alsjeblieft)$/, "");
 }
 const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
 const arrows = { 左: "left", 右: "right", 上: "up", 下: "down" };
 
+function googleKey(raw) {
+  const key = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  if (Object.hasOwn(googleUrls, key)) return key;
+  if (Object.hasOwn(googleAliases, key)) return googleAliases[key];
+  return null;
+}
+
 function local(input, language, platform = process.platform) {
-  const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
+  const typed = /^(?:type|typ) ([\s\S]+)$/i.exec(input.trimStart());
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
   if (label) return { action: "label", text: label[1], x: 500, y: 400 };
@@ -158,15 +208,21 @@ function local(input, language, platform = process.platform) {
     if (arrow) return { action: "press", text: arrows[arrow[1]] };
   }
   const text = spoken(input);
-  // "Open up Safari", "open the calculator app" and "open my pictures folder".
+  // "Open up Safari", "open the calculator app", "open my pictures folder" and Dutch equivalents.
   const open =
-    /^open (?:up )?(?:(?:my|the) )?([a-z ]+?)(?: (app|folder))?$/.exec(text);
+    /^(?:open (?:up )?(?:(?:my|the|de|het|mijn) )?([a-z ]+?)(?: (app|folder|map))?|(?:(?:de|het|mijn) )?([a-z ]+?)(?: (app|folder|map))? openen)$/.exec(
+      text,
+    );
   if (open) {
-    const name = appName(open[1]);
-    const kind = open[2];
+    const raw = open[1] || open[3];
+    const kind = open[2] || open[4];
+    const gKey = kind !== "folder" && kind !== "map" ? googleKey(raw) : null;
+    if (gKey) return { action: "open_url", text: gKey, url: googleUrls[gKey] };
+    const name = appName(raw);
     if (
       (kind !== "app" && folders.includes(name)) ||
       (kind !== "folder" &&
+        kind !== "map" &&
         (Object.hasOwn(programs, name) ||
           (platform === "win32" && windowsApps.includes(name))))
     )
@@ -187,10 +243,70 @@ function local(input, language, platform = process.platform) {
     const press = normalizeShortcut(chord[1]);
     if (chordOnly.test(press)) return { action: "press", text: press };
   }
-  if (text === "click") return { action: "click" };
+  if (
+    [
+      "enter",
+      "druk op enter",
+      "druk enter",
+      "bevestig enter",
+      "muis enter",
+      "press enter",
+      "hit enter",
+    ].includes(text)
+  )
+    return { action: "press", text: "enter" };
+  if (["click", "click here", "klik", "muisklik", "klik hier"].includes(text))
+    return { action: "click" };
+  if (["double click", "dubbelklik", "dubbel klik"].includes(text))
+    return { action: "double_click" };
   const record = /^record (\d+)(?: seconds?)?$/.exec(text);
   if (record) return { action: "record", seconds: +record[1] };
   return quickCommand(input, language);
+}
+
+function directTarget(input, _language = "auto") {
+  if (typeof input !== "string") return null;
+  const text = withoutCommandPrefix(
+    input
+      .trim()
+      .replace(/\s+/g, " ")
+      .replace(/[.!?]+$/, "")
+      .trim(),
+  )
+    .replace(/,? (?:please|alsjeblieft)$/i, "")
+    .trim();
+  if (!text) return null;
+  const patterns = [
+    ["double_click", /^dubbel[- ]?klik\s+op\s+(.+)$/i],
+    ["right_click", /^rechts[- ]?klik\s+op\s+(.+)$/i],
+    ["click", /^klik\s+op\s+(.+)$/i],
+    ["double_click", /^double[- ]?click(?:\s+on)?\s+(.+)$/i],
+    ["right_click", /^right[- ]?click(?:\s+on)?\s+(.+)$/i],
+    ["click", /^click(?:\s+on)?\s+(.+)$/i],
+  ];
+  for (const [action, pattern] of patterns) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    let label = match[1].trim().replace(/\s+/g, " ");
+    const unprefixed = label.replace(/^(?:the|de|het)\s+/i, "").trim();
+    if (unprefixed) label = unprefixed;
+    if (!label || label.length > 96 || /[\p{Cc}\p{Cf}]/u.test(label))
+      return null;
+    return { action, label };
+  }
+  return null;
+}
+
+const questionStart =
+  /^(?:wat(?:\s+is|\s+staat)?|welke?|wie|waar(?:\s+staat)?|wanneer|waarom|hoe(?:\s+(?:veel|lang|groot|vaak))?|hoeveel|lees|vat\s+samen|samenvat(?:ten)?|beschrijf|leg\s+uit|vertel|zie\s+je|staat\s+er|is\s+dit|zijn\s+er|what(?:'s|s|\s+is|\s+are)?|which|who|where(?:\s+is|\s+are)?|when|why|how(?:\s+(?:many|much|long|old|far))?|read|summari[sz]e|explain|describe|tell\s+me|can\s+you\s+(?:see|read|explain|summari[sz]e|describe|tell)|do\s+you\s+see|is\s+there|are\s+there)\b/i;
+
+function isScreenQuestion(input) {
+  if (typeof input !== "string") return false;
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+  if (/[?？]\s*$/.test(trimmed)) return true;
+  const stripped = withoutCommandPrefix(trimmed).trim();
+  return questionStart.test(stripped);
 }
 
 // Resolve a short follow-up only after a successful local scroll. Never infer
@@ -208,7 +324,7 @@ class LocalCommands {
     if (
       previous &&
       this.now() - previous.at < 15000 &&
-      (/^(?:a little more|a bit more|scroll a little more)$/.test(
+      (/^(?:a little more|a bit more|scroll a little more|(?:nog )?iets verder|scroll (?:nog )?iets verder)$/.test(
         spoken(input),
       ) ||
         (chineseCommands(language) &&
@@ -226,6 +342,7 @@ class LocalCommands {
 }
 const actions = [
   "open",
+  "open_url",
   "move",
   "click",
   "double_click",
@@ -246,7 +363,7 @@ const maxSteps = 8;
 const tool = {
   type: "function",
   name: "desktop",
-  description: `Perform 1–${maxSteps} ordered actions per call, including waits. All positions and dimensions use 0 to 1000 on each axis. Inspect the new screen before the next batch.`,
+  description: `Perform 1–${maxSteps} ordered actions per call, including waits. All positions and dimensions use 0 to 1000 on each axis. Inspect the new screen before the next batch. open_url only accepts allowlisted Google service names (never arbitrary URLs): gemini, gmail, drive, docs, sheets, slides, vids, notebooklm, ai studio, colab, google flow. To open any other website, open browser and use primary+l, type the URL, and press enter.`,
   parameters: {
     type: "object",
     required: ["steps"],
@@ -282,7 +399,7 @@ const tool = {
               type: "string",
               enum: effects,
               description:
-                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. Opensky asks the person first.",
+                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. Loft asks the person first.",
             },
           },
         },
@@ -297,14 +414,32 @@ function validate(steps) {
     if (!s || !actions.includes(s.action)) throw Error("Unsupported action");
     const { action: a, x, y, w, h } = s;
     if (
-      ["open", "type", "press", "label"].includes(a) &&
+      ["open", "open_url", "type", "press", "label"].includes(a) &&
       (typeof s.text !== "string" || !s.text || s.text.length > 5000)
     )
       throw Error("Invalid text");
     if (a === "open") {
       const name = appName(s.text);
-      if (!appNames.includes(name)) throw Error("Unsupported app");
-      s.text = name;
+      if (appNames.includes(name)) {
+        s.text = name;
+      } else {
+        const gKey = googleKey(s.text);
+        if (gKey) {
+          s.action = "open_url";
+          s.text = gKey;
+          s.url = googleUrls[gKey];
+        } else {
+          throw Error("Unsupported app");
+        }
+      }
+    }
+    if (a === "open_url") {
+      const key = s.text.trim().toLowerCase().replace(/\s+/g, " ");
+      if (!Object.hasOwn(googleUrls, key)) throw Error("Unsupported URL");
+      if (s.url != null && s.url !== googleUrls[key])
+        throw Error("Unsupported URL");
+      s.text = key;
+      s.url = googleUrls[key];
     }
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
@@ -340,10 +475,14 @@ module.exports = {
   spoken,
   withoutCommandPrefix,
   local,
+  directTarget,
+  isScreenQuestion,
   normalizeShortcut,
   LocalCommands,
   programs,
   folders,
+  appNames,
+  googleUrls,
   validate,
   tool,
   maxSteps,

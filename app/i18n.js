@@ -1,16 +1,15 @@
 const korean = {
-  "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
-    "Opensky가 첫 부분을 했지만 끝났는지 알 수 없습니다. 화면을 확인한 뒤 다음 단계를 요청하세요.",
+  "Loft did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
+    "Loft가 첫 부분을 했지만 끝났는지 알 수 없습니다. 화면을 확인한 뒤 다음 단계를 요청하세요.",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "중지할 때까지 음성과 화면이 {service}(으)로 전송됩니다. 요금이 발생할 수 있습니다.",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
     "{computer}에 암호화되어 저장됩니다. Google로만 전송됩니다. 무료 요금제에서는 Google이 전송된 내용을 제품 개선에 사용할 수 있습니다.",
   "Checking for updates…": "업데이트 확인 중…",
-  "Opensky is up to date": "Opensky가 최신 버전입니다",
+  "Loft is up to date": "Loft가 최신 버전입니다",
   "You’re running {version}. No newer compatible download is available.":
     "현재 버전은 {version}입니다. 호환되는 새 버전이 없습니다.",
-  "Opensky {version} is available":
-    "Opensky {version}을(를) 사용할 수 있습니다",
+  "Loft {version} is available": "Loft {version}을(를) 사용할 수 있습니다",
   "Review the update or install it later from the tray.":
     "업데이트를 확인하거나 나중에 트레이에서 설치하세요.",
   "Current version {version}. Download the update now? You’ll choose when to restart.":
@@ -18,9 +17,11 @@ const korean = {
   "Current version {version}. Open the release page to update this installation manually.":
     "현재 버전은 {version}입니다. 릴리스 페이지를 열어 직접 업데이트하세요.",
   "Update downloaded": "업데이트 다운로드 완료",
-  "Stop what Opensky is doing, then check for updates again to restart.":
-    "Opensky의 작업을 중지한 뒤 업데이트를 다시 확인하여 재시작하세요.",
-  "Opensky {version} is ready": "Opensky {version}이(가) 준비되었습니다",
+  "Stop what Loft is doing, then check for updates again to restart.":
+    "Loft의 작업을 중지한 뒤 업데이트를 다시 확인하여 재시작하세요.",
+  "Loft {version} is ready": "Loft {version}이(가) 준비되었습니다",
+  "Google’s deepest reasoning model for complex tasks. Your voice stays on this computer.":
+    "복잡한 작업을 위한 Google의 가장 깊이 있는 추론 모델입니다. 음성은 이 컴퓨터에만 남습니다.",
   "A session is active": "작업이 진행 중입니다",
   "Stop the session before restarting.":
     "다시 시작하기 전에 작업을 중지하세요.",
@@ -42,13 +43,10 @@ const korean = {
   "Needs to see the screen and answer quickly":
     "화면을 보고 빠르게 답할 수 있어야 합니다",
   "Connecting ChatGPT": "ChatGPT 연결 중",
-  "Opensky handles each of these for you.": "Opensky가 모두 알아서 처리합니다.",
   "{done} of {total} MB": "{done} / {total}MB",
   "{done} of {total} GB": "{done} / {total}GB",
   Added: "추가됨",
   "ChatGPT is connected": "ChatGPT가 연결되었습니다",
-  "Opensky picked {model}. You can change it in Settings.":
-    "Opensky가 {model}을(를) 선택했습니다. 설정에서 바꿀 수 있습니다.",
   "Enough memory": "메모리 충분",
   "Enough storage": "저장 공간 충분",
   "Good at questions and simple steps. ChatGPT does better at longer tasks.":
@@ -67,26 +65,18 @@ const korean = {
     "다운로드가 중단되었습니다. 받은 내용은 보관됩니다. 인터넷 연결을 확인한 뒤 계속하세요.",
   "Check again": "다시 확인",
   Resume: "이어받기",
-  "This needs the Opensky app for macOS or Windows. Connect Ollama or another server instead.":
-    "macOS 또는 Windows용 Opensky 앱이 필요합니다. 대신 Ollama나 다른 서버를 연결하세요.",
   "This model needs more memory than {computer} has. ChatGPT or an API key works well here.":
     "이 모델에는 {computer}보다 많은 메모리가 필요합니다. ChatGPT나 API 키를 사용하면 잘 작동합니다.",
   "Paste a key": "키 붙여넣기",
   "Checking…": "확인 중…",
   "Not accepted": "승인되지 않음",
-  "Encrypted on {computer}. Only ever sent to {service}, never to Opensky.":
-    "{computer}에 암호화되어 저장됩니다. {service}(으)로만 전송되며 Opensky로는 전송되지 않습니다.",
   "Encrypted on {computer}. Only ever sent to the service it belongs to.":
     "{computer}에 암호화되어 저장됩니다. 키를 발급한 서비스로만 전송됩니다.",
   "A few services use keys like this. Which one is yours from?":
     "이런 형식의 키를 쓰는 서비스가 여러 곳 있습니다. 어디에서 발급받으셨나요?",
-  "Opensky doesn’t recognize this key. It works with keys from":
-    "Opensky에서 인식할 수 없는 키입니다. 다음 서비스의 키를 지원합니다",
   "Works with keys from these. Choose one to get a key.":
     "다음 서비스의 키를 지원합니다. 선택하면 키를 발급받을 수 있습니다.",
   "Paste your API key": "API 키를 붙여넣으세요",
-  "Opensky works out who it’s from and suggests a model. You’ll find more in Settings.":
-    "Opensky가 발급처를 확인하고 모델을 추천합니다. 설정에서 더 많은 모델을 볼 수 있습니다.",
   "Server address": "서버 주소",
   "Key, only if your server needs one": "키(서버에서 요구하는 경우에만)",
   Connect: "연결",
@@ -108,10 +98,10 @@ const korean = {
     "응답이 없습니다. 서버가 켜져 있고 다른 컴퓨터의 연결을 허용하며 같은 네트워크에 있는지 확인하세요.",
   "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.":
     "Ollama, LM Studio, vLLM처럼 OpenAI API를 지원하는 서버라면 모두 사용할 수 있습니다.",
-  "Off. Opensky can explain and point, but can’t click.":
-    "꺼짐. Opensky가 설명하고 가리킬 수는 있지만 클릭할 수는 없습니다.",
-  "Off. Opensky can’t find things on your screen.":
-    "꺼짐. Opensky가 화면에서 항목을 찾을 수 없습니다.",
+  "Off. Loft can explain and point, but can’t click.":
+    "꺼짐. Loft가 설명하고 가리킬 수는 있지만 클릭할 수는 없습니다.",
+  "Off. Loft can’t find things on your screen.":
+    "꺼짐. Loft가 화면에서 항목을 찾을 수 없습니다.",
   "Continue for now": "일단 계속",
   "Open System Settings": "시스템 설정 열기",
   "Choose a screen": "화면 선택",
@@ -128,13 +118,13 @@ const korean = {
   "No AI yet.": "아직 AI가 없습니다.",
   "Screen access": "화면 접근",
   "Screen access is off.": "화면 접근이 꺼져 있습니다.",
-  "Opensky is ready": "Opensky가 준비되었습니다",
+  "Loft is ready": "Loft가 준비되었습니다",
   "Press {keys} whenever you need it. It’s also in your menu bar and Dock.":
     "필요할 때 {keys}를 누르세요. 메뉴 막대와 Dock에도 있습니다.",
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "필요할 때 {keys}를 누르세요. 트레이와 작업 표시줄에도 있습니다.",
   "Open it from the tray whenever you need it.": "필요할 때 트레이에서 여세요.",
-  "Start using Opensky": "Opensky 시작하기",
+  "Start using Loft": "Loft 시작하기",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "음성을 시작할 수 없습니다. 건너뛰고 입력한 뒤 나중에 다시 시도할 수 있습니다.",
   "Heard {words}. Now try {phrase}.":
@@ -145,19 +135,19 @@ const korean = {
   "There it is": "바로 이것입니다",
   "Same keys to hide it. You can pick a different shortcut in Settings.":
     "같은 키를 누르면 숨겨집니다. 설정에서 다른 단축키를 선택할 수 있습니다.",
-  "No answer, so Opensky stopped": "응답이 없어 Opensky가 중지했습니다",
+  "No answer, so Loft stopped": "응답이 없어 Loft가 중지했습니다",
   Stopped: "중지됨",
-  "Opensky waits 24 seconds, then cancels to be safe.":
-    "Opensky는 24초 동안 기다린 뒤 안전을 위해 취소합니다.",
+  "Loft waits 24 seconds, then cancels to be safe.":
+    "Loft는 24초 동안 기다린 뒤 안전을 위해 취소합니다.",
   "Everything is still as it was, in case you cancelled by accident.":
     "모든 것이 그대로입니다. 실수로 취소했다면 다시 시도하세요.",
   Discard: "그만두기",
   "Ask me again": "다시 물어보기",
   "Did that work?": "제대로 되었나요?",
-  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "Opensky가 클릭했지만 화면이 바뀌지 않았습니다. 두 번 클릭하지 않도록 멈췄습니다.",
+  "Loft clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
+    "Loft가 클릭했지만 화면이 바뀌지 않았습니다. 두 번 클릭하지 않도록 멈췄습니다.",
   "Look again": "다시 보기",
-  "Getting Opensky {version}": "Opensky {version} 받는 중",
+  "Getting Loft {version}": "Loft {version} 받는 중",
   "It restarts in a few seconds and keeps your settings.":
     "몇 초 안에 다시 시작되며 설정은 유지됩니다.",
   Restart: "다시 시작",
@@ -175,7 +165,7 @@ const korean = {
   "Connecting to ChatGPT": "ChatGPT에 연결 중",
   "There isn’t enough free space for the ChatGPT connector.":
     "ChatGPT 연결 프로그램을 설치할 공간이 부족합니다.",
-  "The ChatGPT connector didn’t arrive intact, so Opensky threw it away. Try again.":
+  "The ChatGPT connector didn’t arrive intact, so Loft threw it away. Try again.":
     "ChatGPT 연결 프로그램이 온전하게 다운로드되지 않아 삭제했습니다. 다시 시도하세요.",
   "The ChatGPT connector couldn’t be downloaded. Check your internet connection.":
     "ChatGPT 연결 프로그램을 다운로드할 수 없습니다. 인터넷 연결을 확인하세요.",
@@ -185,8 +175,8 @@ const korean = {
   "Sign-in cancelled.": "로그인이 취소되었습니다.",
   "Turn on Voice first.": "먼저 음성을 켜세요.",
   "That setting couldn’t be changed.": "이 설정을 변경할 수 없습니다.",
-  "Opensky couldn’t see the screen.": "Opensky가 화면을 볼 수 없습니다.",
-  "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.":
+  "Loft couldn’t see the screen.": "Loft가 화면을 볼 수 없습니다.",
+  "Loft can’t turn this language into text on this computer yet. Type instead, or choose another language.":
     "아직 이 컴퓨터에서 이 언어를 텍스트로 변환할 수 없습니다. 대신 입력하거나 다른 언어를 선택하세요.",
   "Your plan has no model that can see the screen yet.":
     "현재 요금제에는 화면을 볼 수 있는 모델이 없습니다.",
@@ -233,15 +223,15 @@ const korean = {
   "Your server": "내 서버",
   "On-device AI": "기기 내 AI",
   "Use another AI": "다른 AI 사용",
-  "Opensky can’t hear you": "Opensky가 들을 수 없습니다",
-  "Check that the microphone is on and that Opensky may use it. You can still type.":
-    "마이크가 켜져 있고 Opensky가 사용할 수 있는지 확인하세요. 계속 입력할 수 있습니다.",
-  "Opensky isn’t allowed to click": "Opensky에 클릭 권한이 없습니다",
-  "Turn on “Click and type” and Opensky will finish this for you.":
-    "“클릭 및 입력”을 켜면 Opensky가 마무리합니다.",
+  "Loft can’t hear you": "Loft가 들을 수 없습니다",
+  "Check that the microphone is on and that Loft may use it. You can still type.":
+    "마이크가 켜져 있고 Loft가 사용할 수 있는지 확인하세요. 계속 입력할 수 있습니다.",
+  "Loft isn’t allowed to click": "Loft에 클릭 권한이 없습니다",
+  "Turn on “Click and type” and Loft will finish this for you.":
+    "“클릭 및 입력”을 켜면 Loft가 마무리합니다.",
   "Windows protects this window": "Windows에서 이 창을 보호합니다",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "관리자 권한으로 실행 중이라 Opensky가 클릭할 수 없습니다. 이 단계만 직접 하신 뒤 계속하세요.",
+  "It’s running as administrator, so Loft can’t click here. You can do this step, then carry on.":
+    "관리자 권한으로 실행 중이라 Loft가 클릭할 수 없습니다. 이 단계만 직접 하신 뒤 계속하세요.",
   "ChatGPT needs you to sign in": "ChatGPT에 로그인해야 합니다",
   "Sign in to carry on. Your settings are still here.":
     "계속하려면 로그인하세요. 설정은 그대로 있습니다.",
@@ -299,14 +289,14 @@ const korean = {
   "Tells you in plain words, and what to do next.":
     "쉬운 말로 설명하고 다음에 할 일을 알려 줍니다.",
   "You’re in control": "언제나 직접 제어합니다",
-  "Say or press Stop at any time to end what Opensky is doing.":
-    "언제든지 ‘중지’라고 말하거나 눌러 Opensky의 작업을 끝낼 수 있습니다.",
+  "Say or press Stop at any time to end what Loft is doing.":
+    "언제든지 ‘중지’라고 말하거나 눌러 Loft의 작업을 끝낼 수 있습니다.",
   "Some access is still off": "일부 권한이 아직 꺼져 있습니다",
   "You can turn it on now, or carry on and do it later.":
     "지금 켜거나 일단 계속하고 나중에 켤 수 있습니다.",
-  "Let Opensky help on screen": "Opensky가 화면에서 도울 수 있게 해 주세요",
-  "macOS asks you to allow two things. Drag Opensky into each list and you’re done.":
-    "macOS에서 두 가지를 허용해야 합니다. 각 목록에 Opensky를 끌어다 놓으면 끝입니다.",
+  "Let Loft help on screen": "Loft가 화면에서 도울 수 있게 해 주세요",
+  "macOS asks you to allow two things. Drag Loft into each list and you’re done.":
+    "macOS에서 두 가지를 허용해야 합니다. 각 목록에 Loft를 끌어다 놓으면 끝입니다.",
   "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.":
     "데스크톱에서 한 번 묻습니다. 화면을 선택하고 원격 상호작용을 켠 뒤 공유를 누르세요.",
   "This one happens on your real computer, and it’s easy to undo.":
@@ -316,13 +306,9 @@ const korean = {
   "How do I make text bigger?": "글자를 크게 하려면 어떻게 해?",
   "Ask how, and it shows you where to click.":
     "방법을 물으면 클릭할 곳을 보여 줍니다.",
-  "Click it yourself, or ask Opensky to do it.":
-    "직접 클릭하거나 Opensky에게 부탁하세요.",
   "Before it moves, sends or buys anything, it checks with you.":
     "무언가를 옮기거나 보내거나 구매하기 전에 먼저 확인합니다.",
   "That’s all it takes": "이게 전부입니다",
-  "Opensky always asks before a step like that.":
-    "Opensky는 이런 단계 전에 항상 확인합니다.",
   "Menu bar": "메뉴 막대",
   Dock: "Dock",
   Tray: "트레이",
@@ -334,8 +320,8 @@ const korean = {
   "Then “Click 6”": "그런 다음 “Click 6”",
   "To the clipboard": "클립보드로",
   "Seconds of video": "초 길이의 영상",
-  "The local model isn’t part of this version of Opensky.":
-    "이 버전의 Opensky에는 로컬 모델이 포함되어 있지 않습니다.",
+  "The local model isn’t part of this version of Loft.":
+    "이 버전의 Loft에는 로컬 모델이 포함되어 있지 않습니다.",
   "I couldn’t locate that control.": "해당 항목을 찾을 수 없습니다.",
   "Ask a follow-up…": "이어서 질문하기…",
   Send: "보내기",
@@ -343,21 +329,20 @@ const korean = {
   OK: "확인",
   "Recording, {now} of {total}": "녹화 중, {now} / {total}",
   Answering: "답변 중",
-  "Press + below the list, then choose Opensky. Finder shows where it is.":
-    "목록 아래의 +를 누르고 Opensky를 선택하세요. Finder에서 위치를 보여 줍니다.",
-  "Drag Opensky into the list": "Opensky를 목록으로 끌어다 놓으세요",
+  "Press + below the list, then choose Loft. Finder shows where it is.":
+    "목록 아래의 +를 누르고 Loft를 선택하세요. Finder에서 위치를 보여 줍니다.",
+  "Drag Loft into the list": "Loft를 목록으로 끌어다 놓으세요",
   "This turns on “Click and type”. Your Mac may ask for Touch ID.":
     "“클릭 및 입력”이 켜집니다. Mac에서 Touch ID를 요청할 수 있습니다.",
   "This turns on “See your screen”. If your Mac offers “Quit & Reopen”, choose it.":
     "“화면 보기”가 켜집니다. Mac에 “종료 후 다시 열기”가 나오면 선택하세요.",
   "Not now": "나중에",
-  "Add Opensky to the list": "Opensky를 목록에 추가",
+  "Add Loft to the list": "Loft를 목록에 추가",
   "Paused. You took over.": "일시 정지됨. 직접 조작하셨습니다.",
   Paused: "일시 정지됨",
   "Carry on": "계속하기",
   Later: "나중에",
   "You can keep working.": "계속 작업하셔도 됩니다.",
-  "Opensky asks again": "Opensky가 다시 확인을 요청합니다",
   "You switched AI, so it checks with you before anything that matters.":
     "AI를 바꾸셨으므로 중요한 작업 전에 먼저 확인합니다.",
   Change: "변경",
@@ -380,7 +365,7 @@ const korean = {
   "Try again": "다시 시도",
   "Looking at your screen": "화면을 보는 중",
   "Couldn’t find that on your screen.": "화면에서 찾을 수 없습니다.",
-  "Ask Opensky": "Opensky에게 요청",
+  "Ask Loft": "Loft에게 요청",
   "Stop listening": "듣기 중지",
   "Settings…": "설정…",
   "Check for updates": "업데이트 확인",
@@ -416,7 +401,6 @@ const korean = {
   "Everything is on": "모두 켜져 있습니다",
   Shortcut: "단축키",
   "Not set": "설정되지 않음",
-  "Show Opensky in": "Opensky 표시 위치",
   Both: "둘 다",
   "Open at login": "로그인할 때 열기",
   More: "더 보기",
@@ -443,17 +427,12 @@ const korean = {
   "Private and free. One 1.9 GB download.":
     "비공개이며 무료입니다. 1.9GB를 한 번 다운로드합니다.",
   "API key": "API 키",
-  "OpenAI, Google, OpenRouter, Vercel and more":
-    "OpenAI, Google, OpenRouter, Vercel 등",
-  "OpenAI, Google, OpenRouter, Vercel and more.":
-    "OpenAI, Google, OpenRouter, Vercel 등을 지원합니다.",
   "Your own server": "직접 운영하는 서버",
   "On your network or online": "내부 네트워크 또는 온라인",
   "Your current AI stays connected until the new one works.":
     "새 AI가 작동할 때까지 현재 AI가 유지됩니다.",
   "Say it instead of typing": "입력하는 대신 말하세요",
   "You can still type": "계속 입력할 수 있습니다",
-  "Start listening when Opensky opens": "Opensky를 열 때 듣기 시작",
   "{service} hears you directly while you talk.":
     "말하는 동안 {service}에서 음성을 직접 듣습니다.",
   "Turn speech into text on {computer}": "{computer}에서 음성을 텍스트로 변환",
@@ -476,23 +455,78 @@ const korean = {
   Never: "안 함",
   "Never asks": "확인하지 않음",
   "Clicks and typing": "클릭과 입력",
-  "Opensky acts without checking with you.": "Opensky가 확인 없이 작업합니다.",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "잘못 클릭하면 전송, 구매 또는 삭제될 수 있습니다. 언제든지 중지할 수 있습니다.",
-  "You can always say or press Stop.":
-    "언제든지 ‘중지’라고 말하거나 누를 수 있습니다.",
+  You: "사용자",
+  "Loft is active. Click to take over.":
+    "Loft가 활성화되었습니다. 클릭하여 직접 제어하세요.",
+  "You are active. Click to let Loft listen.":
+    "사용자가 제어 중입니다. 클릭하면 Loft가 다시 듣습니다.",
+  Desktop: "데스크톱",
+  "Scope and Dual Mode": "범위 및 듀얼 모드",
+  "Loft active": "Loft 활성",
+  "You active": "사용자 제어",
+  "Dual Mode": "듀얼 모드",
+  "Queued: {count}": "대기 중: {count}",
+  Close: "닫기",
+  "All screens": "모든 화면",
+  "Window: {name}": "창: {name}",
+  "Active window": "활성 창",
+  "Current tab": "현재 탭",
+  "Dual Mode: On": "듀얼 모드: 켜짐",
+  "Dual Mode: Off": "듀얼 모드: 꺼짐",
+  Primary: "주 모니터",
+  "Click the target window first, then bind.":
+    "먼저 대상 창을 클릭한 다음 연결하세요.",
+  "Bound to {target}": "{target}에 연결됨",
+  Window: "창",
+  "Scope reset to all screens": "범위가 모든 화면으로 초기화되었습니다",
+  "Dual Mode on": "듀얼 모드 켜짐",
+  "Dual Mode off": "듀얼 모드 꺼짐",
+  "Paused · Bound tab is not active. Switch back to continue.":
+    "일시 정지 · 연결된 탭이 활성 상태가 아닙니다. 계속하려면 다시 전환하세요.",
+  Screen: "화면",
+  Tab: "탭",
+  "Bound to tab {target}": "탭 {target}에 연결됨",
+  "Bar & Dual Mode": "바 및 듀얼 모드",
+  "Lowest latency expressive voice": "최저 지연 시간의 자연스러운 음성",
+  "Flagship studio quality": "최고 수준 스튜디오 음질",
+  "e.g. Loft confirm (optional)": "예: Loft confirm (선택 사항)",
+  "High-risk voice passphrase": "고위험 음성 암호 문구",
+  "2+ words to confirm paying, deleting or running by voice":
+    "결제, 삭제 또는 실행을 음성으로 확인하기 위한 2단어 이상 문구",
+  Clear: "지우기",
+  "Speaker audio could trigger single words, so keep high-risk confirmations at 2+ words.":
+    "스피커 소리로 한 단어가 오인될 수 있으므로 고위험 확인에는 2단어 이상을 사용하세요.",
+  "Bar scale": "바 크기",
+  "Drag the bottom-right corner or press Ctrl +/-":
+    "오른쪽 아래 모서리를 드래그하거나 Ctrl +/-를 누르세요",
+  "Current scale": "현재 크기",
+  "Place over taskbar": "작업 표시줄 위에 배치",
+  "Keep Loft on top of the taskbar and full-screen overlays":
+    "Loft를 작업 표시줄 및 전체 화면 오버레이 위에 항상 표시",
+  "Use your mouse on another screen without pausing Loft":
+    "Loft를 일시 정지하지 않고 다른 화면에서 마우스 사용",
+  "Show active processes": "활성 프로세스 표시",
+  "Show status strip with model, voice, scope and step (Ctrl+Shift+P)":
+    "모델, 음성, 범위 및 단계가 표시된 상태 줄 표시 (Ctrl+Shift+P)",
+  "In: {name}": "입력: {name}",
+  "Voice: {name}": "음성: {name}",
+  Screens: "화면",
+  "Browser tabs": "브라우저 탭",
+  "No open browser tabs detected": "열린 브라우저 탭이 감지되지 않았습니다",
+  "Apps & windows": "앱 및 창",
+  "No open app windows detected": "열린 앱 창이 감지되지 않았습니다",
+  "Live audio (in/out)": "실시간 오디오(입/출력)",
+  "Say “{passphrase}” or click Allow.":
+    "“{passphrase}”라고 말하거나 허용을 클릭하세요.",
   "The test stays on {computer}.": "테스트는 {computer}에서만 이루어집니다.",
   "Test everything": "모두 테스트",
   "Testing…": "테스트 중…",
   "Tested just now. Everything works.": "방금 테스트했습니다. 모두 정상입니다.",
-  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Opensky.":
-    "이 데스크톱에서는 앱이 단축키를 설정할 수 없습니다. 키보드 설정에서 Opensky를 여는 단축키를 추가하세요.",
-  "Opens and hides Opensky from any app.":
-    "어떤 앱에서든 Opensky를 열고 숨깁니다.",
   "What you can say": "말할 수 있는 명령",
   "Quick commands that skip your AI": "AI를 거치지 않는 빠른 명령",
   Instructions: "지침",
-  "How Opensky should work with you": "Opensky가 작업하는 방식",
   "Pause when I move the mouse": "마우스를 움직이면 일시 정지",
   Easily: "민감하게",
   Less: "둔감하게",
@@ -510,7 +544,6 @@ const korean = {
     "요청과 함께 {service}(으)로 전송됩니다. 비밀번호는 입력하지 마세요.",
   Save: "저장",
   "Check every day": "매일 확인",
-  "Opensky checks for updates": "Opensky가 업데이트를 확인합니다",
   "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.":
     "하루에 한 번 GitHub에 새 버전이 있는지 확인합니다. GitHub에는 인터넷 주소만 보이고, 말하거나 하는 일은 전달되지 않습니다.",
   "Keep on": "계속 켜 두기",
@@ -531,10 +564,6 @@ const korean = {
     "Ctrl 또는 Alt를 다른 키와 함께 사용하세요.",
   Back: "뒤로",
   "Step {now} of {total}": "{total}단계 중 {now}단계",
-  "Your computer, by voice": "목소리로 쓰는 컴퓨터",
-  "Say what you want, or type it. Opensky sees your screen and does the clicking.":
-    "원하는 것을 말하거나 입력하세요. Opensky가 화면을 보고 대신 클릭합니다.",
-  "Set up Opensky": "Opensky 설정하기",
   "Voice needs one more step": "음성을 쓰려면 한 단계가 더 필요합니다",
   "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
     "Linux 앱에는 아직 내장 음성 기능이 없습니다. 짧은 안내를 따라 추가하거나 지금은 입력하세요.",
@@ -542,11 +571,6 @@ const korean = {
   "Type for now": "지금은 입력하기",
   "The microphone is off": "마이크가 꺼져 있습니다",
   "Microphone is off": "마이크 꺼짐",
-  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky takes you straight to it.":
-    "잘못 누르셨나요? 쉽게 고칠 수 있습니다. macOS는 한 번만 묻기 때문에 이제 시스템 설정에서 켜야 합니다. Opensky가 바로 열어 드립니다.",
-  "Windows keeps the switch in Settings. Opensky takes you straight to it.":
-    "Windows에서는 설정에서 켤 수 있습니다. Opensky가 바로 열어 드립니다.",
-  "Let Opensky hear you": "Opensky가 들을 수 있게 해 주세요",
   "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac.":
     "버튼을 누르고 Mac에서 물으면 ‘허용’을 선택하세요. 음성은 이 Mac에서 바로 텍스트로 변환됩니다.",
   "Press the button and start talking. Your speech turns into text right on this computer.":
@@ -566,9 +590,7 @@ const korean = {
   "Use ChatGPT": "ChatGPT 사용",
   "Sign in with the account you have. Requests count toward your plan.":
     "기존 계정으로 로그인하세요. 요청은 요금제 사용량에 포함됩니다.",
-  "Best for most people": "대부분의 사용자에게 추천",
   "Keep it on {computer}": "{computer}에서만 사용",
-  "Use an API key": "API 키 사용",
   "Connect your own server": "내 서버 연결",
   "On your network or online, if it’s OpenAI compatible.":
     "OpenAI 호환 서버라면 내부 네트워크와 온라인 모두 가능합니다.",
@@ -578,14 +600,13 @@ const korean = {
   "Click “{name}”?": "“{name}”을(를) 클릭할까요?",
   "Double-click “{name}”?": "“{name}”을(를) 두 번 클릭할까요?",
   "Right-click “{name}”?": "“{name}”을(를) 마우스 오른쪽 버튼으로 클릭할까요?",
-  "Opensky will press {keys} in {app}.":
-    "Opensky가 {app}에서 {keys} 키를 누릅니다.",
-  "Opensky will press {keys}.": "Opensky가 {keys} 키를 누릅니다.",
-  "Opensky will click “{name}” in {app}.":
-    "Opensky가 {app}에서 “{name}”을(를) 클릭합니다.",
-  "Opensky will click “{name}”.": "Opensky가 “{name}”을(를) 클릭합니다.",
-  "Opensky can’t read what this button does. Check the picture first.":
-    "Opensky가 이 버튼의 기능을 읽을 수 없습니다. 먼저 그림을 확인하세요.",
+  "Loft will press {keys} in {app}.": "Loft가 {app}에서 {keys} 키를 누릅니다.",
+  "Loft will press {keys}.": "Loft가 {keys} 키를 누릅니다.",
+  "Loft will click “{name}” in {app}.":
+    "Loft가 {app}에서 “{name}”을(를) 클릭합니다.",
+  "Loft will click “{name}”.": "Loft가 “{name}”을(를) 클릭합니다.",
+  "Loft can’t read what this button does. Check the picture first.":
+    "Loft가 이 버튼의 기능을 읽을 수 없습니다. 먼저 그림을 확인하세요.",
   "Pay for this?": "결제할까요?",
   "Don’t pay": "결제 안 함",
   "Delete this?": "삭제할까요?",
@@ -619,29 +640,24 @@ const korean = {
   "Waiting for you": "응답을 기다리는 중",
   "Scroll to the end first": "먼저 끝까지 스크롤하세요",
   "Starting voice…": "음성 인식 시작 중…",
-
-  "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.":
-    "Opensky의 음성 인식 구성 요소가 일부 없습니다. 사용하려면 Opensky를 다시 설치하세요. 텍스트 입력은 계속 사용할 수 있습니다.",
-  "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
-    "음성 인식을 시작하지 못했습니다. 다시 시도하거나 Opensky를 다시 여세요. 텍스트 입력은 계속 사용할 수 있습니다.",
+  "Part of Loft’s voice is missing. Install Loft again to use it. You can still type.":
+    "Loft의 음성 인식 구성 요소가 일부 없습니다. 사용하려면 Loft를 다시 설치하세요. 텍스트 입력은 계속 사용할 수 있습니다.",
+  "Voice couldn’t start. Try again, or reopen Loft. You can still type.":
+    "음성 인식을 시작하지 못했습니다. 다시 시도하거나 Loft를 다시 여세요. 텍스트 입력은 계속 사용할 수 있습니다.",
   "Voice stopped unexpectedly. Try again.":
     "음성 인식이 예기치 않게 중단되었습니다. 다시 시도하세요.",
   "Choose TrustedRouter for this key.":
     "이 키를 사용하려면 TrustedRouter를 선택하세요.",
-
   "Try scroll, screenshot, open or label.":
     "scroll, screenshot, open 또는 label을 사용하세요.",
   "Paused · The target changed. Ask again.":
     "일시 중지 · 대상이 변경되었습니다. 다시 요청하세요.",
-
-  "Focus a window before opening Opensky.":
-    "Opensky를 열기 전에 대상 창을 선택하세요.",
-
+  "Focus a window before opening Loft.":
+    "Loft를 열기 전에 대상 창을 선택하세요.",
   "Use one active display on niri or Sway.":
     "niri 또는 Sway에서는 디스플레이 하나만 활성화하세요.",
   "Check your niri or Sway session.": "niri 또는 Sway 세션을 확인하세요.",
   "Cannot read the Wayland session.": "Wayland 세션을 읽을 수 없습니다.",
-
   "Display changed. Ask again.":
     "디스플레이가 변경되었습니다. 다시 요청해 주세요.",
   Marked: "표시됨",
@@ -654,14 +670,10 @@ const korean = {
     "활성 창에서 지원되는 컨트롤을 찾지 못했습니다.",
   "Stop live sharing before showing numbers.":
     "번호를 표시하려면 먼저 실시간 공유를 중지하세요.",
-
   Language: "언어",
-
   "OpenAI-compatible API": "OpenAI 호환 API",
-
   "These steps came back as text and didn’t run. Choose a model that supports native tool calls.":
     "이 단계는 텍스트로 반환되어 실행되지 않았습니다. 도구 호출을 기본 지원하는 모델을 선택하세요.",
-
   "Allow Accessibility to click and type.":
     "클릭과 입력을 사용하려면 손쉬운 사용 권한을 허용하세요.",
   "Standard apps only. Windows protects elevated windows.":
@@ -677,46 +689,30 @@ const korean = {
   "X11 input via xdotool.": "xdotool을 통해 X11 입력을 제어합니다.",
   "Install grim to capture your display.":
     "화면을 캡처하려면 grim을 설치하세요.",
-  "Drag to move Opensky": "드래그하여 Opensky 이동",
-  "Ask Opensky…": "Opensky에 요청하세요…",
   Command: "명령",
   Settings: "설정",
   Stop: "중지",
-
   Model: "모델",
-
   Microphone: "마이크",
-
   Continue: "계속",
-
   "Start listening": "듣기 시작",
-
   Cancel: "취소",
-
   "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
     "{url}의 whisper-server 응답 시간이 초과되었습니다. 모델이 로드되면 새로고침하세요.",
   "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
     "{url}의 whisper-server에 연결할 수 없습니다. 이 컴퓨터에서 서버를 시작하세요. 텍스트 입력은 계속 사용할 수 있습니다.",
   "The service at {url} did not report ready. Check the whisper-server port and model.":
     "{url}의 서비스가 준비 상태를 보고하지 않았습니다. whisper-server 포트와 모델을 확인하세요.",
-
   "Choose a model first.": "먼저 모델을 선택하세요.",
-
   Listening: "듣는 중",
   Working: "작업 중",
-
-  "Quit Opensky": "Opensky 종료",
-  "Opensky · Sharing screen and microphone": "Opensky · 화면 및 마이크 공유 중",
-  "Opensky · Listening": "Opensky · 듣는 중",
-  "Opensky · Working": "Opensky · 작업 중",
+  "Quit Loft": "Loft 종료",
   "Listening…": "듣는 중…",
-
   "Whisper didn’t recognize a command. Try again or type it.":
     "Whisper가 명령을 인식하지 못했습니다. 다시 말하거나 직접 입력해 주세요.",
   Done: "완료",
   "Screenshot copied": "화면 캡처를 복사했습니다",
   "Connecting to ChatGPT…": "ChatGPT 연결 중…",
-
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "Gemini Live 연결이 거부되었습니다. 네트워크 또는 프록시 설정을 확인하세요.",
   "Could not reach Gemini Live. Check your network or proxy settings.":
@@ -758,22 +754,296 @@ const korean = {
     "OpenAI 사용량 한도 또는 할당량에 도달했습니다. 사용량을 확인한 뒤 다시 시도하세요.",
   "OpenAI Realtime refused the connection.":
     "OpenAI Realtime이 연결을 거부했습니다.",
-
   "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
     "로컬 Whisper가 {seconds}초 안에 응답하지 않았습니다. 더 짧은 명령이나 더 작은 Whisper 모델을 사용하세요.",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
+  "Ask Loft…": "Loft에게 물어보기…",
+  "Air-gapped": "에어갭",
+  "100% Local": "100% 로컬",
+  "LAN Server": "LAN 서버",
+  Suggestions: "추천",
+  "Loft checks for updates": "Loft가 업데이트를 확인합니다",
+  "Loft asks again": "Loft가 다시 확인합니다",
+  "Loft · Sharing screen and microphone": "Loft · 화면 및 마이크 공유 중",
+  "Loft · Listening": "Loft · 듣는 중",
+  "Air-gapped lock is enabled. Switch to 100% Local mode in Settings.":
+    "에어갭 잠금이 활성화되어 있습니다. 설정에서 100% 로컬 모드로 전환하세요.",
+  "Google access is disabled. Enable it in Settings → Privacy.":
+    "Google 액세스가 비활성화되어 있습니다. 설정 → 개인정보에서 활성화하세요.",
+  "External cloud providers are disabled. Enable them in Settings → Privacy.":
+    "외부 클라우드 제공업체가 비활성화되어 있습니다. 설정 → 개인정보에서 활성화하세요.",
+  "LAN server access is disabled. Enable it in Settings → Privacy.":
+    "LAN 서버 액세스가 비활성화되어 있습니다. 설정 → 개인정보에서 활성화하세요.",
+  "Loft · Working": "Loft · 작업 중",
+  "Switched profile": "프로필이 전환되었습니다",
+  "Profiles & AI": "프로필 및 AI",
+  "Privacy & Network": "개인정보 및 네트워크",
+  Macros: "매크로",
+  "Saved workflows": "저장된 워크플로",
+  "Show Loft in": "Loft 표시 위치",
+  "Audit log": "감사 로그",
+  "Local activity history": "로컬 활동 기록",
+  "Model & API key": "모델 및 API 키",
+  "Air-gapped lock": "에어갭 잠금",
+  "Enforced by administrator policy": "관리자 정책에 의해 적용됨",
+  "Blocks all internet traffic and runs 100% locally":
+    "모든 인터넷 트래픽을 차단하고 100% 로컬로 실행합니다",
+  "Allow Google AI": "Google AI 허용",
+  "Required for Google AI Ultra profiles": "Google AI Ultra 프로필에 필요",
+  "Allow other cloud providers": "기타 클라우드 제공업체 허용",
+  "OpenAI, OpenRouter, Vercel, DeepSeek":
+    "OpenAI, OpenRouter, Vercel, DeepSeek",
+  "Allow local model downloads": "로컬 모델 다운로드 허용",
+  "Download local GGUF models when requested":
+    "요청 시 로컬 GGUF 모델 다운로드",
+  "Allow LAN servers": "LAN 서버 허용",
+  "Connect to an OpenAI-compatible server on your network":
+    "네트워크의 OpenAI 호환 서버에 연결",
+  "Hardware profile": "하드웨어 프로필",
+  "New macro name (e.g. dagstart)": "새 매크로 이름 (예: morning)",
+  "Macro name": "매크로 이름",
+  "Stop & save macro": "중지 및 매크로 저장",
+  "Record macro": "매크로 기록",
+  "No saved macros yet. Record one above without writing JSON.":
+    "저장된 매크로가 없습니다. JSON을 작성하지 않고 위에서 기록하세요.",
+  steps: "단계",
+  Run: "실행",
+  "Recording macro “{name}”. Actions you run are added automatically.":
+    "매크로 “{name}” 기록 중입니다. 실행하는 작업이 자동으로 추가됩니다.",
+  "Screenshots and typed secrets are never stored.":
+    "스크린샷과 입력한 비밀번호는 저장되지 않습니다.",
+  "No recorded actions yet.": "아직 기록된 작업이 없습니다.",
+  "Couldn’t load audit log.": "감사 로그를 불러올 수 없습니다.",
+  "Copy CSV": "CSV 복사",
+  "Copied {count} entries as CSV.": "{count}개 항목을 CSV로 복사했습니다.",
+  "Gemini 4 Live, Neon & Carbon with an AI Studio key":
+    "AI Studio 키로 Gemini 4 Live, Neon, Carbon 사용",
+  "100% Local and private via Ollama or local model":
+    "Ollama 또는 로컬 모델을 통한 100% 로컬 및 비공개 실행",
+  "Start listening when Loft opens": "Loft가 열릴 때 듣기 시작",
+  "Loft acts without checking with you.":
+    "Loft가 확인하지 않고 바로 실행합니다.",
+  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Loft.":
+    "데스크톱에서 앱이 이 단축키를 설정할 수 없습니다. 키보드 설정에서 Loft를 여는 단축키를 추가하세요.",
+  "Opens and hides Loft from any app.": "어느 앱에서나 Loft를 열고 숨깁니다.",
+  "How Loft should work with you": "Loft의 작업 방식",
+  "Google AI Studio key": "Google AI Studio 키",
+  "Paste Google AI Studio key (AIza…)": "Google AI Studio 키 붙여넣기 (AIza…)",
+  "Google Ultra mode": "Google Ultra 모드",
+  Auto: "자동",
+  Live: "라이브",
+  Deep: "심층",
+  "Detecting local AI and hardware…": "로컬 AI 및 하드웨어 감지 중…",
+  "Start Loft": "Loft 시작",
+  "Starting…": "시작 중…",
+  "Gemini 4 Live, Neon & Carbon with one AI Studio key":
+    "하나의 AI Studio 키로 Gemini 4 Live, Neon, Carbon 사용",
+  "Local voice": "로컬 음성",
+  "Whisper runs on this computer": "Whisper가 이 컴퓨터에서 실행됩니다",
+  "Blocks all external network calls": "모든 외부 네트워크 호출 차단",
+  "Start with Loft": "Loft 시작하기",
+  "Optimized for Google AI Ultra and 100% local speed.":
+    "Google AI Ultra와 100% 로컬 속도에 최적화되었습니다.",
+  "Get key": "키 받기",
+  "UI and quick commands": "UI 및 빠른 명령",
+  "Other providers": "다른 제공업체",
+  "Ollama ready on this computer": "이 컴퓨터에서 Ollama가 준비되었습니다",
+  "Commands ready": "명령 준비됨",
+  "Local shortcuts ready; install Ollama for offline vision":
+    "로컬 단축 명령이 준비되었습니다. 오프라인 비전을 위해 Ollama를 설치하세요.",
+  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Loft takes you straight to it.":
+    "잘못 누르셨나요? 쉽게 고칠 수 있습니다. macOS는 한 번만 묻기 때문에 스위치가 시스템 설정에 있습니다. Loft가 바로 열어드립니다.",
+  "Windows keeps the switch in Settings. Loft takes you straight to it.":
+    "Windows는 설정에 스위치가 있습니다. Loft가 바로 열어드립니다.",
+  "Let Loft hear you": "Loft가 들을 수 있게 허용하세요",
+  "Use Google AI Ultra": "Google AI Ultra 사용",
+  "Gemini 4 Live, Neon & Carbon with an AI Studio key.":
+    "AI Studio 키로 Gemini 4 Live, Neon, Carbon 사용.",
+  "Loft handles each of these for you.":
+    "Loft가 각 단계를 자동으로 처리합니다.",
+  "Loft picked {model}. You can change it in Settings.":
+    "Loft가 {model}을(를) 선택했습니다. 설정에서 변경할 수 있습니다.",
+  "This needs the Loft app for macOS or Windows. Connect Ollama or another server instead.":
+    "macOS 또는 Windows용 Loft 앱이 필요합니다. 대신 Ollama나 다른 서버를 연결하세요.",
+  "Encrypted on {computer}. Only ever sent to {service}, never to Loft.":
+    "{computer}에 암호화되어 저장됩니다. {service}(으)로만 전송되며 Loft에는 전송되지 않습니다.",
+  "Loft doesn’t recognize this key. It works with keys from":
+    "Loft가 이 키를 인식하지 못합니다. 다음 서비스의 키를 사용하세요",
+  "Loft works out who it’s from and suggests a model. You’ll find more in Settings.":
+    "Loft가 제공업체를 판별해 모델을 제안합니다. 더 많은 모델은 설정에 있습니다.",
+  "Click it yourself, or ask Loft to do it.":
+    "직접 클릭하거나 Loft에게 실행을 요청하세요.",
+  "Loft always asks before a step like that.":
+    "Loft는 이런 단계 전에 항상 먼저 확인합니다.",
+  "Drag to move Loft": "드래그하여 Loft 이동",
+  "Connected · {model}": "연결됨 · {model}",
+  "Key already registered (paste to replace)":
+    "키가 이미 등록되어 있습니다(교체하려면 붙여넣기)",
+  "Key registered ({source})": "키 등록됨 ({source})",
+  "No OS keyring detected — verified keys save safely to local .env.":
+    "OS 키링이 감지되지 않았습니다. 확인된 키는 로컬 .env에 안전하게 저장됩니다.",
+  Registered: "등록됨",
+  Verified: "확인됨",
+  "Key verified · {model}. No OS keyring — Start Loft saves it to local .env.":
+    "키 확인됨 · {model}. OS 키링 없음 — Loft 시작 시 로컬 .env에 저장됩니다.",
+  "Key verified · {model}": "키 확인됨 · {model}",
+  "Invalid key": "잘못된 키",
+  "Check key": "키 확인",
+  "Finish pasting your Google AI Studio key…":
+    "Google AI Studio 키를 끝까지 붙여넣으세요…",
+  "Checking key with Google…": "Google에서 키 확인 중…",
+  "Encrypted on this computer": "이 컴퓨터에 암호화되어 저장됨",
+  "Use a Gemini API key from Google AI Studio.":
+    "Google AI Studio의 Gemini API 키를 사용하세요.",
+  "Install a local vision model in Ollama.":
+    "Ollama에 로컬 비전 모델을 설치하세요.",
+  "Loft is working": "Loft가 작동 중입니다",
+  "{service} · {model}": "{service} · {model}",
+  "Add a Google Gemini API key in Settings.":
+    "설정에서 Google Gemini API 키를 추가하세요.",
+  "Local model is not downloaded yet.":
+    "로컬 모델이 아직 다운로드되지 않았습니다.",
+  "On this computer": "이 컴퓨터에서",
+  "Enter your API key.": "API 키를 입력하세요.",
+  "{count} display(s) · instant commands ready":
+    "디스플레이 {count}개 · 빠른 명령 준비됨",
+  "Turn on screen or input access": "화면 또는 입력 권한을 켜세요",
+  "Action needed": "확인 필요",
+  "AI connection": "AI 연결",
+  "Set up": "설정",
+  "Could not reach AI": "AI에 연결할 수 없습니다",
+  Check: "확인",
+  "Voice & speech": "음성 및 말하기",
+  "Voice is off. Typing works everywhere.":
+    "음성이 꺼져 있습니다. 어디서나 입력할 수 있습니다.",
+  "Direct live voice": "직접 라이브 음성",
+  "Local Whisper ready · port {port}": "로컬 Whisper 준비됨 · 포트 {port}",
+  "Local Whisper ready": "로컬 Whisper 준비됨",
+  "Local speech unavailable. Typing still works.":
+    "로컬 음성을 사용할 수 없습니다. 입력은 계속 작동합니다.",
+  "Desktop & quick commands": "데스크톱 및 빠른 명령",
+  "Desktop control needs attention": "데스크톱 제어를 확인해야 합니다",
+  "Instant commands ready": "빠른 명령 준비됨",
+  "Global shortcut": "전역 단축키",
+  "Press anytime to open or hide Loft":
+    "언제든 눌러 Loft를 열거나 숨길 수 있습니다",
+  "Open Loft from the tray or set keys in Settings":
+    "트레이에서 Loft를 열거나 설정에서 키를 지정하세요",
+  "Self-check & tour": "자가 점검 및 둘러보기",
+  "Test Loft and view guide": "Loft 테스트 및 가이드 보기",
+  "Test everything works": "모든 기능 작동 테스트",
+  "Check AI, voice, desktop & shortcut": "AI, 음성, 데스크톱 및 단축키 확인",
+  "Start quick tour": "빠른 둘러보기 시작",
+  "4 short tips with live demo": "실시간 데모가 포함된 4가지 짧은 팁",
+  "Practice on desktop": "데스크톱에서 연습하기",
+  "3 guided hands-on tasks": "3가지 안내된 실습 작업",
+  "Run full onboarding": "전체 시작 설정 실행",
+  "Profile, API key & settings": "프로필, API 키 및 설정",
+  "Continue & test": "계속하고 테스트",
+  "Skip test": "테스트 건너뛰기",
+  "Checking AI, voice, quick commands and shortcut…":
+    "AI, 음성, 빠른 명령 및 단축키를 확인하는 중…",
+  "Checking connection…": "연결 확인 중…",
+  "Checking local Whisper…": "로컬 Whisper 확인 중…",
+  "Checking displays and commands…": "디스플레이 및 명령 확인 중…",
+  "Checking shortcut…": "단축키 확인 중…",
+  "Test again": "다시 테스트",
+  "Everything is ready to go.": "모든 준비가 완료되었습니다.",
+  "Some items need attention — you can fix them now or continue.":
+    "일부 항목을 확인해야 합니다. 지금 수정하거나 계속할 수 있습니다.",
+  "Check everything works": "모든 기능 확인",
+  "Loft tests your AI, voice, quick commands and shortcut live.":
+    "Loft가 AI, 음성, 빠른 명령 및 단축키를 실시간으로 테스트합니다.",
+  "Open & hide Loft anytime": "언제든 Loft 열기 및 숨기기",
+  "Bring up the floating bar from any app, then hide it again with the same keys.":
+    "어떤 앱에서든 플로팅 바를 열고 같은 키로 다시 숨길 수 있습니다.",
+  "Tray icon": "트레이 아이콘",
+  "Press {keys} anywhere to open or hide Loft. Also in your tray.":
+    "어디서나 {keys}를 눌러 Loft를 열거나 숨기세요. 트레이에도 있습니다.",
+  "Show Loft bar now": "지금 Loft 바 표시",
+  "Bar opened — press the same shortcut again to hide it.":
+    "바가 열렸습니다 — 같은 단축키를 다시 누르면 숨겨집니다.",
+  "Skip tour": "둘러보기 건너뛰기",
+  Next: "다음",
+  "Instant commands without waiting": "기다림 없는 즉시 명령",
+  "Built-in shortcuts run locally in under 20 ms — try one live on your screen.":
+    "내장 단축키는 20ms 이내로 로컬에서 실행됩니다. 화면에서 바로 체험해 보세요.",
+  "Click below to run a harmless screen-label check right now.":
+    "아래를 클릭하여 지금 안전한 화면 라벨 테스트를 실행해 보세요.",
+  "Test on my screen": "내 화면에서 테스트",
+  "Worked in {ms} ms — your screen overlay is live.":
+    "{ms}ms 만에 작동했습니다 — 화면 오버레이가 활성화되었습니다.",
+  "You always stay in control": "항상 사용자가 제어합니다",
+  "Loft stops instantly the moment you touch your mouse or keyboard.":
+    "마우스나 키보드를 움직이는 즉시 Loft가 멈춥니다.",
+  "Ask before acting": "실행 전 확인 요청",
+  "Before moving, sending, buying or deleting, Loft checks with you first.":
+    "이동, 전송, 구매 또는 삭제하기 전에 Loft가 먼저 확인합니다.",
+  "Paused when you take over": "직접 제어 시 일시 정지됨",
+  "Click Continue, click the message to type again, or press Esc.":
+    "계속을 클릭하거나 메시지를 클릭해 다시 입력하거나 Esc를 누르세요.",
+  "Settings & self-check anytime": "언제든 설정 및 자가 점검",
+  "Open the gear icon for Profiles, Self-check & tour, or switch 100% Local.":
+    "톱니바퀴 아이콘을 열어 프로필, 자가 점검 및 둘러보기 또는 100% 로컬로 전환하세요.",
+  "Ready to try it for real?": "실제로 사용해 볼 준비가 되었나요?",
+  "Run 3 short guided tasks on your desktop, or start using Loft right away.":
+    "데스크톱에서 3가지 간단한 실습을 진행하거나 바로 Loft를 시작하세요.",
+  "Guided desktop practice": "안내된 데스크톱 연습",
+  "Walk through a real action, an on-screen explanation, and a safe approval check.":
+    "실제 동작, 화면 안내, 안전한 승인 확인 과정을 직접 진행합니다.",
+  "Ready in the floating bar": "플로팅 바에서 바로 시작",
+  "Type or speak your first request directly from the bar.":
+    "바에서 바로 첫 번째 요청을 입력하거나 말하세요.",
+  "Finish & open Loft": "완료하고 Loft 열기",
+  "Open log": "로그 열기",
+  Off: "끔",
+  "Running inside WSL. Start Loft on Windows with ./win.sh or start.bat.":
+    "WSL 안에서 실행 중입니다. Windows에서 ./win.sh 또는 start.bat으로 Loft를 시작하세요.",
+  "WSL cannot capture or control your Windows desktop.":
+    "WSL에서는 Windows 바탕 화면을 캡처하거나 제어할 수 없습니다.",
+  "Spoken replies": "음성 응답",
+  "ElevenLabs once set up, otherwise Gemini Live":
+    "설정된 경우 ElevenLabs, 아니면 Gemini Live",
+  "Direct live audio from Gemini Live": "Gemini Live의 실시간 음성 출력",
+  "Uses your ElevenLabs Pro voice for every AI":
+    "모든 AI 응답에 ElevenLabs Pro 음성을 사용합니다",
+  "Show text replies only": "텍스트 응답만 표시",
+  Connected: "연결됨",
+  "Add API key": "API 키 추가",
+  Auto: "자동",
+  "Spoken replies stop immediately if you speak or press Esc.":
+    "말을 시작하거나 Esc를 누르면 음성 응답이 즉시 중지됩니다.",
+  "Air-Gapped lock blocks ElevenLabs cloud requests.":
+    "오프라인 잠금 상태에서는 ElevenLabs 클라우드 요청이 차단됩니다.",
+  "Using ELEVENLABS_API_KEY": "ELEVENLABS_API_KEY 사용 중",
+  "Saved on this computer": "이 컴퓨터에 저장됨",
+  "Paste your ElevenLabs Pro API key to load your voices.":
+    "목소리를 불러오려면 ElevenLabs Pro API 키를 붙여넣으세요.",
+  "ElevenLabs API key": "ElevenLabs API 키",
+  "Save & load voices": "저장 및 목소리 불러오기",
+  Remove: "제거",
+  "Fastest low-latency multilingual voice": "가장 빠른 저지연 다국어 음성",
+  "Richest natural expression": "가장 자연스럽고 풍부한 표현력",
+  "Load voices": "목소리 불러오기",
+  "Test voice": "목소리 테스트",
+  "Search voices": "목소리 검색",
+  "Choose a voice": "목소리 선택",
+  "No voices loaded yet.": "불러온 목소리가 없습니다.",
+  "Add your ElevenLabs API key first.": "먼저 ElevenLabs API 키를 추가하세요.",
 };
 
 const simplifiedChinese = {
-  "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
-    "Opensky 已完成第一部分，但无法确定是否已全部完成。请查看屏幕，然后提出下一步。",
+  "Loft did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
+    "Loft 已完成第一部分，但无法确定是否已全部完成。请查看屏幕，然后提出下一步。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "在你停止之前，声音和屏幕会持续发送给 {service}。可能会产生费用。",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
     "在{computer}上加密保存。只会发送给 Google。使用免费版时，Google 可能会用你发送的内容改进其产品。",
-  "Stop what Opensky is doing, then check for updates again to restart.":
-    "请先停止 Opensky 的操作，然后再次检查更新以重新启动。",
+  "Stop what Loft is doing, then check for updates again to restart.":
+    "请先停止 Loft 的操作，然后再次检查更新以重新启动。",
+  "Google’s deepest reasoning model for complex tasks. Your voice stays on this computer.":
+    "Google 用于复杂任务的深度推理模型。你的声音留在这台电脑上。",
   "ChatGPT isn’t connected yet": "ChatGPT 尚未连接",
   "Nothing has changed. You can try again or choose another way.":
     "没有任何更改。你可以重试或选择其他方式。",
@@ -785,13 +1055,10 @@ const simplifiedChinese = {
   "Pick the best model on your plan": "选择你套餐中最合适的模型",
   "Needs to see the screen and answer quickly": "需要能看屏幕并快速回答",
   "Connecting ChatGPT": "正在连接 ChatGPT",
-  "Opensky handles each of these for you.": "Opensky 会替你完成每一步。",
   "{done} of {total} MB": "{done} / {total} MB",
   "{done} of {total} GB": "{done} / {total} GB",
   Added: "已添加",
   "ChatGPT is connected": "ChatGPT 已连接",
-  "Opensky picked {model}. You can change it in Settings.":
-    "Opensky 选择了 {model}。你可以在设置中更改。",
   "Enough memory": "内存充足",
   "Enough storage": "存储空间充足",
   "Good at questions and simple steps. ChatGPT does better at longer tasks.":
@@ -810,26 +1077,18 @@ const simplifiedChinese = {
     "下载已停止。已下载的部分会保留。请检查网络连接，然后继续。",
   "Check again": "重新检查",
   Resume: "继续下载",
-  "This needs the Opensky app for macOS or Windows. Connect Ollama or another server instead.":
-    "这需要 macOS 或 Windows 版 Opensky 应用。你可以改为连接 Ollama 或其他服务器。",
   "This model needs more memory than {computer} has. ChatGPT or an API key works well here.":
     "这个模型需要的内存超过了{computer}。使用 ChatGPT 或 API 密钥效果会很好。",
   "Paste a key": "粘贴密钥",
   "Checking…": "正在检查…",
   "Not accepted": "未被接受",
-  "Encrypted on {computer}. Only ever sent to {service}, never to Opensky.":
-    "在{computer}上加密保存。只会发送给 {service}，绝不会发送给 Opensky。",
   "Encrypted on {computer}. Only ever sent to the service it belongs to.":
     "在{computer}上加密保存。只会发送给它所属的服务。",
   "A few services use keys like this. Which one is yours from?":
     "有几个服务使用这种密钥。你的来自哪一个？",
-  "Opensky doesn’t recognize this key. It works with keys from":
-    "Opensky 无法识别这个密钥。它支持以下服务的密钥",
   "Works with keys from these. Choose one to get a key.":
     "支持以下服务的密钥。选择一个即可获取密钥。",
   "Paste your API key": "粘贴你的 API 密钥",
-  "Opensky works out who it’s from and suggests a model. You’ll find more in Settings.":
-    "Opensky 会识别它的来源并推荐模型。设置中还有更多选择。",
   "Server address": "服务器地址",
   "Key, only if your server needs one": "密钥（仅当服务器需要时）",
   Connect: "连接",
@@ -851,10 +1110,10 @@ const simplifiedChinese = {
     "那里没有响应。请检查服务器是否已开启、是否允许其他电脑连接，以及是否在同一网络中。",
   "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.":
     "任何支持 OpenAI API 的服务器都可以，例如 Ollama、LM Studio 或 vLLM。",
-  "Off. Opensky can explain and point, but can’t click.":
-    "已关闭。Opensky 可以讲解和指示，但无法点按。",
-  "Off. Opensky can’t find things on your screen.":
-    "已关闭。Opensky 无法在屏幕上查找内容。",
+  "Off. Loft can explain and point, but can’t click.":
+    "已关闭。Loft 可以讲解和指示，但无法点按。",
+  "Off. Loft can’t find things on your screen.":
+    "已关闭。Loft 无法在屏幕上查找内容。",
   "Continue for now": "暂时继续",
   "Open System Settings": "打开系统设置",
   "Choose a screen": "选择屏幕",
@@ -871,13 +1130,13 @@ const simplifiedChinese = {
   "No AI yet.": "尚未选择 AI。",
   "Screen access": "屏幕权限",
   "Screen access is off.": "屏幕权限已关闭。",
-  "Opensky is ready": "Opensky 已准备就绪",
+  "Loft is ready": "Loft 已准备就绪",
   "Press {keys} whenever you need it. It’s also in your menu bar and Dock.":
     "需要时按 {keys}。它也在菜单栏和程序坞中。",
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "需要时按 {keys}。它也在托盘和任务栏中。",
   "Open it from the tray whenever you need it.": "需要时从托盘打开。",
-  "Start using Opensky": "开始使用 Opensky",
+  "Start using Loft": "开始使用 Loft",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "无法启动语音。你可以跳过并打字，稍后再试。",
   "Heard {words}. Now try {phrase}.": "听到了{words}。现在试试{phrase}。",
@@ -887,19 +1146,19 @@ const simplifiedChinese = {
   "There it is": "就是它",
   "Same keys to hide it. You can pick a different shortcut in Settings.":
     "按相同的键即可隐藏。你可以在设置中更换快捷键。",
-  "No answer, so Opensky stopped": "没有回应，Opensky 已停止",
+  "No answer, so Loft stopped": "没有回应，Loft 已停止",
   Stopped: "已停止",
-  "Opensky waits 24 seconds, then cancels to be safe.":
-    "Opensky 会等待 24 秒，然后为安全起见取消。",
+  "Loft waits 24 seconds, then cancels to be safe.":
+    "Loft 会等待 24 秒，然后为安全起见取消。",
   "Everything is still as it was, in case you cancelled by accident.":
     "一切保持原样，如果你是误取消，可以重试。",
   Discard: "放弃",
   "Ask me again": "再问我一次",
   "Did that work?": "成功了吗？",
-  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "Opensky 已点按，但屏幕没有变化。为避免重复点按，它已停止。",
+  "Loft clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
+    "Loft 已点按，但屏幕没有变化。为避免重复点按，它已停止。",
   "Look again": "再看一次",
-  "Getting Opensky {version}": "正在下载 Opensky {version}",
+  "Getting Loft {version}": "正在下载 Loft {version}",
   "It restarts in a few seconds and keeps your settings.":
     "几秒内会重新启动，并保留你的设置。",
   Restart: "重新启动",
@@ -917,15 +1176,15 @@ const simplifiedChinese = {
   "Connecting to ChatGPT": "正在连接到 ChatGPT",
   "There isn’t enough free space for the ChatGPT connector.":
     "可用空间不足，无法安装 ChatGPT 连接器。",
-  "The ChatGPT connector didn’t arrive intact, so Opensky threw it away. Try again.":
-    "ChatGPT 连接器下载不完整，Opensky 已将其删除。请重试。",
+  "The ChatGPT connector didn’t arrive intact, so Loft threw it away. Try again.":
+    "ChatGPT 连接器下载不完整，Loft 已将其删除。请重试。",
   "The ChatGPT connector couldn’t be downloaded. Check your internet connection.":
     "无法下载 ChatGPT 连接器。请检查网络连接。",
   "Turn on Voice first.": "请先打开语音。",
   "That setting couldn’t be changed.": "无法更改此设置。",
-  "Opensky couldn’t see the screen.": "Opensky 无法看到屏幕。",
-  "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.":
-    "Opensky 目前无法在这台电脑上将此语言转成文字。请改用打字，或选择其他语言。",
+  "Loft couldn’t see the screen.": "Loft 无法看到屏幕。",
+  "Loft can’t turn this language into text on this computer yet. Type instead, or choose another language.":
+    "Loft 目前无法在这台电脑上将此语言转成文字。请改用打字，或选择其他语言。",
   "Your plan has no model that can see the screen yet.":
     "你的套餐中还没有能查看屏幕的模型。",
   "None of its models can see pictures. Load one that can, or type its name.":
@@ -968,15 +1227,15 @@ const simplifiedChinese = {
   "Your server": "你的服务器",
   "On-device AI": "本机 AI",
   "Use another AI": "使用其他 AI",
-  "Opensky can’t hear you": "Opensky 听不到你",
-  "Check that the microphone is on and that Opensky may use it. You can still type.":
-    "请检查麦克风是否已打开，以及 Opensky 是否可以使用它。你仍可以打字。",
-  "Opensky isn’t allowed to click": "Opensky 没有点按权限",
-  "Turn on “Click and type” and Opensky will finish this for you.":
-    "打开“点按和输入”，Opensky 就会替你完成。",
+  "Loft can’t hear you": "Loft 听不到你",
+  "Check that the microphone is on and that Loft may use it. You can still type.":
+    "请检查麦克风是否已打开，以及 Loft 是否可以使用它。你仍可以打字。",
+  "Loft isn’t allowed to click": "Loft 没有点按权限",
+  "Turn on “Click and type” and Loft will finish this for you.":
+    "打开“点按和输入”，Loft 就会替你完成。",
   "Windows protects this window": "Windows 保护了此窗口",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "它以管理员身份运行，因此 Opensky 无法在此点按。你可以自己完成这一步，然后继续。",
+  "It’s running as administrator, so Loft can’t click here. You can do this step, then carry on.":
+    "它以管理员身份运行，因此 Loft 无法在此点按。你可以自己完成这一步，然后继续。",
   "ChatGPT needs you to sign in": "ChatGPT 需要你登录",
   "Sign in to carry on. Your settings are still here.":
     "登录后即可继续。你的设置仍在。",
@@ -1033,14 +1292,14 @@ const simplifiedChinese = {
   "Tells you in plain words, and what to do next.":
     "用简单的话解释，并告诉你下一步。",
   "You’re in control": "一切由你掌控",
-  "Say or press Stop at any time to end what Opensky is doing.":
-    "随时说“停止”或按停止，即可结束 Opensky 的操作。",
+  "Say or press Stop at any time to end what Loft is doing.":
+    "随时说“停止”或按停止，即可结束 Loft 的操作。",
   "Some access is still off": "部分权限仍未打开",
   "You can turn it on now, or carry on and do it later.":
     "你可以现在打开，也可以继续，稍后再设置。",
-  "Let Opensky help on screen": "让 Opensky 在屏幕上协助你",
-  "macOS asks you to allow two things. Drag Opensky into each list and you’re done.":
-    "macOS 需要你允许两项权限。将 Opensky 拖入每个列表即可。",
+  "Let Loft help on screen": "让 Loft 在屏幕上协助你",
+  "macOS asks you to allow two things. Drag Loft into each list and you’re done.":
+    "macOS 需要你允许两项权限。将 Loft 拖入每个列表即可。",
   "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.":
     "桌面只会询问一次。选择屏幕，打开远程交互，然后按“共享”。",
   "This one happens on your real computer, and it’s easy to undo.":
@@ -1048,13 +1307,9 @@ const simplifiedChinese = {
   "Ask to switch it back whenever you like.": "随时可以让它切换回来。",
   "How do I make text bigger?": "怎么把文字放大？",
   "Ask how, and it shows you where to click.": "问它怎么做，它会告诉你点哪里。",
-  "Click it yourself, or ask Opensky to do it.":
-    "你可以自己点按，或让 Opensky 来做。",
   "Before it moves, sends or buys anything, it checks with you.":
     "在移动、发送或购买任何内容之前，它会先询问你。",
   "That’s all it takes": "就这么简单",
-  "Opensky always asks before a step like that.":
-    "执行这类步骤前，Opensky 总会先询问。",
   "Menu bar": "菜单栏",
   Dock: "程序坞",
   Tray: "托盘",
@@ -1066,28 +1321,27 @@ const simplifiedChinese = {
   "Then “Click 6”": "然后说“Click 6”",
   "To the clipboard": "复制到剪贴板",
   "Seconds of video": "秒视频",
-  "The local model isn’t part of this version of Opensky.":
-    "此版本的 Opensky 不包含本地模型。",
+  "The local model isn’t part of this version of Loft.":
+    "此版本的 Loft 不包含本地模型。",
   "I couldn’t locate that control.": "找不到该控件。",
   "Ask a follow-up…": "继续提问…",
   Send: "发送",
   "That didn’t work": "没有成功",
   "Recording, {now} of {total}": "正在录制，{now} / {total}",
   Answering: "正在回答",
-  "Press + below the list, then choose Opensky. Finder shows where it is.":
-    "点按列表下方的 +，然后选择 Opensky。访达会显示它的位置。",
-  "Drag Opensky into the list": "将 Opensky 拖到列表中",
+  "Press + below the list, then choose Loft. Finder shows where it is.":
+    "点按列表下方的 +，然后选择 Loft。访达会显示它的位置。",
+  "Drag Loft into the list": "将 Loft 拖到列表中",
   "This turns on “Click and type”. Your Mac may ask for Touch ID.":
     "这会打开“点按和输入”。Mac 可能会要求使用触控 ID。",
   "This turns on “See your screen”. If your Mac offers “Quit & Reopen”, choose it.":
     "这会打开“查看屏幕”。如果 Mac 显示“退出并重新打开”，请选择它。",
   "Not now": "暂时不要",
-  "Add Opensky to the list": "将 Opensky 添加到列表",
+  "Add Loft to the list": "将 Loft 添加到列表",
   "Paused. You took over.": "已暂停。你接管了操作。",
   Paused: "已暂停",
   "Carry on": "继续",
   "You can keep working.": "你可以继续工作。",
-  "Opensky asks again": "Opensky 会重新询问",
   "You switched AI, so it checks with you before anything that matters.":
     "你更换了 AI，因此在执行重要操作前会先询问你。",
   Change: "更改",
@@ -1106,7 +1360,7 @@ const simplifiedChinese = {
   "Try again": "重试",
   "Looking at your screen": "正在查看你的屏幕",
   "Couldn’t find that on your screen.": "在屏幕上找不到它。",
-  "Ask Opensky": "询问 Opensky",
+  "Ask Loft": "询问 Loft",
   "Stop listening": "停止聆听",
   "Settings…": "设置…",
   "Check for updates": "检查更新",
@@ -1141,7 +1395,6 @@ const simplifiedChinese = {
   "Everything is on": "全部已打开",
   Shortcut: "快捷键",
   "Not set": "未设置",
-  "Show Opensky in": "Opensky 显示在",
   Both: "两者",
   "Open at login": "登录时打开",
   More: "更多",
@@ -1165,17 +1418,12 @@ const simplifiedChinese = {
   "Uses the plan you already have": "使用你已有的套餐",
   "Private and free. One 1.9 GB download.": "私密且免费。只需下载一次 1.9 GB。",
   "API key": "API 密钥",
-  "OpenAI, Google, OpenRouter, Vercel and more":
-    "OpenAI、Google、OpenRouter、Vercel 等",
-  "OpenAI, Google, OpenRouter, Vercel and more.":
-    "支持 OpenAI、Google、OpenRouter、Vercel 等。",
   "Your own server": "你自己的服务器",
   "On your network or online": "在你的网络中或在线",
   "Your current AI stays connected until the new one works.":
     "新 AI 可用之前，当前的 AI 会保持连接。",
   "Say it instead of typing": "用说话代替打字",
   "You can still type": "你仍可以打字",
-  "Start listening when Opensky opens": "打开 Opensky 时开始聆听",
   "{service} hears you directly while you talk.":
     "说话时，{service} 会直接听到你的声音。",
   "Turn speech into text on {computer}": "在{computer}上把语音转成文字",
@@ -1198,21 +1446,75 @@ const simplifiedChinese = {
   Never: "从不",
   "Never asks": "从不询问",
   "Clicks and typing": "点按和输入操作",
-  "Opensky acts without checking with you.": "Opensky 会直接操作，不再询问。",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "误点可能会发送、购买或删除内容。你仍可随时停止。",
-  "You can always say or press Stop.": "你随时可以说“停止”或按停止。",
+  You: "你",
+  "Loft is active. Click to take over.": "Loft 正在运行。点击接管控制。",
+  "You are active. Click to let Loft listen.":
+    "当前由你控制。点击让 Loft 继续聆听。",
+  Desktop: "桌面",
+  "Scope and Dual Mode": "范围与双工模式",
+  "Loft active": "Loft 运行中",
+  "You active": "你正在控制",
+  "Dual Mode": "双工模式",
+  "Queued: {count}": "排队中：{count}",
+  Close: "关闭",
+  "All screens": "所有屏幕",
+  "Window: {name}": "窗口：{name}",
+  "Active window": "活动窗口",
+  "Current tab": "当前标签页",
+  "Dual Mode: On": "双工模式：开",
+  "Dual Mode: Off": "双工模式：关",
+  Primary: "主屏幕",
+  "Click the target window first, then bind.": "请先点击目标窗口，然后再绑定。",
+  "Bound to {target}": "已绑定到 {target}",
+  Window: "窗口",
+  "Scope reset to all screens": "范围已重置为所有屏幕",
+  "Dual Mode on": "双工模式已开启",
+  "Dual Mode off": "双工模式已关闭",
+  "Paused · Bound tab is not active. Switch back to continue.":
+    "已暂停 · 绑定的标签页未处于活动状态。切换回来以继续。",
+  Screen: "屏幕",
+  Tab: "标签页",
+  "Bound to tab {target}": "已绑定到标签页 {target}",
+  "Bar & Dual Mode": "悬浮条与双工模式",
+  "Lowest latency expressive voice": "超低延迟且富有表现力的语音",
+  "Flagship studio quality": "旗舰级录音室音质",
+  "e.g. Loft confirm (optional)": "例如：Loft confirm（可选）",
+  "High-risk voice passphrase": "高风险语音口令",
+  "2+ words to confirm paying, deleting or running by voice":
+    "通过语音确认付款、删除或运行命令（至少 2 个词）",
+  Clear: "清除",
+  "Speaker audio could trigger single words, so keep high-risk confirmations at 2+ words.":
+    "扬声器声音可能误触发单个词，因此高风险确认请使用 2 个及以上词语。",
+  "Bar scale": "悬浮条缩放",
+  "Drag the bottom-right corner or press Ctrl +/-":
+    "拖动右下角或按 Ctrl +/- 进行缩放",
+  "Current scale": "当前缩放",
+  "Place over taskbar": "置顶于任务栏上方",
+  "Keep Loft on top of the taskbar and full-screen overlays":
+    "使 Loft 始终位于任务栏和全屏覆盖层上方",
+  "Use your mouse on another screen without pausing Loft":
+    "在另一个屏幕上使用鼠标而不会暂停 Loft",
+  "Show active processes": "显示活动进程",
+  "Show status strip with model, voice, scope and step (Ctrl+Shift+P)":
+    "显示包含模型、语音、范围和步骤的状态栏 (Ctrl+Shift+P)",
+  "In: {name}": "输入：{name}",
+  "Voice: {name}": "语音：{name}",
+  Screens: "屏幕",
+  "Browser tabs": "浏览器标签页",
+  "No open browser tabs detected": "未检测到打开的浏览器标签页",
+  "Apps & windows": "应用和窗口",
+  "No open app windows detected": "未检测到打开的应用窗口",
+  "Live audio (in/out)": "实时音频（输入/输出）",
+  "Say “{passphrase}” or click Allow.": "说“{passphrase}”或点按“允许”。",
   "The test stays on {computer}.": "测试只在{computer}上进行。",
   "Test everything": "全部测试",
   "Testing…": "正在测试…",
   "Tested just now. Everything works.": "刚刚测试过。一切正常。",
-  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Opensky.":
-    "你的桌面不允许应用设置快捷键。请在键盘设置中添加打开 Opensky 的快捷键。",
-  "Opens and hides Opensky from any app.": "在任何应用中打开或隐藏 Opensky。",
   "What you can say": "你可以说什么",
   "Quick commands that skip your AI": "无需 AI 的快捷指令",
   Instructions: "指令",
-  "How Opensky should work with you": "Opensky 应如何配合你",
   "Pause when I move the mouse": "移动鼠标时暂停",
   Easily: "灵敏",
   Less: "迟缓",
@@ -1230,7 +1532,6 @@ const simplifiedChinese = {
     "会随你的请求发送给 {service}。请勿填写密码。",
   Save: "保存",
   "Check every day": "每天检查",
-  "Opensky checks for updates": "Opensky 会检查更新",
   "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.":
     "每天向 GitHub 询问一次是否有新版本。GitHub 能看到你的网络地址，但看不到你说了什么或做了什么。",
   "Keep on": "保持开启",
@@ -1250,10 +1551,6 @@ const simplifiedChinese = {
   "Use Ctrl or Alt with another key.": "将 Ctrl 或 Alt 与另一个键组合使用。",
   Back: "返回",
   "Step {now} of {total}": "第 {now} 步，共 {total} 步",
-  "Your computer, by voice": "用声音操作电脑",
-  "Say what you want, or type it. Opensky sees your screen and does the clicking.":
-    "说出或输入你的需求。Opensky 会查看屏幕并替你点按。",
-  "Set up Opensky": "设置 Opensky",
   "Voice needs one more step": "语音还需要一步",
   "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
     "Linux 应用尚未内置语音。你可以按简短指南添加，或者先用打字。",
@@ -1261,11 +1558,6 @@ const simplifiedChinese = {
   "Type for now": "先用打字",
   "The microphone is off": "麦克风已关闭",
   "Microphone is off": "麦克风已关闭",
-  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky takes you straight to it.":
-    "按错了？很容易解决。macOS 只询问一次，开关现在在“系统设置”中。Opensky 会直接带你过去。",
-  "Windows keeps the switch in Settings. Opensky takes you straight to it.":
-    "Windows 的开关在“设置”中。Opensky 会直接带你过去。",
-  "Let Opensky hear you": "让 Opensky 听到你",
   "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac.":
     "按下按钮，当 Mac 询问时选择“允许”。你的语音会直接在这台 Mac 上转成文字。",
   "Press the button and start talking. Your speech turns into text right on this computer.":
@@ -1285,9 +1577,7 @@ const simplifiedChinese = {
   "Use ChatGPT": "使用 ChatGPT",
   "Sign in with the account you have. Requests count toward your plan.":
     "使用你现有的账户登录。请求会计入你的套餐。",
-  "Best for most people": "适合大多数人",
   "Keep it on {computer}": "保留在{computer}上",
-  "Use an API key": "使用 API 密钥",
   "Connect your own server": "连接你自己的服务器",
   "On your network or online, if it’s OpenAI compatible.":
     "只要兼容 OpenAI，本地网络或在线均可。",
@@ -1297,13 +1587,12 @@ const simplifiedChinese = {
   "Click “{name}”?": "点按“{name}”？",
   "Double-click “{name}”?": "双击“{name}”？",
   "Right-click “{name}”?": "右键点按“{name}”？",
-  "Opensky will press {keys} in {app}.": "Opensky 将在 {app} 中按下 {keys}。",
-  "Opensky will press {keys}.": "Opensky 将按下 {keys}。",
-  "Opensky will click “{name}” in {app}.":
-    "Opensky 将在 {app} 中点按“{name}”。",
-  "Opensky will click “{name}”.": "Opensky 将点按“{name}”。",
-  "Opensky can’t read what this button does. Check the picture first.":
-    "Opensky 无法识别这个按钮的作用。请先查看图片。",
+  "Loft will press {keys} in {app}.": "Loft 将在 {app} 中按下 {keys}。",
+  "Loft will press {keys}.": "Loft 将按下 {keys}。",
+  "Loft will click “{name}” in {app}.": "Loft 将在 {app} 中点按“{name}”。",
+  "Loft will click “{name}”.": "Loft 将点按“{name}”。",
+  "Loft can’t read what this button does. Check the picture first.":
+    "Loft 无法识别这个按钮的作用。请先查看图片。",
   "Pay for this?": "要付款吗？",
   "Don’t pay": "不付款",
   "Delete this?": "要删除吗？",
@@ -1335,27 +1624,21 @@ const simplifiedChinese = {
   "Waiting for you": "等待你的回应",
   "Scroll to the end first": "请先滚动到末尾",
   "Starting voice…": "正在启动语音识别…",
-
-  "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.":
-    "Opensky 的语音识别组件不完整。要使用语音，请重新安装 Opensky。仍可输入文字。",
-  "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
-    "无法启动语音识别。请重试或重新打开 Opensky。仍可输入文字。",
+  "Part of Loft’s voice is missing. Install Loft again to use it. You can still type.":
+    "Loft 的语音识别组件不完整。要使用语音，请重新安装 Loft。仍可输入文字。",
+  "Voice couldn’t start. Try again, or reopen Loft. You can still type.":
+    "无法启动语音识别。请重试或重新打开 Loft。仍可输入文字。",
   "Voice stopped unexpectedly. Try again.": "语音识别意外停止。请重试。",
   "Choose TrustedRouter for this key.": "要使用此密钥，请选择 TrustedRouter。",
-
   "Try scroll, screenshot, open or label.":
     "请使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":
     "已暂停 · 目标已改变，请重新发出指令。",
-
-  "Focus a window before opening Opensky.":
-    "打开 Opensky 前，请先选中目标窗口。",
-
+  "Focus a window before opening Loft.": "打开 Loft 前，请先选中目标窗口。",
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，请只启用一台显示器。",
   "Check your niri or Sway session.": "请检查 niri 或 Sway 会话。",
   "Cannot read the Wayland session.": "无法读取 Wayland 会话。",
-
   "Display changed. Ask again.": "显示设置已更改。请重新发出指令。",
   Marked: "已标记",
   "Say or type “click 1” or “hide numbers”.":
@@ -1366,63 +1649,42 @@ const simplifiedChinese = {
   "No supported controls found in the active window.":
     "当前窗口中没有找到支持的控件。",
   "Stop live sharing before showing numbers.": "请先停止实时共享，再显示编号。",
-
   Language: "语言",
-
   "OpenAI-compatible API": "兼容 OpenAI 的 API",
-
   "These steps came back as text and didn’t run. Choose a model that supports native tool calls.":
     "模型以文本形式返回了这些步骤，因此未执行。请选择原生支持工具调用的模型。",
-
   "Allow Accessibility to click and type.":
     "请授予“辅助功能”权限，以便点击和输入。",
   "Standard apps only. Windows protects elevated windows.":
     "Windows 会保护管理员窗口，仅可控制普通应用。",
-
   "Hyprland tools found. Use one display.":
     "已找到 Hyprland 工具。请仅使用一台显示器。",
   "X11 input via xdotool.": "通过 xdotool 在 X11 中输入。",
   "Install grim to capture your display.": "请安装 grim 以截取屏幕画面。",
-  "Drag to move Opensky": "拖动以移动 Opensky",
-  "Ask Opensky…": "问问 Opensky…",
   Command: "指令",
   Settings: "设置",
   Stop: "停止",
-
   Model: "模型",
-
   Microphone: "麦克风",
-
   Continue: "继续",
-
   "Start listening": "开始聆听",
-
   Cancel: "取消",
-
   "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
     "本机 whisper-server（{url}）响应超时。请等待模型加载完成后再刷新。",
   "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
     "无法连接本机的 whisper-server（{url}）。请先在这台电脑上启动服务。仍可输入文字。",
   "The service at {url} did not report ready. Check the whisper-server port and model.":
     "本机服务（{url}）未报告就绪状态。请检查 whisper-server 的端口和模型。",
-
   "Choose a model first.": "请先选择模型。",
-
   Listening: "正在聆听",
   Working: "正在处理",
-
-  "Quit Opensky": "退出 Opensky",
-  "Opensky · Sharing screen and microphone": "Opensky · 正在共享屏幕和麦克风",
-  "Opensky · Listening": "Opensky · 正在聆听",
-  "Opensky · Working": "Opensky · 正在处理",
+  "Quit Loft": "退出 Loft",
   "Listening…": "正在聆听…",
-
   "Whisper didn’t recognize a command. Try again or type it.":
     "Whisper 未能识别指令。请再说一次或输入指令。",
   Done: "已完成",
   "Screenshot copied": "已复制截图",
   "Connecting to ChatGPT…": "正在连接 ChatGPT…",
-
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "连接 Gemini Live 的请求被拒绝。请检查网络或代理设置。",
   "Could not reach Gemini Live. Check your network or proxy settings.":
@@ -1462,10 +1724,8 @@ const simplifiedChinese = {
   "OpenAI rate limit or quota reached. Check your usage and try again.":
     "已达到 OpenAI 的速率限制或额度上限。请检查用量后重试。",
   "OpenAI Realtime refused the connection.": "OpenAI Realtime 拒绝了连接。",
-
   "Enter a base URL like https://gateway.example.com/v1 without credentials, a query or a fragment.":
     "请输入类似 https://gateway.example.com/v1 的基础 URL，不要包含凭据、查询参数或片段。",
-
   "Enter the base URL without repeated /chat/completions paths.":
     "请输入基础 URL，避免重复添加 /chat/completions 路径。",
   "Install a local vision model in Ollama.": "请在 Ollama 中安装本地视觉模型。",
@@ -1474,16 +1734,14 @@ const simplifiedChinese = {
   "This Studio model can’t see the screen. For Qwen4, choose 10 GB Memory Saver or turn it off.":
     "此 Studio 模型无法查看屏幕。使用 Qwen4 时，请将 Memory Saver 设为 10 GB 或将其关闭。",
   "Looking…": "正在查找…",
-
   "Paused · You took control": "已暂停 · 你已接管操作",
-
   Later: "稍后",
   OK: "确定",
   "Checking for updates…": "正在检查更新…",
-  "Opensky is up to date": "Opensky 已是最新版本",
+  "Loft is up to date": "Loft 已是最新版本",
   "You’re running {version}. No newer compatible download is available.":
     "当前版本为 {version}，没有可用的兼容更新。",
-  "Opensky {version} is available": "Opensky {version} 已发布",
+  "Loft {version} is available": "Loft {version} 已发布",
   "Review the update or install it later from the tray.":
     "查看此次更新，或稍后从系统托盘安装。",
   "Current version {version}. Download the update now? You’ll choose when to restart.":
@@ -1493,59 +1751,316 @@ const simplifiedChinese = {
   "Download update": "下载更新",
   "View release": "查看版本",
   "Update downloaded": "更新已下载",
-
-  "Opensky {version} is ready": "Opensky {version} 已准备就绪",
-
+  "Loft {version} is ready": "Loft {version} 已准备就绪",
   "A session is active": "会话正在进行中",
   "Stop the session before restarting.": "请先停止会话，再重启。",
   "Couldn’t complete the update": "无法完成更新",
   "Check your connection or download a release from GitHub.":
     "请检查网络连接，或从 GitHub 下载发布版本。",
   "View releases": "查看所有版本",
-
   "Unknown connection.": "未知的连接方式。",
   "Use a locally installed model.": "请使用本机已安装的模型。",
   "Select a supported Gemini Live model.": "请选择受支持的 Gemini Live 模型。",
   "The environment key is active.": "正在使用环境变量中的密钥。",
   "Choose Vercel AI Gateway for this key.":
     "要使用此密钥，请选择 Vercel AI Gateway。",
-
   "Use a Vercel AI Gateway API key.": "请使用 Vercel AI Gateway 的 API 密钥。",
   "Choose OpenRouter for this key.": "要使用此密钥，请选择 OpenRouter。",
   "Use an OpenRouter key beginning with sk-or-.":
     "请使用以 sk-or- 开头的 OpenRouter 密钥。",
   "Use a Gemini API key from Google AI Studio.":
-    "请使用在 Google AI Studio 获取的 Gemini API 密钥。",
-
-  "Unlock the system key store or set both OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY.":
-    "请解锁系统密钥库，或同时设置 OPENSKY_CUSTOM_BASE_URL 和 OPENSKY_CUSTOM_API_KEY。",
+    "请使用来自 Google AI Studio 的 Gemini API 密钥。",
+  "Unlock the system key store or set both LOFT_CUSTOM_BASE_URL and LOFT_CUSTOM_API_KEY.":
+    "请解锁系统密钥库，或同时设置 LOFT_CUSTOM_BASE_URL 和 LOFT_CUSTOM_API_KEY。",
   "Unexpected sign-in location.": "登录地址异常。",
   "Sign-in timed out. Try again.": "登录超时，请重试。",
   "Sign-in was cancelled.": "登录已取消。",
   "Sign-in cancelled.": "登录已取消。",
   "Microphone access is restricted by this Mac’s policy.":
     "这台 Mac 的策略限制了麦克风访问。",
-  "Turn on Opensky in System Settings → Privacy & Security → Microphone. Then quit and reopen Opensky.":
-    "请在“系统设置 → 隐私与安全性 → 麦克风”中启用 Opensky，然后退出并重新打开 Opensky。",
-
+  "Turn on Loft in System Settings → Privacy & Security → Microphone. Then quit and reopen Loft.":
+    "请在“系统设置 → 隐私与安全性 → 麦克风”中启用 Loft，然后退出并重新打开 Loft。",
   "Choose a connection in Settings and save before sharing your screen.":
     "请先在设置中选择连接方式并保存，再共享屏幕。",
-
   "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
     "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
+  "Ask Loft…": "问问 Loft…",
+  "Air-gapped": "物理隔离",
+  "100% Local": "100% 本地",
+  "LAN Server": "局域网服务器",
+  Suggestions: "建议",
+  "Loft checks for updates": "Loft 会检查更新",
+  "Loft asks again": "Loft 会再次询问",
+  "Loft · Sharing screen and microphone": "Loft · 正在共享屏幕和麦克风",
+  "Loft · Listening": "Loft · 正在聆听",
+  "Air-gapped lock is enabled. Switch to 100% Local mode in Settings.":
+    "已启用物理隔离锁定。请在设置中切换到 100% 本地模式。",
+  "Google access is disabled. Enable it in Settings → Privacy.":
+    "Google 访问已禁用。请在“设置 → 隐私”中启用。",
+  "External cloud providers are disabled. Enable them in Settings → Privacy.":
+    "外部云提供商已禁用。请在“设置 → 隐私”中启用。",
+  "LAN server access is disabled. Enable it in Settings → Privacy.":
+    "局域网服务器访问已禁用。请在“设置 → 隐私”中启用。",
+  "Loft · Working": "Loft · 正在处理",
+  "Switched profile": "已切换配置",
+  "Profiles & AI": "配置与 AI",
+  "Privacy & Network": "隐私与网络",
+  Macros: "宏",
+  "Saved workflows": "已保存的工作流",
+  "Show Loft in": "显示 Loft 的位置",
+  "Audit log": "审计日志",
+  "Local activity history": "本地活动历史记录",
+  "Model & API key": "模型与 API 密钥",
+  "Air-gapped lock": "物理隔离锁定",
+  "Enforced by administrator policy": "由管理员策略强制执行",
+  "Blocks all internet traffic and runs 100% locally":
+    "阻止所有互联网流量并 100% 在本地运行",
+  "Allow Google AI": "允许 Google AI",
+  "Required for Google AI Ultra profiles": "Google AI Ultra 配置所需",
+  "Allow other cloud providers": "允许其他云提供商",
+  "OpenAI, OpenRouter, Vercel, DeepSeek":
+    "OpenAI、OpenRouter、Vercel、DeepSeek",
+  "Allow local model downloads": "允许下载本地模型",
+  "Download local GGUF models when requested": "按需下载本地 GGUF 模型",
+  "Allow LAN servers": "允许局域网服务器",
+  "Connect to an OpenAI-compatible server on your network":
+    "连接到局域网内兼容 OpenAI 的服务器",
+  "Hardware profile": "硬件配置",
+  "New macro name (e.g. dagstart)": "新宏名称（例如 morning）",
+  "Macro name": "宏名称",
+  "Stop & save macro": "停止并保存宏",
+  "Record macro": "录制宏",
+  "No saved macros yet. Record one above without writing JSON.":
+    "暂无已保存的宏。无需编写 JSON，直接在上方录制即可。",
+  steps: "步",
+  Run: "运行",
+  "Recording macro “{name}”. Actions you run are added automatically.":
+    "正在录制宏“{name}”。您执行的操作会自动添加。",
+  "Screenshots and typed secrets are never stored.":
+    "绝不会存储屏幕截图和输入的密钥。",
+  "No recorded actions yet.": "尚无已记录的操作。",
+  "Couldn’t load audit log.": "无法加载审计日志。",
+  "Copy CSV": "复制 CSV",
+  "Copied {count} entries as CSV.": "已将 {count} 条记录复制为 CSV。",
+  "Gemini 4 Live, Neon & Carbon with an AI Studio key":
+    "通过 AI Studio 密钥使用 Gemini 4 Live、Neon 与 Carbon",
+  "100% Local and private via Ollama or local model":
+    "通过 Ollama 或本地模型实现 100% 本地私密运行",
+  "Start listening when Loft opens": "打开 Loft 时开始聆听",
+  "Loft acts without checking with you.": "Loft 会直接执行，不再询问您。",
+  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Loft.":
+    "您的桌面不允许应用设置快捷键。请在系统键盘设置中添加打开 Loft 的快捷键。",
+  "Opens and hides Loft from any app.": "可在任何应用中打开或隐藏 Loft。",
+  "How Loft should work with you": "Loft 与您协作的方式",
+  "Google AI Studio key": "Google AI Studio 密钥",
+  "Paste Google AI Studio key (AIza…)": "粘贴 Google AI Studio 密钥 (AIza…)",
+  "Google Ultra mode": "Google Ultra 模式",
+  Auto: "自动",
+  Live: "实时",
+  Deep: "深度",
+  "Detecting local AI and hardware…": "正在检测本地 AI 与硬件…",
+  "Start Loft": "启动 Loft",
+  "Starting…": "正在启动…",
+  "Gemini 4 Live, Neon & Carbon with one AI Studio key":
+    "一个 AI Studio 密钥即可使用 Gemini 4 Live、Neon 与 Carbon",
+  "Local voice": "本地语音",
+  "Whisper runs on this computer": "Whisper 在此计算机本地运行",
+  "Blocks all external network calls": "阻止所有外部网络请求",
+  "Start with Loft": "开始使用 Loft",
+  "Optimized for Google AI Ultra and 100% local speed.":
+    "针对 Google AI Ultra 与 100% 本地极速响应优化。",
+  "Get key": "获取密钥",
+  "UI and quick commands": "界面与快捷指令",
+  "Other providers": "其他提供商",
+  "Ollama ready on this computer": "此计算机上的 Ollama 已就绪",
+  "Commands ready": "快捷指令就绪",
+  "Local shortcuts ready; install Ollama for offline vision":
+    "本地快捷指令已就绪；安装 Ollama 即可使用离线视觉",
+  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Loft takes you straight to it.":
+    "点错了？没关系。macOS 只询问一次，开关现在位于系统设置中。Loft 会直接带您过去。",
+  "Windows keeps the switch in Settings. Loft takes you straight to it.":
+    "Windows 将此开关保存在设置中。Loft 会直接带您过去。",
+  "Let Loft hear you": "允许 Loft 听取您的声音",
+  "Use Google AI Ultra": "使用 Google AI Ultra",
+  "Gemini 4 Live, Neon & Carbon with an AI Studio key.":
+    "使用 AI Studio 密钥连接 Gemini 4 Live、Neon 与 Carbon。",
+  "Loft handles each of these for you.": "Loft 会为您自动处理以下每一步。",
+  "Loft picked {model}. You can change it in Settings.":
+    "Loft 已选择 {model}。您可以在设置中更改。",
+  "This needs the Loft app for macOS or Windows. Connect Ollama or another server instead.":
+    "这需要 macOS 或 Windows 版 Loft 应用。您也可以改用 Ollama 或其他服务器。",
+  "Encrypted on {computer}. Only ever sent to {service}, never to Loft.":
+    "在 {computer} 上加密保存。仅发送给 {service}，绝不发送给 Loft。",
+  "Loft doesn’t recognize this key. It works with keys from":
+    "Loft 无法识别此密钥。支持以下服务的密钥",
+  "Loft works out who it’s from and suggests a model. You’ll find more in Settings.":
+    "Loft 会识别来源并推荐模型。更多选项请见设置。",
+  "Click it yourself, or ask Loft to do it.":
+    "您可以自己点击，或让 Loft 来点。",
+  "Loft always asks before a step like that.":
+    "Loft 在执行此类操作前总会先询问您。",
+  "Drag to move Loft": "拖动以移动 Loft",
+  "Connected · {model}": "已连接 · {model}",
+  "Key already registered (paste to replace)": "密钥已注册（粘贴可替换）",
+  "Key registered ({source})": "密钥已注册（{source}）",
+  "No OS keyring detected — verified keys save safely to local .env.":
+    "未检测到系统密钥环——验证后的密钥将安全保存在本地 .env 中。",
+  Registered: "已注册",
+  Verified: "已验证",
+  "Key verified · {model}. No OS keyring — Start Loft saves it to local .env.":
+    "密钥已验证 · {model}。无系统密钥环——启动 Loft 时将保存到本地 .env。",
+  "Key verified · {model}": "密钥已验证 · {model}",
+  "Invalid key": "密钥无效",
+  "Check key": "检查密钥",
+  "Finish pasting your Google AI Studio key…":
+    "请粘贴完整的 Google AI Studio 密钥…",
+  "Checking key with Google…": "正在向 Google 验证密钥…",
+  "Encrypted on this computer": "已在此计算机上加密",
+  "Loft is working": "Loft 运行正常",
+  "{service} · {model}": "{service} · {model}",
+  "Add a Google Gemini API key in Settings.":
+    "请在设置中添加 Google Gemini API 密钥。",
+  "Local model is not downloaded yet.": "本地模型尚未下载。",
+  "On this computer": "在此计算机上",
+  "Enter your API key.": "请输入你的 API 密钥。",
+  "{count} display(s) · instant commands ready":
+    "{count} 个显示器 · 即时命令已就绪",
+  "Turn on screen or input access": "请开启屏幕或输入权限",
+  "Action needed": "需要处理",
+  "AI connection": "AI 连接",
+  "Set up": "去设置",
+  "Could not reach AI": "无法连接 AI",
+  Check: "检查",
+  "Voice & speech": "语音与识别",
+  "Voice is off. Typing works everywhere.": "语音已关闭，仍可随时输入文字。",
+  "Direct live voice": "实时直连语音",
+  "Local Whisper ready · port {port}": "本地 Whisper 就绪 · 端口 {port}",
+  "Local Whisper ready": "本地 Whisper 就绪",
+  "Local speech unavailable. Typing still works.":
+    "本地语音不可用，仍可继续输入文字。",
+  "Desktop & quick commands": "桌面与快捷命令",
+  "Desktop control needs attention": "桌面控制需要检查",
+  "Instant commands ready": "即时命令已就绪",
+  "Global shortcut": "全局快捷键",
+  "Press anytime to open or hide Loft": "随时按下即可显示或隐藏 Loft",
+  "Open Loft from the tray or set keys in Settings":
+    "从系统托盘打开 Loft，或在设置中指定快捷键",
+  "Self-check & tour": "自检与导览",
+  "Test Loft and view guide": "测试 Loft 并查看使用指南",
+  "Test everything works": "测试所有功能是否正常",
+  "Check AI, voice, desktop & shortcut": "检查 AI、语音、桌面和快捷键",
+  "Start quick tour": "开始快速导览",
+  "4 short tips with live demo": "4 个简短提示与实时演示",
+  "Practice on desktop": "在桌面上练习",
+  "3 guided hands-on tasks": "3 个引导式实操任务",
+  "Run full onboarding": "运行完整新手引导",
+  "Profile, API key & settings": "配置方案、API 密钥与设置",
+  "Continue & test": "继续并测试",
+  "Skip test": "跳过测试",
+  "Checking AI, voice, quick commands and shortcut…":
+    "正在检查 AI、语音、快捷命令和快捷键…",
+  "Checking connection…": "正在检查连接…",
+  "Checking local Whisper…": "正在检查本地 Whisper…",
+  "Checking displays and commands…": "正在检查显示器和命令…",
+  "Checking shortcut…": "正在检查快捷键…",
+  "Test again": "重新测试",
+  "Everything is ready to go.": "一切准备就绪。",
+  "Some items need attention — you can fix them now or continue.":
+    "部分项目需要注意——你可以立即修复或先继续。",
+  "Check everything works": "确认一切正常",
+  "Loft tests your AI, voice, quick commands and shortcut live.":
+    "Loft 正在实时测试你的 AI、语音、快捷命令和快捷键。",
+  "Open & hide Loft anytime": "随时打开或隐藏 Loft",
+  "Bring up the floating bar from any app, then hide it again with the same keys.":
+    "在任何应用中呼出悬浮栏，再用相同快捷键隐藏。",
+  "Tray icon": "托盘图标",
+  "Press {keys} anywhere to open or hide Loft. Also in your tray.":
+    "在任意位置按 {keys} 打开或隐藏 Loft，也可从托盘打开。",
+  "Show Loft bar now": "立即显示 Loft 栏",
+  "Bar opened — press the same shortcut again to hide it.":
+    "悬浮栏已打开——再次按相同快捷键即可隐藏。",
+  "Skip tour": "跳过导览",
+  Next: "下一步",
+  "Instant commands without waiting": "无需等待的即时命令",
+  "Built-in shortcuts run locally in under 20 ms — try one live on your screen.":
+    "内置命令在本地 20 ms 内完成——在屏幕上立即试一次。",
+  "Click below to run a harmless screen-label check right now.":
+    "点击下方按钮立即运行无害的屏幕标签测试。",
+  "Test on my screen": "在屏幕上测试",
+  "Worked in {ms} ms — your screen overlay is live.":
+    "耗时 {ms} ms 完成——屏幕叠加层运行正常。",
+  "You always stay in control": "一切始终由你掌控",
+  "Loft stops instantly the moment you touch your mouse or keyboard.":
+    "只要你动一下鼠标或键盘，Loft 会立刻暂停。",
+  "Ask before acting": "执行敏感操作前先询问",
+  "Before moving, sending, buying or deleting, Loft checks with you first.":
+    "移动、发送、购买或删除前，Loft 都会先向你确认。",
+  "Paused when you take over": "接管时自动暂停",
+  "Click Continue, click the message to type again, or press Esc.":
+    "点击继续、点击消息重新输入，或按 Esc 键。",
+  "Settings & self-check anytime": "随时打开设置与自检",
+  "Open the gear icon for Profiles, Self-check & tour, or switch 100% Local.":
+    "点击齿轮图标查看配置方案、自检与导览，或切换 100% 本地模式。",
+  "Ready to try it for real?": "准备好实战体验了吗？",
+  "Run 3 short guided tasks on your desktop, or start using Loft right away.":
+    "在桌面上完成 3 个简短引导任务，或立即开始使用 Loft。",
+  "Guided desktop practice": "引导式桌面练习",
+  "Walk through a real action, an on-screen explanation, and a safe approval check.":
+    "亲自体验一次真实操作、屏幕指引和安全确认流程。",
+  "Ready in the floating bar": "悬浮栏已就绪",
+  "Type or speak your first request directly from the bar.":
+    "直接在悬浮栏中输入或说出你的第一个请求。",
+  "Finish & open Loft": "完成并打开 Loft",
+  "Open log": "打开日志",
+  Off: "关闭",
+  "Running inside WSL. Start Loft on Windows with ./win.sh or start.bat.":
+    "正在 WSL 中运行。请在 Windows 上使用 ./win.sh 或 start.bat 启动 Loft。",
+  "WSL cannot capture or control your Windows desktop.":
+    "WSL 无法捕获或控制您的 Windows 桌面。",
+  "Spoken replies": "语音回复",
+  "ElevenLabs once set up, otherwise Gemini Live":
+    "配置后使用 ElevenLabs，否则使用 Gemini Live",
+  "Direct live audio from Gemini Live": "来自 Gemini Live 的实时语音",
+  "Uses your ElevenLabs Pro voice for every AI":
+    "为所有 AI 使用你的 ElevenLabs Pro 声音",
+  "Show text replies only": "仅显示文字回复",
+  Connected: "已连接",
+  "Add API key": "添加 API 密钥",
+  Auto: "自动",
+  "Spoken replies stop immediately if you speak or press Esc.":
+    "当你说话或按 Esc 时，语音回复会立即停止。",
+  "Air-Gapped lock blocks ElevenLabs cloud requests.":
+    "完全离线锁已开启，无法发送 ElevenLabs 云端请求。",
+  "Using ELEVENLABS_API_KEY": "正在使用 ELEVENLABS_API_KEY",
+  "Saved on this computer": "已保存于此电脑",
+  "Paste your ElevenLabs Pro API key to load your voices.":
+    "粘贴你的 ElevenLabs Pro API 密钥以加载声音。",
+  "ElevenLabs API key": "ElevenLabs API 密钥",
+  "Save & load voices": "保存并加载声音",
+  Remove: "移除",
+  "Fastest low-latency multilingual voice": "最低延迟的多语言快速语音",
+  "Richest natural expression": "最丰富自然的语音表现力",
+  "Load voices": "加载声音",
+  "Test voice": "测试声音",
+  "Search voices": "搜索声音",
+  "Choose a voice": "选择声音",
+  "No voices loaded yet.": "尚未加载声音。",
+  "Add your ElevenLabs API key first.": "请先添加您的 ElevenLabs API 密钥。",
 };
 
 const traditionalChinese = {
-  "Opensky did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
-    "Opensky 已完成第一部分，但無法確定是否已全部完成。請查看螢幕，然後提出下一步。",
+  "Loft did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
+    "Loft 已完成第一部分，但無法確定是否已全部完成。請查看螢幕，然後提出下一步。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "在你停止之前，聲音和螢幕會持續傳送給 {service}。可能會產生費用。",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
     "在{computer}上加密儲存。只會傳送給 Google。使用免費版時，Google 可能會用你傳送的內容改進其產品。",
-  "Stop what Opensky is doing, then check for updates again to restart.":
-    "請先停止 Opensky 的操作，然後再次檢查更新以重新啟動。",
+  "Stop what Loft is doing, then check for updates again to restart.":
+    "請先停止 Loft 的操作，然後再次檢查更新以重新啟動。",
+  "Google’s deepest reasoning model for complex tasks. Your voice stays on this computer.":
+    "Google 用於複雜任務的深度推理模型。你的聲音留在這台電腦上。",
   "ChatGPT isn’t connected yet": "ChatGPT 尚未連接",
   "Nothing has changed. You can try again or choose another way.":
     "沒有任何變更。你可以重試或選擇其他方式。",
@@ -1557,13 +2072,10 @@ const traditionalChinese = {
   "Pick the best model on your plan": "選擇你方案中最合適的模型",
   "Needs to see the screen and answer quickly": "需要能看螢幕並快速回答",
   "Connecting ChatGPT": "正在連接 ChatGPT",
-  "Opensky handles each of these for you.": "Opensky 會替你完成每一步。",
   "{done} of {total} MB": "{done} / {total} MB",
   "{done} of {total} GB": "{done} / {total} GB",
   Added: "已加入",
   "ChatGPT is connected": "ChatGPT 已連接",
-  "Opensky picked {model}. You can change it in Settings.":
-    "Opensky 選擇了 {model}。你可以在設定中更改。",
   "Enough memory": "記憶體充足",
   "Enough storage": "儲存空間充足",
   "Good at questions and simple steps. ChatGPT does better at longer tasks.":
@@ -1582,26 +2094,18 @@ const traditionalChinese = {
     "下載已停止。已下載的部分會保留。請檢查網路連線，然後繼續。",
   "Check again": "重新檢查",
   Resume: "繼續下載",
-  "This needs the Opensky app for macOS or Windows. Connect Ollama or another server instead.":
-    "這需要 macOS 或 Windows 版 Opensky 應用程式。你可以改為連接 Ollama 或其他伺服器。",
   "This model needs more memory than {computer} has. ChatGPT or an API key works well here.":
     "這個模型需要的記憶體超過了{computer}。使用 ChatGPT 或 API 金鑰效果會很好。",
   "Paste a key": "貼上金鑰",
   "Checking…": "正在檢查…",
   "Not accepted": "未被接受",
-  "Encrypted on {computer}. Only ever sent to {service}, never to Opensky.":
-    "在{computer}上加密儲存。只會傳送給 {service}，絕不會傳送給 Opensky。",
   "Encrypted on {computer}. Only ever sent to the service it belongs to.":
     "在{computer}上加密儲存。只會傳送給它所屬的服務。",
   "A few services use keys like this. Which one is yours from?":
     "有幾個服務使用這種金鑰。你的來自哪一個？",
-  "Opensky doesn’t recognize this key. It works with keys from":
-    "Opensky 無法辨識這個金鑰。它支援以下服務的金鑰",
   "Works with keys from these. Choose one to get a key.":
     "支援以下服務的金鑰。選擇一個即可取得金鑰。",
   "Paste your API key": "貼上你的 API 金鑰",
-  "Opensky works out who it’s from and suggests a model. You’ll find more in Settings.":
-    "Opensky 會辨識它的來源並建議模型。設定中還有更多選擇。",
   "Server address": "伺服器位址",
   "Key, only if your server needs one": "金鑰（僅當伺服器需要時）",
   Connect: "連接",
@@ -1623,10 +2127,10 @@ const traditionalChinese = {
     "那裡沒有回應。請檢查伺服器是否已開啟、是否允許其他電腦連線，以及是否在同一網路中。",
   "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.":
     "任何支援 OpenAI API 的伺服器都可以，例如 Ollama、LM Studio 或 vLLM。",
-  "Off. Opensky can explain and point, but can’t click.":
-    "已關閉。Opensky 可以說明和指示，但無法點按。",
-  "Off. Opensky can’t find things on your screen.":
-    "已關閉。Opensky 無法在螢幕上尋找內容。",
+  "Off. Loft can explain and point, but can’t click.":
+    "已關閉。Loft 可以說明和指示，但無法點按。",
+  "Off. Loft can’t find things on your screen.":
+    "已關閉。Loft 無法在螢幕上尋找內容。",
   "Continue for now": "暫時繼續",
   "Open System Settings": "開啟系統設定",
   "Choose a screen": "選擇螢幕",
@@ -1643,13 +2147,13 @@ const traditionalChinese = {
   "No AI yet.": "尚未選擇 AI。",
   "Screen access": "螢幕權限",
   "Screen access is off.": "螢幕權限已關閉。",
-  "Opensky is ready": "Opensky 已準備就緒",
+  "Loft is ready": "Loft 已準備就緒",
   "Press {keys} whenever you need it. It’s also in your menu bar and Dock.":
     "需要時按 {keys}。它也在選單列和 Dock 中。",
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "需要時按 {keys}。它也在系統匣和工作列中。",
   "Open it from the tray whenever you need it.": "需要時從系統匣開啟。",
-  "Start using Opensky": "開始使用 Opensky",
+  "Start using Loft": "開始使用 Loft",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "無法啟動語音。你可以略過並打字，稍後再試。",
   "Heard {words}. Now try {phrase}.": "聽到了{words}。現在試試{phrase}。",
@@ -1659,19 +2163,19 @@ const traditionalChinese = {
   "There it is": "就是它",
   "Same keys to hide it. You can pick a different shortcut in Settings.":
     "按相同的鍵即可隱藏。你可以在設定中更換快速鍵。",
-  "No answer, so Opensky stopped": "沒有回應，Opensky 已停止",
+  "No answer, so Loft stopped": "沒有回應，Loft 已停止",
   Stopped: "已停止",
-  "Opensky waits 24 seconds, then cancels to be safe.":
-    "Opensky 會等待 24 秒，然後為安全起見取消。",
+  "Loft waits 24 seconds, then cancels to be safe.":
+    "Loft 會等待 24 秒，然後為安全起見取消。",
   "Everything is still as it was, in case you cancelled by accident.":
     "一切保持原樣，如果你是誤取消，可以重試。",
   Discard: "放棄",
   "Ask me again": "再問我一次",
   "Did that work?": "成功了嗎？",
-  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "Opensky 已點按，但螢幕沒有變化。為避免重複點按，它已停止。",
+  "Loft clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
+    "Loft 已點按，但螢幕沒有變化。為避免重複點按，它已停止。",
   "Look again": "再看一次",
-  "Getting Opensky {version}": "正在下載 Opensky {version}",
+  "Getting Loft {version}": "正在下載 Loft {version}",
   "It restarts in a few seconds and keeps your settings.":
     "幾秒內會重新啟動，並保留你的設定。",
   Restart: "重新啟動",
@@ -1689,15 +2193,15 @@ const traditionalChinese = {
   "Connecting to ChatGPT": "正在連接到 ChatGPT",
   "There isn’t enough free space for the ChatGPT connector.":
     "可用空間不足，無法安裝 ChatGPT 連接器。",
-  "The ChatGPT connector didn’t arrive intact, so Opensky threw it away. Try again.":
-    "ChatGPT 連接器下載不完整，Opensky 已將其刪除。請重試。",
+  "The ChatGPT connector didn’t arrive intact, so Loft threw it away. Try again.":
+    "ChatGPT 連接器下載不完整，Loft 已將其刪除。請重試。",
   "The ChatGPT connector couldn’t be downloaded. Check your internet connection.":
     "無法下載 ChatGPT 連接器。請檢查網路連線。",
   "Turn on Voice first.": "請先開啟語音。",
   "That setting couldn’t be changed.": "無法更改此設定。",
-  "Opensky couldn’t see the screen.": "Opensky 無法看到螢幕。",
-  "Opensky can’t turn this language into text on this computer yet. Type instead, or choose another language.":
-    "Opensky 目前無法在這台電腦上將此語言轉成文字。請改用打字，或選擇其他語言。",
+  "Loft couldn’t see the screen.": "Loft 無法看到螢幕。",
+  "Loft can’t turn this language into text on this computer yet. Type instead, or choose another language.":
+    "Loft 目前無法在這台電腦上將此語言轉成文字。請改用打字，或選擇其他語言。",
   "Your plan has no model that can see the screen yet.":
     "你的方案中還沒有能查看螢幕的模型。",
   "None of its models can see pictures. Load one that can, or type its name.":
@@ -1740,15 +2244,15 @@ const traditionalChinese = {
   "Your server": "你的伺服器",
   "On-device AI": "裝置端 AI",
   "Use another AI": "使用其他 AI",
-  "Opensky can’t hear you": "Opensky 聽不到你",
-  "Check that the microphone is on and that Opensky may use it. You can still type.":
-    "請檢查麥克風是否已開啟，以及 Opensky 是否可以使用它。你仍可以打字。",
-  "Opensky isn’t allowed to click": "Opensky 沒有點按權限",
-  "Turn on “Click and type” and Opensky will finish this for you.":
-    "開啟「點按與輸入」，Opensky 就會替你完成。",
+  "Loft can’t hear you": "Loft 聽不到你",
+  "Check that the microphone is on and that Loft may use it. You can still type.":
+    "請檢查麥克風是否已開啟，以及 Loft 是否可以使用它。你仍可以打字。",
+  "Loft isn’t allowed to click": "Loft 沒有點按權限",
+  "Turn on “Click and type” and Loft will finish this for you.":
+    "開啟「點按與輸入」，Loft 就會替你完成。",
   "Windows protects this window": "Windows 保護了此視窗",
-  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.":
-    "它以系統管理員身分執行，因此 Opensky 無法在此點按。你可以自己完成這一步，然後繼續。",
+  "It’s running as administrator, so Loft can’t click here. You can do this step, then carry on.":
+    "它以系統管理員身分執行，因此 Loft 無法在此點按。你可以自己完成這一步，然後繼續。",
   "ChatGPT needs you to sign in": "ChatGPT 需要你登入",
   "Sign in to carry on. Your settings are still here.":
     "登入後即可繼續。你的設定仍在。",
@@ -1805,14 +2309,14 @@ const traditionalChinese = {
   "Tells you in plain words, and what to do next.":
     "用簡單的話解釋，並告訴你下一步。",
   "You’re in control": "一切由你掌控",
-  "Say or press Stop at any time to end what Opensky is doing.":
-    "隨時說「停止」或按停止，即可結束 Opensky 的操作。",
+  "Say or press Stop at any time to end what Loft is doing.":
+    "隨時說「停止」或按停止，即可結束 Loft 的操作。",
   "Some access is still off": "部分權限仍未開啟",
   "You can turn it on now, or carry on and do it later.":
     "你可以現在開啟，也可以繼續，稍後再設定。",
-  "Let Opensky help on screen": "讓 Opensky 在螢幕上協助你",
-  "macOS asks you to allow two things. Drag Opensky into each list and you’re done.":
-    "macOS 需要你允許兩項權限。將 Opensky 拖入每個列表即可。",
+  "Let Loft help on screen": "讓 Loft 在螢幕上協助你",
+  "macOS asks you to allow two things. Drag Loft into each list and you’re done.":
+    "macOS 需要你允許兩項權限。將 Loft 拖入每個列表即可。",
   "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.":
     "桌面只會詢問一次。選擇螢幕，開啟遠端互動，然後按「分享」。",
   "This one happens on your real computer, and it’s easy to undo.":
@@ -1820,13 +2324,9 @@ const traditionalChinese = {
   "Ask to switch it back whenever you like.": "隨時可以讓它切換回來。",
   "How do I make text bigger?": "怎麼把文字放大？",
   "Ask how, and it shows you where to click.": "問它怎麼做，它會告訴你按哪裡。",
-  "Click it yourself, or ask Opensky to do it.":
-    "你可以自己點按，或讓 Opensky 來做。",
   "Before it moves, sends or buys anything, it checks with you.":
     "在移動、傳送或購買任何內容之前，它會先詢問你。",
   "That’s all it takes": "就這麼簡單",
-  "Opensky always asks before a step like that.":
-    "執行這類步驟前，Opensky 總會先詢問。",
   "Menu bar": "選單列",
   Dock: "Dock",
   Tray: "系統匣",
@@ -1838,28 +2338,27 @@ const traditionalChinese = {
   "Then “Click 6”": "然後說「Click 6」",
   "To the clipboard": "複製到剪貼簿",
   "Seconds of video": "秒影片",
-  "The local model isn’t part of this version of Opensky.":
-    "此版本的 Opensky 不包含本機模型。",
+  "The local model isn’t part of this version of Loft.":
+    "此版本的 Loft 不包含本機模型。",
   "I couldn’t locate that control.": "找不到該控制項。",
   "Ask a follow-up…": "繼續提問…",
   Send: "傳送",
   "That didn’t work": "沒有成功",
   "Recording, {now} of {total}": "正在錄製，{now} / {total}",
   Answering: "正在回答",
-  "Press + below the list, then choose Opensky. Finder shows where it is.":
-    "按一下列表下方的 +，然後選擇 Opensky。Finder 會顯示它的位置。",
-  "Drag Opensky into the list": "將 Opensky 拖到列表中",
+  "Press + below the list, then choose Loft. Finder shows where it is.":
+    "按一下列表下方的 +，然後選擇 Loft。Finder 會顯示它的位置。",
+  "Drag Loft into the list": "將 Loft 拖到列表中",
   "This turns on “Click and type”. Your Mac may ask for Touch ID.":
     "這會開啟「點按與輸入」。Mac 可能會要求使用 Touch ID。",
   "This turns on “See your screen”. If your Mac offers “Quit & Reopen”, choose it.":
     "這會開啟「查看螢幕」。如果 Mac 顯示「結束並重新打開」，請選擇它。",
   "Not now": "暫時不要",
-  "Add Opensky to the list": "將 Opensky 加入列表",
+  "Add Loft to the list": "將 Loft 加入列表",
   "Paused. You took over.": "已暫停。你接手了操作。",
   Paused: "已暫停",
   "Carry on": "繼續",
   "You can keep working.": "你可以繼續工作。",
-  "Opensky asks again": "Opensky 會重新詢問",
   "You switched AI, so it checks with you before anything that matters.":
     "你更換了 AI，因此在執行重要操作前會先詢問你。",
   Change: "更改",
@@ -1878,7 +2377,7 @@ const traditionalChinese = {
   "Try again": "重試",
   "Looking at your screen": "正在查看你的螢幕",
   "Couldn’t find that on your screen.": "在螢幕上找不到它。",
-  "Ask Opensky": "詢問 Opensky",
+  "Ask Loft": "詢問 Loft",
   "Stop listening": "停止聆聽",
   "Settings…": "設定…",
   "Check for updates": "檢查更新",
@@ -1913,7 +2412,6 @@ const traditionalChinese = {
   "Everything is on": "全部已開啟",
   Shortcut: "快速鍵",
   "Not set": "未設定",
-  "Show Opensky in": "Opensky 顯示在",
   Both: "兩者",
   "Open at login": "登入時開啟",
   More: "更多",
@@ -1937,17 +2435,12 @@ const traditionalChinese = {
   "Uses the plan you already have": "使用你現有的方案",
   "Private and free. One 1.9 GB download.": "私密且免費。只需下載一次 1.9 GB。",
   "API key": "API 金鑰",
-  "OpenAI, Google, OpenRouter, Vercel and more":
-    "OpenAI、Google、OpenRouter、Vercel 等",
-  "OpenAI, Google, OpenRouter, Vercel and more.":
-    "支援 OpenAI、Google、OpenRouter、Vercel 等。",
   "Your own server": "你自己的伺服器",
   "On your network or online": "在你的網路中或線上",
   "Your current AI stays connected until the new one works.":
     "新 AI 可用之前，目前的 AI 會保持連接。",
   "Say it instead of typing": "用說話代替打字",
   "You can still type": "你仍可以打字",
-  "Start listening when Opensky opens": "開啟 Opensky 時開始聆聽",
   "{service} hears you directly while you talk.":
     "說話時，{service} 會直接聽到你的聲音。",
   "Turn speech into text on {computer}": "在{computer}上把語音轉成文字",
@@ -1970,22 +2463,75 @@ const traditionalChinese = {
   Never: "永不",
   "Never asks": "永不詢問",
   "Clicks and typing": "點按和輸入操作",
-  "Opensky acts without checking with you.": "Opensky 會直接操作，不再詢問。",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "誤按可能會傳送、購買或刪除內容。你仍可隨時停止。",
-  "You can always say or press Stop.": "你隨時可以說「停止」或按停止。",
+  You: "你",
+  "Loft is active. Click to take over.": "Loft 運行中。點擊接管控制。",
+  "You are active. Click to let Loft listen.":
+    "目前由你控制。點擊讓 Loft 繼續聆聽。",
+  Desktop: "桌面",
+  "Scope and Dual Mode": "範圍與雙工模式",
+  "Loft active": "Loft 運行中",
+  "You active": "你正在控制",
+  "Dual Mode": "雙工模式",
+  "Queued: {count}": "排隊中：{count}",
+  Close: "關閉",
+  "All screens": "所有螢幕",
+  "Window: {name}": "視窗：{name}",
+  "Active window": "使用中視窗",
+  "Current tab": "目前分頁",
+  "Dual Mode: On": "雙工模式：開",
+  "Dual Mode: Off": "雙工模式：關",
+  Primary: "主螢幕",
+  "Click the target window first, then bind.": "請先點擊目標視窗，再進行綁定。",
+  "Bound to {target}": "已綁定至 {target}",
+  Window: "視窗",
+  "Scope reset to all screens": "範圍已重設為所有螢幕",
+  "Dual Mode on": "雙工模式已開啟",
+  "Dual Mode off": "雙工模式已關閉",
+  "Paused · Bound tab is not active. Switch back to continue.":
+    "已暫停 · 綁定的分頁未處於使用中狀態。切回該分頁即可繼續。",
+  Screen: "螢幕",
+  Tab: "分頁",
+  "Bound to tab {target}": "已綁定至分頁 {target}",
+  "Bar & Dual Mode": "懸浮列與雙工模式",
+  "Lowest latency expressive voice": "超低延遲且富有表現力的語音",
+  "Flagship studio quality": "旗艦級錄音室音質",
+  "e.g. Loft confirm (optional)": "例如：Loft confirm（選填）",
+  "High-risk voice passphrase": "高風險語音密語",
+  "2+ words to confirm paying, deleting or running by voice":
+    "透過語音確認付款、刪除或執行指令（至少 2 個詞）",
+  Clear: "清除",
+  "Speaker audio could trigger single words, so keep high-risk confirmations at 2+ words.":
+    "喇叭音訊可能誤觸發單一詞彙，因此高風險確認請保留 2 個以上詞彙。",
+  "Bar scale": "懸浮列縮放",
+  "Drag the bottom-right corner or press Ctrl +/-":
+    "拖曳右下角或按 Ctrl +/- 進行縮放",
+  "Current scale": "目前縮放",
+  "Place over taskbar": "置頂於工作列上方",
+  "Keep Loft on top of the taskbar and full-screen overlays":
+    "讓 Loft 始終顯示在工作列與全螢幕覆蓋層上方",
+  "Use your mouse on another screen without pausing Loft":
+    "在另一個螢幕使用滑鼠而不暫停 Loft",
+  "Show active processes": "顯示執行中程序",
+  "Show status strip with model, voice, scope and step (Ctrl+Shift+P)":
+    "顯示包含模型、語音、範圍與步驟的狀態列 (Ctrl+Shift+P)",
+  "In: {name}": "輸入：{name}",
+  "Voice: {name}": "語音：{name}",
+  Screens: "螢幕",
+  "Browser tabs": "瀏覽器分頁",
+  "No open browser tabs detected": "未偵測到開啟的瀏覽器分頁",
+  "Apps & windows": "應用程式與視窗",
+  "No open app windows detected": "未偵測到開啟的應用程式視窗",
+  "Live audio (in/out)": "即時音訊（輸入/輸出）",
+  "Say “{passphrase}” or click Allow.": "說「{passphrase}」或點按「允許」。",
   "The test stays on {computer}.": "測試只在{computer}上進行。",
   "Test everything": "全部測試",
   "Testing…": "正在測試…",
   "Tested just now. Everything works.": "剛剛測試過。一切正常。",
-  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Opensky.":
-    "你的桌面不允許應用程式設定快速鍵。請在鍵盤設定中加入開啟 Opensky 的快速鍵。",
-  "Opens and hides Opensky from any app.":
-    "在任何應用程式中開啟或隱藏 Opensky。",
   "What you can say": "你可以說什麼",
   "Quick commands that skip your AI": "不需 AI 的快速指令",
   Instructions: "指示",
-  "How Opensky should work with you": "Opensky 應如何配合你",
   "Pause when I move the mouse": "移動滑鼠時暫停",
   Easily: "靈敏",
   Less: "遲緩",
@@ -2003,7 +2549,6 @@ const traditionalChinese = {
     "會隨你的請求傳送給 {service}。請勿填寫密碼。",
   Save: "儲存",
   "Check every day": "每天檢查",
-  "Opensky checks for updates": "Opensky 會檢查更新",
   "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.":
     "每天向 GitHub 詢問一次是否有新版本。GitHub 能看到你的網路位址，但看不到你說了什麼或做了什麼。",
   "Keep on": "保持開啟",
@@ -2023,10 +2568,6 @@ const traditionalChinese = {
   "Use Ctrl or Alt with another key.": "將 Ctrl 或 Alt 與另一個鍵組合使用。",
   Back: "返回",
   "Step {now} of {total}": "第 {now} 步，共 {total} 步",
-  "Your computer, by voice": "用聲音操作電腦",
-  "Say what you want, or type it. Opensky sees your screen and does the clicking.":
-    "說出或輸入你的需求。Opensky 會查看螢幕並替你點按。",
-  "Set up Opensky": "設定 Opensky",
   "Voice needs one more step": "語音還需要一步",
   "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
     "Linux 應用程式尚未內建語音。你可以依簡短指南加入，或先用打字。",
@@ -2034,11 +2575,6 @@ const traditionalChinese = {
   "Type for now": "先用打字",
   "The microphone is off": "麥克風已關閉",
   "Microphone is off": "麥克風已關閉",
-  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky takes you straight to it.":
-    "按錯了？很容易解決。macOS 只詢問一次，開關現在在「系統設定」中。Opensky 會直接帶你過去。",
-  "Windows keeps the switch in Settings. Opensky takes you straight to it.":
-    "Windows 的開關在「設定」中。Opensky 會直接帶你過去。",
-  "Let Opensky hear you": "讓 Opensky 聽到你",
   "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac.":
     "按下按鈕，當 Mac 詢問時選擇「允許」。你的語音會直接在這台 Mac 上轉成文字。",
   "Press the button and start talking. Your speech turns into text right on this computer.":
@@ -2058,9 +2594,7 @@ const traditionalChinese = {
   "Use ChatGPT": "使用 ChatGPT",
   "Sign in with the account you have. Requests count toward your plan.":
     "使用你現有的帳號登入。請求會計入你的方案。",
-  "Best for most people": "適合大多數人",
   "Keep it on {computer}": "保留在{computer}上",
-  "Use an API key": "使用 API 金鑰",
   "Connect your own server": "連接你自己的伺服器",
   "On your network or online, if it’s OpenAI compatible.":
     "只要相容 OpenAI，區域網路或線上皆可。",
@@ -2070,13 +2604,12 @@ const traditionalChinese = {
   "Click “{name}”?": "要按一下「{name}」嗎？",
   "Double-click “{name}”?": "要按兩下「{name}」嗎？",
   "Right-click “{name}”?": "要在「{name}」上按右鍵嗎？",
-  "Opensky will press {keys} in {app}.": "Opensky 會在 {app} 中按下 {keys}。",
-  "Opensky will press {keys}.": "Opensky 會按下 {keys}。",
-  "Opensky will click “{name}” in {app}.":
-    "Opensky 會在 {app} 中按一下「{name}」。",
-  "Opensky will click “{name}”.": "Opensky 會按一下「{name}」。",
-  "Opensky can’t read what this button does. Check the picture first.":
-    "Opensky 無法辨識這個按鈕的作用。請先查看圖片。",
+  "Loft will press {keys} in {app}.": "Loft 會在 {app} 中按下 {keys}。",
+  "Loft will press {keys}.": "Loft 會按下 {keys}。",
+  "Loft will click “{name}” in {app}.": "Loft 會在 {app} 中按一下「{name}」。",
+  "Loft will click “{name}”.": "Loft 會按一下「{name}」。",
+  "Loft can’t read what this button does. Check the picture first.":
+    "Loft 無法辨識這個按鈕的作用。請先查看圖片。",
   "Pay for this?": "要付款嗎？",
   "Don’t pay": "不付款",
   "Delete this?": "要刪除嗎？",
@@ -2108,27 +2641,21 @@ const traditionalChinese = {
   "Waiting for you": "正在等你回應",
   "Scroll to the end first": "請先捲動到最後",
   "Starting voice…": "正在啟動語音辨識…",
-
-  "Part of Opensky’s voice is missing. Install Opensky again to use it. You can still type.":
-    "Opensky 的語音辨識元件不完整。若要使用語音，請重新安裝 Opensky。仍可輸入文字。",
-  "Voice couldn’t start. Try again, or reopen Opensky. You can still type.":
-    "無法啟動語音辨識。請再試一次或重新開啟 Opensky。仍可輸入文字。",
+  "Part of Loft’s voice is missing. Install Loft again to use it. You can still type.":
+    "Loft 的語音辨識元件不完整。若要使用語音，請重新安裝 Loft。仍可輸入文字。",
+  "Voice couldn’t start. Try again, or reopen Loft. You can still type.":
+    "無法啟動語音辨識。請再試一次或重新開啟 Loft。仍可輸入文字。",
   "Voice stopped unexpectedly. Try again.": "語音辨識意外停止。請再試一次。",
   "Choose TrustedRouter for this key.": "要使用此金鑰，請選擇 TrustedRouter。",
-
   "Try scroll, screenshot, open or label.":
     "請使用 scroll、screenshot、open 或 label。",
   "Paused · The target changed. Ask again.":
     "已暫停 · 目標已變更，請重新發出指令。",
-
-  "Focus a window before opening Opensky.":
-    "開啟 Opensky 前，請先選取目標視窗。",
-
+  "Focus a window before opening Loft.": "開啟 Loft 前，請先選取目標視窗。",
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，請只啟用一台顯示器。",
   "Check your niri or Sway session.": "請檢查 niri 或 Sway 工作階段。",
   "Cannot read the Wayland session.": "無法讀取 Wayland 工作階段。",
-
   "Display changed. Ask again.": "顯示設定已變更。請重新下達指令。",
   Marked: "已標記",
   "Say or type “click 1” or “hide numbers”.":
@@ -2139,63 +2666,42 @@ const traditionalChinese = {
   "No supported controls found in the active window.":
     "目前的視窗中找不到支援的控制項。",
   "Stop live sharing before showing numbers.": "請先停止即時分享，再顯示編號。",
-
   Language: "語言",
-
   "OpenAI-compatible API": "相容於 OpenAI 的 API",
-
   "These steps came back as text and didn’t run. Choose a model that supports native tool calls.":
     "模型以文字形式傳回這些步驟，因此未執行。請選擇原生支援工具呼叫的模型。",
-
   "Allow Accessibility to click and type.":
     "請授予「輔助使用」權限，以便點按和輸入。",
   "Standard apps only. Windows protects elevated windows.":
     "Windows 會保護系統管理員視窗，只能控制一般應用程式。",
-
   "Hyprland tools found. Use one display.":
     "已找到 Hyprland 工具。請只使用一台顯示器。",
   "X11 input via xdotool.": "透過 xdotool 在 X11 中輸入。",
   "Install grim to capture your display.": "請安裝 grim 以擷取螢幕畫面。",
-  "Drag to move Opensky": "拖曳以移動 Opensky",
-  "Ask Opensky…": "問問 Opensky…",
   Command: "指令",
   Settings: "設定",
   Stop: "停止",
-
   Model: "模型",
-
   Microphone: "麥克風",
-
   Continue: "繼續",
-
   "Start listening": "開始聆聽",
-
   Cancel: "取消",
-
   "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
     "本機 whisper-server（{url}）回應逾時。請等模型載入完成後再重新整理。",
   "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
     "無法連線至本機的 whisper-server（{url}）。請先在這台電腦上啟動服務。仍可輸入文字。",
   "The service at {url} did not report ready. Check the whisper-server port and model.":
     "本機服務（{url}）未回報就緒狀態。請檢查 whisper-server 的連接埠和模型。",
-
   "Choose a model first.": "請先選擇模型。",
-
   Listening: "正在聆聽",
   Working: "正在處理",
-
-  "Quit Opensky": "結束 Opensky",
-  "Opensky · Sharing screen and microphone": "Opensky · 正在分享螢幕與麥克風",
-  "Opensky · Listening": "Opensky · 正在聆聽",
-  "Opensky · Working": "Opensky · 正在處理",
+  "Quit Loft": "結束 Loft",
   "Listening…": "正在聆聽…",
-
   "Whisper didn’t recognize a command. Try again or type it.":
     "Whisper 無法辨識指令。請再說一次或輸入指令。",
   Done: "已完成",
   "Screenshot copied": "已複製螢幕截圖",
   "Connecting to ChatGPT…": "正在連線至 ChatGPT…",
-
   "The Gemini Live connection was refused. Check your network or proxy settings.":
     "連線至 Gemini Live 的要求遭拒。請檢查網路或 Proxy 設定。",
   "Could not reach Gemini Live. Check your network or proxy settings.":
@@ -2235,10 +2741,8 @@ const traditionalChinese = {
   "OpenAI rate limit or quota reached. Check your usage and try again.":
     "已達到 OpenAI 的速率限制或額度上限。請檢查用量後再試。",
   "OpenAI Realtime refused the connection.": "OpenAI Realtime 拒絕了連線。",
-
   "Enter a base URL like https://gateway.example.com/v1 without credentials, a query or a fragment.":
     "請輸入類似 https://gateway.example.com/v1 的基底網址，請勿包含認證資訊、查詢參數或片段。",
-
   "Enter the base URL without repeated /chat/completions paths.":
     "請輸入基底網址，避免重複加入 /chat/completions 路徑。",
   "Install a local vision model in Ollama.": "請在 Ollama 安裝本機視覺模型。",
@@ -2247,16 +2751,14 @@ const traditionalChinese = {
   "This Studio model can’t see the screen. For Qwen4, choose 10 GB Memory Saver or turn it off.":
     "此 Studio 模型無法檢視螢幕。使用 Qwen4 時，請將 Memory Saver 設為 10 GB 或將其關閉。",
   "Looking…": "正在尋找…",
-
   "Paused · You took control": "已暫停 · 你已接手操作",
-
   Later: "稍後",
   OK: "確定",
   "Checking for updates…": "正在檢查更新…",
-  "Opensky is up to date": "Opensky 已是最新版本",
+  "Loft is up to date": "Loft 已是最新版本",
   "You’re running {version}. No newer compatible download is available.":
     "目前版本為 {version}，沒有可用的相容更新。",
-  "Opensky {version} is available": "Opensky {version} 已推出",
+  "Loft {version} is available": "Loft {version} 已推出",
   "Review the update or install it later from the tray.":
     "查看這次更新，或稍後從系統匣安裝。",
   "Current version {version}. Download the update now? You’ll choose when to restart.":
@@ -2266,58 +2768,1389 @@ const traditionalChinese = {
   "Download update": "下載更新",
   "View release": "檢視版本",
   "Update downloaded": "更新已下載",
-
-  "Opensky {version} is ready": "Opensky {version} 已準備就緒",
-
+  "Loft {version} is ready": "Loft {version} 已準備就緒",
   "A session is active": "工作階段正在進行中",
   "Stop the session before restarting.": "請先停止工作階段，再重新啟動。",
   "Couldn’t complete the update": "無法完成更新",
   "Check your connection or download a release from GitHub.":
     "請檢查網路連線，或從 GitHub 下載發行版本。",
   "View releases": "檢視所有版本",
-
   "Unknown connection.": "未知的連線方式。",
   "Use a locally installed model.": "請使用本機已安裝的模型。",
   "Select a supported Gemini Live model.": "請選擇支援的 Gemini Live 模型。",
   "The environment key is active.": "正在使用環境變數中的金鑰。",
   "Choose Vercel AI Gateway for this key.":
     "若要使用此金鑰，請選擇 Vercel AI Gateway。",
-
   "Use a Vercel AI Gateway API key.": "請使用 Vercel AI Gateway 的 API 金鑰。",
   "Choose OpenRouter for this key.": "若要使用此金鑰，請選擇 OpenRouter。",
   "Use an OpenRouter key beginning with sk-or-.":
     "請使用以 sk-or- 開頭的 OpenRouter 金鑰。",
   "Use a Gemini API key from Google AI Studio.":
-    "請使用從 Google AI Studio 取得的 Gemini API 金鑰。",
-
-  "Unlock the system key store or set both OPENSKY_CUSTOM_BASE_URL and OPENSKY_CUSTOM_API_KEY.":
-    "請解鎖系統金鑰庫，或同時設定 OPENSKY_CUSTOM_BASE_URL 和 OPENSKY_CUSTOM_API_KEY。",
+    "請使用來自 Google AI Studio 的 Gemini API 金鑰。",
+  "Unlock the system key store or set both LOFT_CUSTOM_BASE_URL and LOFT_CUSTOM_API_KEY.":
+    "請解鎖系統金鑰庫，或同時設定 LOFT_CUSTOM_BASE_URL 和 LOFT_CUSTOM_API_KEY。",
   "Unexpected sign-in location.": "登入網址異常。",
   "Sign-in timed out. Try again.": "登入逾時，請再試一次。",
   "Sign-in was cancelled.": "已取消登入。",
   "Sign-in cancelled.": "已取消登入。",
   "Microphone access is restricted by this Mac’s policy.":
     "這部 Mac 的政策限制了麥克風存取權限。",
-  "Turn on Opensky in System Settings → Privacy & Security → Microphone. Then quit and reopen Opensky.":
-    "請在「系統設定 → 隱私權與安全性 → 麥克風」中開啟 Opensky，然後結束並重新開啟 Opensky。",
-
+  "Turn on Loft in System Settings → Privacy & Security → Microphone. Then quit and reopen Loft.":
+    "請在「系統設定 → 隱私權與安全性 → 麥克風」中開啟 Loft，然後結束並重新開啟 Loft。",
   "Choose a connection in Settings and save before sharing your screen.":
     "請先在設定中選擇連線方式並儲存，再分享螢幕。",
-
   "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
     "本機 Whisper 超過 {seconds} 秒仍未完成辨識。請縮短指令或改用較小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
+  "Ask Loft…": "問問 Loft…",
+  "Air-gapped": "實體隔離",
+  "100% Local": "100% 本機",
+  "LAN Server": "區域網路伺服器",
+  Suggestions: "建議",
+  "Loft checks for updates": "Loft 會檢查更新",
+  "Loft asks again": "Loft 會再次詢問",
+  "Loft · Sharing screen and microphone": "Loft · 正在分享螢幕與麥克風",
+  "Loft · Listening": "Loft · 正在聆聽",
+  "Air-gapped lock is enabled. Switch to 100% Local mode in Settings.":
+    "已啟用實體隔離鎖定。請在設定中切換為 100% 本機模式。",
+  "Google access is disabled. Enable it in Settings → Privacy.":
+    "Google 存取已停用。請在「設定 → 隱私權」中啟用。",
+  "External cloud providers are disabled. Enable them in Settings → Privacy.":
+    "外部雲端供應商已停用。請在「設定 → 隱私權」中啟用。",
+  "LAN server access is disabled. Enable it in Settings → Privacy.":
+    "區域網路伺服器存取已停用。請在「設定 → 隱私權」中啟用。",
+  "Loft · Working": "Loft · 正在處理",
+  "Switched profile": "已切換設定檔",
+  "Profiles & AI": "設定檔與 AI",
+  "Privacy & Network": "隱私權與網路",
+  Macros: "巨集",
+  "Saved workflows": "已儲存的工作流程",
+  "Show Loft in": "顯示 Loft 的位置",
+  "Audit log": "稽核日誌",
+  "Local activity history": "本機活動歷史記錄",
+  "Model & API key": "模型與 API 金鑰",
+  "Air-gapped lock": "實體隔離鎖定",
+  "Enforced by administrator policy": "由管理員原則強制執行",
+  "Blocks all internet traffic and runs 100% locally":
+    "封鎖所有網際網路流量並 100% 在本機執行",
+  "Allow Google AI": "允許 Google AI",
+  "Required for Google AI Ultra profiles": "Google AI Ultra 設定檔所需",
+  "Allow other cloud providers": "允許其他雲端供應商",
+  "OpenAI, OpenRouter, Vercel, DeepSeek":
+    "OpenAI、OpenRouter、Vercel、DeepSeek",
+  "Allow local model downloads": "允許下載本機模型",
+  "Download local GGUF models when requested": "依請求下載本機 GGUF 模型",
+  "Allow LAN servers": "允許區域網路伺服器",
+  "Connect to an OpenAI-compatible server on your network":
+    "連線至您網路上與 OpenAI 相容的伺服器",
+  "Hardware profile": "硬體設定檔",
+  "New macro name (e.g. dagstart)": "新巨集名稱（例如 morning）",
+  "Macro name": "巨集名稱",
+  "Stop & save macro": "停止並儲存巨集",
+  "Record macro": "錄製巨集",
+  "No saved macros yet. Record one above without writing JSON.":
+    "尚無已儲存的巨集。無需撰寫 JSON，直接在上方錄製即可。",
+  steps: "步",
+  Run: "執行",
+  "Recording macro “{name}”. Actions you run are added automatically.":
+    "正在錄製巨集「{name}」。您執行的操作會自動新增。",
+  "Screenshots and typed secrets are never stored.":
+    "絕不會儲存螢幕截圖與輸入的機密資訊。",
+  "No recorded actions yet.": "尚無已記錄的操作。",
+  "Couldn’t load audit log.": "無法載入稽核日誌。",
+  "Copy CSV": "複製 CSV",
+  "Copied {count} entries as CSV.": "已將 {count} 筆記錄複製為 CSV。",
+  "Gemini 4 Live, Neon & Carbon with an AI Studio key":
+    "透過 AI Studio 金鑰使用 Gemini 4 Live、Neon 與 Carbon",
+  "100% Local and private via Ollama or local model":
+    "透過 Ollama 或本機模型實現 100% 本機私密執行",
+  "Start listening when Loft opens": "開啟 Loft 時開始聆聽",
+  "Loft acts without checking with you.": "Loft 會直接執行，不再詢問您。",
+  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Loft.":
+    "您的桌面不允許應用程式設定快捷鍵。請在系統鍵盤設定中新增開啟 Loft 的快捷鍵。",
+  "Opens and hides Loft from any app.": "可在任何應用程式中開啟或隱藏 Loft。",
+  "How Loft should work with you": "Loft 與您協作的方式",
+  "Google AI Studio key": "Google AI Studio 金鑰",
+  "Paste Google AI Studio key (AIza…)": "貼上 Google AI Studio 金鑰 (AIza…)",
+  "Google Ultra mode": "Google Ultra 模式",
+  Auto: "自動",
+  Live: "即時",
+  Deep: "深度",
+  "Detecting local AI and hardware…": "正在偵測本機 AI 與硬體…",
+  "Start Loft": "啟動 Loft",
+  "Starting…": "正在啟動…",
+  "Gemini 4 Live, Neon & Carbon with one AI Studio key":
+    "一組 AI Studio 金鑰即可使用 Gemini 4 Live、Neon 與 Carbon",
+  "Local voice": "本機語音",
+  "Whisper runs on this computer": "Whisper 在這部電腦本機執行",
+  "Blocks all external network calls": "封鎖所有外部網路連線",
+  "Start with Loft": "開始使用 Loft",
+  "Optimized for Google AI Ultra and 100% local speed.":
+    "針對 Google AI Ultra 與 100% 本機極速反應最佳化。",
+  "Get key": "取得金鑰",
+  "UI and quick commands": "介面與快速指令",
+  "Other providers": "其他供應商",
+  "Ollama ready on this computer": "此電腦上的 Ollama 已就緒",
+  "Commands ready": "快捷指令就緒",
+  "Local shortcuts ready; install Ollama for offline vision":
+    "本機快捷指令已就緒；安裝 Ollama 即可使用離線視覺",
+  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Loft takes you straight to it.":
+    "點錯了？沒關係。macOS 只會詢問一次，開關現在位於系統設定中。Loft 會直接帶您前往。",
+  "Windows keeps the switch in Settings. Loft takes you straight to it.":
+    "Windows 將此開關保存在設定中。Loft 會直接帶您前往。",
+  "Let Loft hear you": "允許 Loft 聽取您的聲音",
+  "Use Google AI Ultra": "使用 Google AI Ultra",
+  "Gemini 4 Live, Neon & Carbon with an AI Studio key.":
+    "使用 AI Studio 金鑰連線 Gemini 4 Live、Neon 與 Carbon。",
+  "Loft handles each of these for you.": "Loft 會為您自動處理以下每一步。",
+  "Loft picked {model}. You can change it in Settings.":
+    "Loft 已選擇 {model}。您可以在設定中變更。",
+  "This needs the Loft app for macOS or Windows. Connect Ollama or another server instead.":
+    "這需要 macOS 或 Windows 版 Loft 應用程式。您也可以改用 Ollama 或其他伺服器。",
+  "Encrypted on {computer}. Only ever sent to {service}, never to Loft.":
+    "在 {computer} 上加密儲存。僅傳送給 {service}，絕不傳送給 Loft。",
+  "Loft doesn’t recognize this key. It works with keys from":
+    "Loft 無法辨識此金鑰。支援以下服務的金鑰",
+  "Loft works out who it’s from and suggests a model. You’ll find more in Settings.":
+    "Loft 會識別來源並推薦模型。更多選項請見設定。",
+  "Click it yourself, or ask Loft to do it.":
+    "您可以自己點擊，或讓 Loft 來點。",
+  "Loft always asks before a step like that.":
+    "Loft 在執行此類操作前總會先詢問您。",
+  "Drag to move Loft": "拖曳以移動 Loft",
+  "Connected · {model}": "已連線 · {model}",
+  "Key already registered (paste to replace)": "金鑰已註冊（貼上即可取代）",
+  "Key registered ({source})": "金鑰已註冊（{source}）",
+  "No OS keyring detected — verified keys save safely to local .env.":
+    "未偵測到系統金鑰圈——驗證後的金鑰將安全儲存在本機 .env 中。",
+  Registered: "已註冊",
+  Verified: "已驗證",
+  "Key verified · {model}. No OS keyring — Start Loft saves it to local .env.":
+    "金鑰已驗證 · {model}。無系統金鑰圈——啟動 Loft 時將儲存至本機 .env。",
+  "Key verified · {model}": "金鑰已驗證 · {model}",
+  "Invalid key": "金鑰無效",
+  "Check key": "檢查金鑰",
+  "Finish pasting your Google AI Studio key…":
+    "請貼上完整的 Google AI Studio 金鑰…",
+  "Checking key with Google…": "正在向 Google 驗證金鑰…",
+  "Encrypted on this computer": "已在此電腦上加密",
+  "Loft is working": "Loft 運作正常",
+  "{service} · {model}": "{service} · {model}",
+  "Add a Google Gemini API key in Settings.":
+    "請在設定中新增 Google Gemini API 金鑰。",
+  "Local model is not downloaded yet.": "本機模型尚未下載。",
+  "On this computer": "在此電腦上",
+  "Enter your API key.": "請輸入你的 API 金鑰。",
+  "{count} display(s) · instant commands ready":
+    "{count} 個顯示器 · 即時指令已就緒",
+  "Turn on screen or input access": "請開啟螢幕或輸入權限",
+  "Action needed": "需要處理",
+  "AI connection": "AI 連線",
+  "Set up": "設定",
+  "Could not reach AI": "無法連線到 AI",
+  Check: "檢查",
+  "Voice & speech": "語音與辨識",
+  "Voice is off. Typing works everywhere.": "語音已關閉，仍可隨時輸入文字。",
+  "Direct live voice": "即時直連語音",
+  "Local Whisper ready · port {port}": "本機 Whisper 就緒 · 連接埠 {port}",
+  "Local Whisper ready": "本機 Whisper 就緒",
+  "Local speech unavailable. Typing still works.":
+    "本機語音無法使用，仍可繼續輸入文字。",
+  "Desktop & quick commands": "桌面與快速指令",
+  "Desktop control needs attention": "桌面控制需要檢查",
+  "Instant commands ready": "即時指令已就緒",
+  "Global shortcut": "全域快捷鍵",
+  "Press anytime to open or hide Loft": "隨時按下即可顯示或隱藏 Loft",
+  "Open Loft from the tray or set keys in Settings":
+    "從系統匣開啟 Loft，或在設定中指定快捷鍵",
+  "Self-check & tour": "自我檢查與導覽",
+  "Test Loft and view guide": "測試 Loft 並檢視使用指南",
+  "Test everything works": "測試所有功能是否正常",
+  "Check AI, voice, desktop & shortcut": "檢查 AI、語音、桌面與快捷鍵",
+  "Start quick tour": "開始快速導覽",
+  "4 short tips with live demo": "4 個簡短提示與即時示範",
+  "Practice on desktop": "在桌面上練習",
+  "3 guided hands-on tasks": "3 個引導式實作任務",
+  "Run full onboarding": "執行完整新手引導",
+  "Profile, API key & settings": "設定檔、API 金鑰與設定",
+  "Continue & test": "繼續並測試",
+  "Skip test": "略過測試",
+  "Checking AI, voice, quick commands and shortcut…":
+    "正在檢查 AI、語音、快速指令與快捷鍵…",
+  "Checking connection…": "正在檢查連線…",
+  "Checking local Whisper…": "正在檢查本機 Whisper…",
+  "Checking displays and commands…": "正在檢查顯示器與指令…",
+  "Checking shortcut…": "正在檢查快捷鍵…",
+  "Test again": "重新測試",
+  "Everything is ready to go.": "一切準備就緒。",
+  "Some items need attention — you can fix them now or continue.":
+    "部分項目需要注意——你可以立即修正或先繼續。",
+  "Check everything works": "確認一切正常",
+  "Loft tests your AI, voice, quick commands and shortcut live.":
+    "Loft 正在即時測試你的 AI、語音、快速指令與快捷鍵。",
+  "Open & hide Loft anytime": "隨時開啟或隱藏 Loft",
+  "Bring up the floating bar from any app, then hide it again with the same keys.":
+    "在任何應用程式中叫出懸浮列，再用相同快捷鍵隱藏。",
+  "Tray icon": "系統匣圖示",
+  "Press {keys} anywhere to open or hide Loft. Also in your tray.":
+    "在任何位置按 {keys} 開啟或隱藏 Loft，也可從系統匣開啟。",
+  "Show Loft bar now": "立即顯示 Loft 列",
+  "Bar opened — press the same shortcut again to hide it.":
+    "懸浮列已開啟——再次按相同快捷鍵即可隱藏。",
+  "Skip tour": "略過導覽",
+  Next: "下一步",
+  "Instant commands without waiting": "無需等待的即時指令",
+  "Built-in shortcuts run locally in under 20 ms — try one live on your screen.":
+    "內建指令在本機 20 ms 內完成——立即在螢幕上試試。",
+  "Click below to run a harmless screen-label check right now.":
+    "點擊下方按鈕立即執行安全的螢幕標籤測試。",
+  "Test on my screen": "在螢幕上測試",
+  "Worked in {ms} ms — your screen overlay is live.":
+    "耗時 {ms} ms 完成——螢幕疊加層運作正常。",
+  "You always stay in control": "一切始終由你掌控",
+  "Loft stops instantly the moment you touch your mouse or keyboard.":
+    "只要你移動滑鼠或鍵盤，Loft 會立即暫停。",
+  "Ask before acting": "執行敏感動作前先詢問",
+  "Before moving, sending, buying or deleting, Loft checks with you first.":
+    "移動、傳送、購買或刪除前，Loft 都會先向你確認。",
+  "Paused when you take over": "接管時自動暫停",
+  "Click Continue, click the message to type again, or press Esc.":
+    "點擊繼續、點擊訊息重新輸入，或按 Esc 鍵。",
+  "Settings & self-check anytime": "隨時開啟設定與自我檢查",
+  "Open the gear icon for Profiles, Self-check & tour, or switch 100% Local.":
+    "點擊齒輪圖示查看設定檔、自我檢查與導覽，或切換 100% 本機模式。",
+  "Ready to try it for real?": "準備好實際體驗了嗎？",
+  "Run 3 short guided tasks on your desktop, or start using Loft right away.":
+    "在桌面上完成 3 個簡短引導任務，或立即開始使用 Loft。",
+  "Guided desktop practice": "引導式桌面練習",
+  "Walk through a real action, an on-screen explanation, and a safe approval check.":
+    "實際體驗一次真實動作、螢幕說明與安全確認流程。",
+  "Ready in the floating bar": "懸浮列已就緒",
+  "Type or speak your first request directly from the bar.":
+    "直接在懸浮列中輸入或說出你的第一個請求。",
+  "Finish & open Loft": "完成並開啟 Loft",
+  "Open log": "開啟日誌",
+  Off: "關閉",
+  "Running inside WSL. Start Loft on Windows with ./win.sh or start.bat.":
+    "正在 WSL 中執行。請在 Windows 上使用 ./win.sh 或 start.bat 啟動 Loft。",
+  "WSL cannot capture or control your Windows desktop.":
+    "WSL 無法擷取或控制您的 Windows 桌面。",
+  "Spoken replies": "語音回覆",
+  "ElevenLabs once set up, otherwise Gemini Live":
+    "設定後使用 ElevenLabs，否則使用 Gemini Live",
+  "Direct live audio from Gemini Live": "來自 Gemini Live 的即時語音",
+  "Uses your ElevenLabs Pro voice for every AI":
+    "為所有 AI 使用你的 ElevenLabs Pro 聲音",
+  "Show text replies only": "僅顯示文字回覆",
+  Connected: "已連線",
+  "Add API key": "新增 API 金鑰",
+  Auto: "自動",
+  "Spoken replies stop immediately if you speak or press Esc.":
+    "當你說話或按 Esc 時，語音回覆會立即停止。",
+  "Air-Gapped lock blocks ElevenLabs cloud requests.":
+    "完全離線鎖已開啟，無法傳送 ElevenLabs 雲端請求。",
+  "Using ELEVENLABS_API_KEY": "正在使用 ELEVENLABS_API_KEY",
+  "Saved on this computer": "已儲存於此電腦",
+  "Paste your ElevenLabs Pro API key to load your voices.":
+    "貼上你的 ElevenLabs Pro API 金鑰以載入聲音。",
+  "ElevenLabs API key": "ElevenLabs API 金鑰",
+  "Save & load voices": "儲存並載入聲音",
+  Remove: "移除",
+  "Fastest low-latency multilingual voice": "最低延遲的多語言快速語音",
+  "Richest natural expression": "最豐富自然的語音表現力",
+  "Load voices": "載入聲音",
+  "Test voice": "測試聲音",
+  "Search voices": "搜尋聲音",
+  "Choose a voice": "選擇聲音",
+  "No voices loaded yet.": "尚未載入聲音。",
+  "Add your ElevenLabs API key first.": "請先新增您的 ElevenLabs API 金鑰。",
+};
+
+const dutch = {
+  "Ask a follow-up…": "Stel een vervolgvraag…",
+  Send: "Verstuur",
+  "Start listening": "Begin met luisteren",
+  Listening: "Luisteren",
+  "That didn’t work": "Dat is niet gelukt",
+  OK: "OK",
+  "Recording, {now} of {total}": "Opnemen, {now} van {total}",
+  "Waiting for you": "Wachten op jou",
+  Answering: "Beantwoorden",
+  "Press + below the list, then choose Loft. Finder shows where it is.":
+    "Druk op + onder de lijst en kies Loft. Finder laat zien waar het staat.",
+  "Drag Loft into the list": "Sleep Loft naar de lijst",
+  "This turns on “Click and type”. Your Mac may ask for Touch ID.":
+    "Dit schakelt “Klikken en typen” in. Je Mac kan om Touch ID vragen.",
+  "This turns on “See your screen”. If your Mac offers “Quit & Reopen”, choose it.":
+    "Dit schakelt “Scherm bekijken” in. Als je Mac “Stop en open opnieuw” aanbiedt, kies dat dan.",
+  "Not now": "Niet nu",
+  "Add Loft to the list": "Voeg Loft toe aan de lijst",
+  "Paused. You took over.": "Gepauzeerd. Jij hebt het overgenomen.",
+  Paused: "Gepauzeerd",
+  Stop: "Stop",
+  "Carry on": "Doorgaan",
+  "Numbers hidden.": "Nummers verborgen.",
+  "Stop live sharing before showing numbers.":
+    "Stop live delen voordat je nummers toont.",
+  Later: "Later",
+  "You can keep working.": "Je kunt doorwerken.",
+  "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.":
+    "Eens per dag vraagt het aan GitHub of er een nieuwe versie is. GitHub ziet je internetadres, maar niets van wat je zegt of doet.",
+  "Turn off": "Uitschakelen",
+  "Keep on": "Ingeschakeld houden",
+  "You switched AI, so it checks with you before anything that matters.":
+    "Je bent van AI gewisseld, dus controleert het eerst met jou voordat er iets belangrijks gebeurt.",
+  Change: "Wijzigen",
+  Ready: "Klaar",
+  Working: "Bezig",
+  "Finish setup": "Installatie voltooien",
+  "Turn on microphone": "Microfoon inschakelen",
+  "Turn on access": "Toegang inschakelen",
+  "Stopped. Press Esc again to hide.":
+    "Gestopt. Druk nogmaals op Esc om te verbergen.",
+  "Opening {name}": "{name} openen",
+  "Paused · The target changed. Ask again.":
+    "Gepauzeerd · Het doel is veranderd. Vraag het opnieuw.",
+  "Screenshot copied": "Schermafbeelding gekopieerd",
+  "Saved to Movies": "Opgeslagen in Films",
+  "Saved to Videos": "Opgeslagen in Video’s",
+  "Choose a connection in Settings and save before sharing your screen.":
+    "Kies een verbinding in Instellingen en sla op voordat je je scherm deelt.",
+  "Didn’t catch that. Try again?": "Niet goed verstaan. Opnieuw proberen?",
+  "Connecting to {service}": "Verbinden met {service}",
+  "Starting voice…": "Spraak starten…",
+  "Voice couldn’t start": "Spraak kon niet starten",
+  "Type instead": "Typ in plaats daarvan",
+  "Try again": "Opnieuw proberen",
+  Done: "Klaar",
+  "Looking at your screen": "Scherm bekijken",
+  Marked: "Gemarkeerd",
+  "Couldn’t find that on your screen.": "Kon dat niet op je scherm vinden.",
+  "Display changed. Ask again.": "Scherm gewijzigd. Vraag het opnieuw.",
+  "Ask Loft": "Vraag het Loft",
+  "Stop listening": "Stoppen met luisteren",
+  "Settings…": "Instellingen…",
+  "Check for updates": "Controleer op updates",
+  "Quit Loft": "Loft afsluiten",
+  "this Mac": "deze Mac",
+  "this PC": "deze pc",
+  "this computer": "deze computer",
+  Automatic: "Automatisch",
+  "Turned off by whoever manages this computer":
+    "Uitgeschakeld door de beheerder van deze computer",
+  Help: "Help",
+  "Turn on": "Inschakelen",
+  On: "Aan",
+  Microphone: "Microfoon",
+  "To hear you": "Om je te horen",
+  "Click and type": "Klikken en typen",
+  "Only when you ask for something": "Alleen wanneer je iets vraagt",
+  "See your screen": "Scherm bekijken",
+  "To find the right button": "Om de juiste knop te vinden",
+  "Not set up yet": "Nog niet ingesteld",
+  "Signed in": "Ingelogd",
+  "On {computer}": "Op {computer}",
+  "Key from {variable}": "Sleutel uit {variable}",
+  "Key saved on {computer}": "Sleutel opgeslagen op {computer}",
+  "{service} hears you directly while you talk.":
+    "{service} hoort je rechtstreeks terwijl je praat.",
+  "Speech is turned into text on {computer}. The sound is never saved or sent.":
+    "Spraak wordt op {computer} omgezet in tekst. Het geluid wordt nooit opgeslagen of verstuurd.",
+  "Turn speech into text on {computer}": "Zet spraak op {computer} om in tekst",
+  "The sound is never saved or sent":
+    "Het geluid wordt nooit opgeslagen of verstuurd",
+  "Off. ChatGPT hears you directly.": "Uit. ChatGPT hoort je rechtstreeks.",
+  "Your AI": "Jouw AI",
+  Voice: "Spraak",
+  Off: "Uit",
+  "Heard by {service}": "Gehoord door {service}",
+  "Turned into text on {computer}": "Omgezet in tekst op {computer}",
+  "Ask before": "Vraag vooraf bij",
+  Access: "Toegang",
+  "Something is off": "Iets staat uit",
+  "Everything is on": "Alles staat aan",
+  Shortcut: "Sneltoets",
+  "Not set": "Niet ingesteld",
+  Both: "Beide",
+  "Open at login": "Openen bij inloggen",
+  More: "Meer",
+  "Version {version}": "Versie {version}",
+  "The one you chose": "Degene die je koos",
+  Switch: "Wisselen",
+  Model: "Model",
+  Suggested: "Aanbevolen",
+  "More models": "Meer modellen",
+  Speed: "Snelheid",
+  "Fast uses more of your plan": "Snel verbruikt meer van je abonnement",
+  Normal: "Normaal",
+  Fast: "Snel",
+  "Live conversation": "Livegesprek",
+  "Your voice and screen go to {service} while you talk":
+    "Je stem en scherm gaan naar {service} terwijl je praat",
+  "Follows along as you talk. Costs more.":
+    "Volgt mee terwijl je praat. Kost meer.",
+  "Looking…": "Zoeken…",
+  "Search models": "Modellen zoeken",
+  "Nothing found. Only models that can see are listed.":
+    "Niets gevonden. Alleen modellen die kunnen zien worden getoond.",
+  "Uses the plan you already have": "Gebruikt het abonnement dat je al hebt",
+  "Private and free. One 1.9 GB download.":
+    "Privé en gratis. Eén download van 1,9 GB.",
+  "API key": "API-sleutel",
+  "Your own server": "Je eigen server",
+  "On your network or online": "In je eigen netwerk of online",
+  "Your current AI stays connected until the new one works.":
+    "Je huidige AI blijft verbonden totdat de nieuwe werkt.",
+  "Say it instead of typing": "Zeg het in plaats van te typen",
+  "You can still type": "Je kunt nog steeds typen",
+  Language: "Taal",
+  "Your voice and screen go to {service} until you stop. This can cost money.":
+    "Je stem en scherm gaan naar {service} totdat je stopt. Dit kan geld kosten.",
+  "Search {count} languages": "Zoek in {count} talen",
+  "Search languages": "Talen zoeken",
+  "Switches as you do": "Wisselt met je mee",
+  "Typing only": "Alleen typen",
+  "No language with that name.": "Geen taal met die naam.",
+  "Only when it matters": "Alleen als het ertoe doet",
+  "Moving, sending, buying, deleting or recording.":
+    "Verplaatsen, verzenden, kopen, verwijderen of opnemen.",
+  "Every click and keystroke": "Elke klik en toetsaanslag",
+  "Slower. You approve each step.": "Langzamer. Je keurt elke stap goed.",
+  Never: "Nooit",
+  "A wrong click could send, buy or delete something. Stop still works at any time.":
+    "Een verkeerde klik kan iets verzenden, kopen of verwijderen. Stop werkt altijd.",
+  You: "Jij",
+  "Loft is active. Click to take over.":
+    "Loft is actief. Klik om over te nemen.",
+  "You are active. Click to let Loft listen.":
+    "Jij bent aan zet. Klik om Loft te laten luisteren.",
+  Desktop: "Bureaublad",
+  "Scope and Dual Mode": "Bereik & Dual-modus",
+  "Loft active": "Loft actief",
+  "You active": "Jij actief",
+  "Dual Mode": "Dual-modus",
+  "Queued: {count}": "In wachtrij: {count}",
+  Close: "Sluiten",
+  "All screens": "Alle schermen",
+  "Window: {name}": "Venster: {name}",
+  "Active window": "Actief venster",
+  "Current tab": "Huidige tab",
+  "Dual Mode: On": "Dual-modus: Aan",
+  "Dual Mode: Off": "Dual-modus: Uit",
+  Primary: "Primair",
+  "Click the target window first, then bind.":
+    "Klik eerst op het doelvenster en bind het daarna.",
+  "Bound to {target}": "Gebonden aan {target}",
+  Window: "Venster",
+  "Scope reset to all screens": "Bereik hersteld naar alle schermen",
+  "Dual Mode on": "Dual-modus aan",
+  "Dual Mode off": "Dual-modus uit",
+  "Paused · Bound tab is not active. Switch back to continue.":
+    "Gepauzeerd · Gebonden tab is niet actief. Schakel terug om door te gaan.",
+  Screen: "Scherm",
+  Tab: "Tab",
+  "Bound to tab {target}": "Gebonden aan tab {target}",
+  "Bar & Dual Mode": "Balk & Dual-modus",
+  "Lowest latency expressive voice": "Laagste latentie met expressieve stem",
+  "Flagship studio quality": "Topkwaliteit studiostem",
+  "e.g. Loft confirm (optional)": "bijv. Loft bevestig (optioneel)",
+  "High-risk voice passphrase": "Spraak-codewoord hoog risico",
+  "2+ words to confirm paying, deleting or running by voice":
+    "2+ woorden om betalen, verwijderen of uitvoeren met je stem te bevestigen",
+  Clear: "Wissen",
+  "Speaker audio could trigger single words, so keep high-risk confirmations at 2+ words.":
+    "Audio uit je speakers kan losse woorden triggeren; gebruik voor hoog risico altijd minimaal 2 woorden.",
+  "Bar scale": "Balkschaal",
+  "Drag the bottom-right corner or press Ctrl +/-":
+    "Sleep de rechteronderhoek of druk op Ctrl +/-",
+  "Current scale": "Huidige schaal",
+  "Place over taskbar": "Boven taakbalk plaatsen",
+  "Keep Loft on top of the taskbar and full-screen overlays":
+    "Houd Loft boven de Windows-taakbalk en overlays op volledig scherm",
+  "Use your mouse on another screen without pausing Loft":
+    "Gebruik je muis op een ander scherm zonder Loft te pauzeren",
+  "Show active processes": "Toon actieve processen",
+  "Show status strip with model, voice, scope and step (Ctrl+Shift+P)":
+    "Toon statusstrip met model, spraak, bereik en stap (Ctrl+Shift+P)",
+  "In: {name}": "In: {name}",
+  "Voice: {name}": "Stem: {name}",
+  Screens: "Schermen",
+  "Browser tabs": "Browser-tabs",
+  "No open browser tabs detected": "Geen open browser-tabs gevonden",
+  "Apps & windows": "Apps & vensters",
+  "No open app windows detected": "Geen open app-vensters gevonden",
+  "Live audio (in/out)": "Live audio (in/uit)",
+  "Say “{passphrase}” or click Allow.":
+    "Zeg “{passphrase}” of klik op Sta toe.",
+  "The test stays on {computer}.": "De test blijft op {computer}.",
+  "Test everything": "Alles testen",
+  "Testing…": "Testen…",
+  "Tested just now. Everything works.": "Zojuist getest. Alles werkt.",
+  "What you can say": "Wat je kunt zeggen",
+  "Quick commands that skip your AI": "Snelle opdrachten die je AI overslaan",
+  Instructions: "Instructies",
+  "Pause when I move the mouse": "Pauzeren als ik de muis beweeg",
+  Easily: "Snel",
+  Less: "Minder snel",
+  "Slower mouse": "Langzamere muis",
+  "So you can follow along": "Zodat je mee kunt kijken",
+  "Share button names": "Knopnamen delen",
+  "Helps your AI find things. Names can include private text.":
+    "Helpt je AI dingen te vinden. Namen kunnen privégegevens bevatten.",
+  Updates: "Updates",
+  "Set up again": "Opnieuw instellen",
+  "These happen right away, without your AI.":
+    "Deze gebeuren direct, zonder je AI.",
+  "For example: use metric units, and keep emails short.":
+    "Bijvoorbeeld: gebruik metrische eenheden en houd e-mails kort.",
+  "Sent to {service} with your requests. Don’t put passwords here.":
+    "Wordt met je verzoeken naar {service} gestuurd. Zet hier geen wachtwoorden in.",
+  Save: "Opslaan",
+  "Check every day": "Elke dag controleren",
+  "Check now": "Nu controleren",
+  "switching keyboards": "wisselen van toetsenbord",
+  "Hold Control, Option or Command and press another key with it.":
+    "Houd Control, Option of Command ingedrukt en druk een andere toets in.",
+  "{app} already uses this one. Pick another.":
+    "{app} gebruikt deze al. Kies een andere.",
+  "Another app already uses this one. Pick another.":
+    "Een andere app gebruikt deze al. Kies een andere.",
+  "Keep {keys}": "{keys} behouden",
+  "Press the keys you want": "Druk op de gewenste toetsen",
+  "Use Control, Option or Command with another key.":
+    "Gebruik Control, Option of Command met een andere toets.",
+  "Use Ctrl or Alt with another key.":
+    "Gebruik Ctrl of Alt met een andere toets.",
+  Cancel: "Annuleren",
+  Back: "Terug",
+  "Step {now} of {total}": "Stap {now} van {total}",
+  "Voice needs one more step": "Spraak vereist nog één stap",
+  "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
+    "De ingebouwde spraak zit nog niet in de Linux-app. Je kunt het toevoegen met een korte handleiding of voorlopig typen.",
+  "Open the guide": "Handleiding openen",
+  "Type for now": "Voorlopig typen",
+  "The microphone is off": "De microfoon staat uit",
+  "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac.":
+    "Druk op de knop en kies Sta toe wanneer je Mac het vraagt. Je spraak wordt direct op deze Mac omgezet in tekst.",
+  "Press the button and start talking. Your speech turns into text right on this computer.":
+    "Druk op de knop en begin met praten. Je spraak wordt direct op deze computer omgezet in tekst.",
+  "Continue without voice": "Doorgaan zonder spraak",
+  "Open Microphone Settings": "Microfooninstellingen openen",
+  "Things you can say": "Dingen die je kunt zeggen",
+  "Say {phrase}": "Zeg {phrase}",
+  "Go ahead. It’s listening.": "Ga je gang. Hij luistert.",
+  Skip: "Overslaan",
+  "Nothing yet. Check that the right microphone is selected, or skip this.":
+    "Nog niets. Controleer of de juiste microfoon is geselecteerd of sla dit over.",
+  "Choose your AI": "Kies je AI",
+  "It reads your screen and works out the steps. You can switch any time.":
+    "Hij leest je scherm en bedenkt de stappen. Je kunt altijd wisselen.",
+  "Use ChatGPT": "Gebruik ChatGPT",
+  "Sign in with the account you have. Requests count toward your plan.":
+    "Log in met je bestaande account. Verzoeken tellen mee voor je abonnement.",
+  "Keep it on {computer}": "Houd het op {computer}",
+  "Connect your own server": "Verbind je eigen server",
+  "On your network or online, if it’s OpenAI compatible.":
+    "In je eigen netwerk of online, zolang het OpenAI-compatibel is.",
+  "Keep {service}": "{service} behouden",
+  "Decide later": "Later beslissen",
+  "ChatGPT isn’t connected yet": "ChatGPT is nog niet verbonden",
+  "Nothing has changed. You can try again or choose another way.":
+    "Er is niets veranderd. Je kunt het opnieuw proberen of een andere manier kiezen.",
+  "Sign in": "Inloggen",
+  "Choose another way": "Kies een andere manier",
+  "Add the ChatGPT connector": "Voeg de ChatGPT-connector toe",
+  "A small helper from OpenAI": "Een klein hulpprogramma van OpenAI",
+  "Opens in your browser": "Opent in je browser",
+  "Pick the best model on your plan": "Kies het beste model in je abonnement",
+  "Needs to see the screen and answer quickly":
+    "Moet het scherm kunnen zien en snel antwoorden",
+  Continue: "Doorgaan",
+  "Connecting ChatGPT": "ChatGPT verbinden",
+  "{done} of {total} MB": "{done} van {total} MB",
+  Added: "Toegevoegd",
+  "ChatGPT is connected": "ChatGPT is verbonden",
+  "Enough memory": "Voldoende geheugen",
+  "Enough storage": "Voldoende opslagruimte",
+  "Good at questions and simple steps. ChatGPT does better at longer tasks.":
+    "Goed in vragen en eenvoudige stappen. ChatGPT is beter in langere taken.",
+  Download: "Downloaden",
+  "Private on {computer}": "Privé op {computer}",
+  "Your screen and voice stay here. Works offline once downloaded.":
+    "Je scherm en stem blijven hier. Werkt offline na het downloaden.",
+  "Needs {size} GB": "{size} GB nodig",
+  "Needs {size} GB free": "{size} GB vrije ruimte nodig",
+  "Free {size} GB, then check again":
+    "Maak {size} GB vrij en controleer opnieuw",
+  "{size} GB free": "{size} GB vrij",
+  "{done} of {total} GB": "{done} van {total} GB",
+  "Continue while it downloads": "Doorgaan tijdens het downloaden",
+  Checking: "Controleren",
+  "The download stopped. What’s here is kept. Check your internet connection, then carry on.":
+    "De download is gestopt. Wat er al is wordt bewaard. Controleer je internetverbinding en ga daarna verder.",
+  "Check again": "Opnieuw controleren",
+  Resume: "Hervatten",
+  "This model needs more memory than {computer} has. ChatGPT or an API key works well here.":
+    "Dit model heeft meer geheugen nodig dan {computer} heeft. ChatGPT of een API-sleutel werkt hier goed.",
+  "Paste a key": "Plak een sleutel",
+  "Checking…": "Controleren…",
+  "Not accepted": "Niet geaccepteerd",
+  "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
+    "Versleuteld op {computer}. Wordt alleen naar Google gestuurd. Bij het gratis abonnement kan Google wat je stuurt gebruiken om zijn producten te verbeteren.",
+  "Encrypted on {computer}. Only ever sent to the service it belongs to.":
+    "Versleuteld op {computer}. Wordt alleen gestuurd naar de dienst waarbij deze hoort.",
+  "A few services use keys like this. Which one is yours from?":
+    "Meerdere diensten gebruiken zulke sleutels. Van welke dienst is die van jou?",
+  "Works with keys from these. Choose one to get a key.":
+    "Werkt met sleutels van deze diensten. Kies er een om een sleutel op te halen.",
+  "Paste your API key": "Plak je API-sleutel",
+  "Server address": "Serveradres",
+  "Key, only if your server needs one":
+    "Sleutel, alleen als je server er een vereist",
+  "Model name, if it isn’t listed":
+    "Modelnaam, als deze niet in de lijst staat",
+  Connect: "Verbinden",
+  "This address isn’t encrypted. Fine at home, but others on a shared network could see what’s sent.":
+    "Dit adres is niet versleuteld. Prima thuis, maar anderen op een gedeeld netwerk kunnen zien wat er wordt verstuurd.",
+  "Your screen and requests go only to this address. Voice stays on {computer}.":
+    "Je scherm en verzoeken gaan alleen naar dit adres. Spraak blijft op {computer}.",
+  Testing: "Testen",
+  Connected: "Verbonden",
+  "Can see your screen. Passed a quick test.":
+    "Kan je scherm zien. Geslaagd voor een snelle test.",
+  "Can’t see pictures, so it can’t help on screen.":
+    "Kan geen afbeeldingen zien en kan dus niet op het scherm helpen.",
+  "It answers, but may not see pictures.":
+    "Het antwoordt, maar ziet mogelijk geen afbeeldingen.",
+  "Not tested yet.": "Nog niet getest.",
+  "No answer from this address.": "Geen antwoord van dit adres.",
+  "No answer": "Geen antwoord",
+  "Not connected": "Niet verbonden",
+  "Nothing answered there. Check that the server is on, allows connections from other computers, and is on the same network.":
+    "Er kwam geen antwoord. Controleer of de server aan staat, verbindingen van andere computers toestaat en op hetzelfde netwerk zit.",
+  "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.":
+    "Alles dat de OpenAI-API spreekt werkt, zoals Ollama, LM Studio of vLLM.",
+  "Off. Loft can explain and point, but can’t click.":
+    "Uit. Loft kan uitleggen en aanwijzen, maar kan niet klikken.",
+  "To find the right button, and to check its work":
+    "Om de juiste knop te vinden en het resultaat te controleren",
+  "Off. Loft can’t find things on your screen.":
+    "Uit. Loft kan niets op je scherm vinden.",
+  "Continue for now": "Voorlopig doorgaan",
+  "Open System Settings": "Systeeminstellingen openen",
+  "Choose a screen": "Kies een scherm",
+  "Open it from the tray": "Open het vanuit het systeemvak",
+  "Other apps already use the usual shortcuts. You can choose your own keys in Settings.":
+    "Andere apps gebruiken de gebruikelijke sneltoetsen al. Je kunt je eigen toetsen kiezen in Instellingen.",
+  "Call it from anywhere": "Roep het overal op",
+  "Press {keys} together.": "Druk {keys} samen in.",
+  "Try it for real": "Probeer het echt uit",
+  "Follow the panel on your desktop.": "Volg het paneel op je bureaublad.",
+  "Voice through {service}": "Spraak via {service}",
+  "Voice on {computer}": "Spraak op {computer}",
+  "Voice is off.": "Spraak staat uit.",
+  "No AI yet.": "Nog geen AI.",
+  "Screen access": "Schermtoegang",
+  "Screen access is off.": "Schermtoegang staat uit.",
+  "Loft is ready": "Loft is klaar",
+  "Press {keys} whenever you need it. It’s also in your menu bar and Dock.":
+    "Druk op {keys} wanneer je het nodig hebt. Het staat ook in je menubalk en Dock.",
+  "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
+    "Druk op {keys} wanneer je het nodig hebt. Het staat ook in je systeemvak en taakbalk.",
+  "Open it from the tray whenever you need it.":
+    "Open het vanuit het systeemvak wanneer je het nodig hebt.",
+  "Start using Loft": "Begin met Loft",
+  "Voice couldn’t start. You can skip this and type, then try again later.":
+    "Spraak kon niet starten. Je kunt dit overslaan en typen, en het later opnieuw proberen.",
+  "Heard {words}. Now try {phrase}.": "{words} gehoord. Probeer nu {phrase}.",
+  "It heard you": "Hij hoorde je",
+  "That happened on {computer}. The sound was never saved or sent.":
+    "Dat gebeurde op {computer}. Het geluid is nooit opgeslagen of verstuurd.",
+  "There it is": "Daar is het",
+  "Same keys to hide it. You can pick a different shortcut in Settings.":
+    "Dezelfde toetsen om te verbergen. Je kunt een andere sneltoets kiezen in Instellingen.",
+  "Type {phrase}": "Typ {phrase}",
+  "No answer, so Loft stopped": "Geen antwoord, dus Loft is gestopt",
+  Stopped: "Gestopt",
+  "Loft waits 24 seconds, then cancels to be safe.":
+    "Loft wacht 24 seconden en annuleert voor de veiligheid.",
+  "Everything is still as it was, in case you cancelled by accident.":
+    "Alles is nog zoals het was, voor het geval je per ongeluk annuleerde.",
+  Discard: "Verwerpen",
+  "Ask me again": "Vraag het opnieuw",
+  "Did that work?": "Is dat gelukt?",
+  "Loft clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
+    "Loft heeft geklikt, maar er veranderde niets op het scherm. Het is gestopt zodat het niet twee keer klikt.",
+  "Look again": "Opnieuw kijken",
+  "Checking for updates…": "Controleren op updates…",
+  "Loft is up to date": "Loft is bijgewerkt",
+  "You’re running {version}. No newer compatible download is available.":
+    "Je gebruikt {version}. Er is geen nieuwere compatibele download beschikbaar.",
+  "Loft {version} is available": "Loft {version} is beschikbaar",
+  "Review the update or install it later from the tray.":
+    "Bekijk de update of installeer deze later vanuit het systeemvak.",
+  "Current version {version}. Download the update now? You’ll choose when to restart.":
+    "Huidige versie {version}. De update nu downloaden? Je kiest zelf wanneer je opnieuw opstart.",
+  "Current version {version}. Open the release page to update this installation manually.":
+    "Huidige versie {version}. Open de releasepagina om deze installatie handmatig bij te werken.",
+  "Update downloaded": "Update gedownload",
+  "Stop what Loft is doing, then check for updates again to restart.":
+    "Stop wat Loft aan het doen is en controleer daarna opnieuw op updates om te herstarten.",
+  "Loft {version} is ready": "Loft {version} is klaar",
+  "It restarts in a few seconds and keeps your settings.":
+    "Het start binnen enkele seconden opnieuw op en behoudt je instellingen.",
+  "A session is active": "Er is een sessie actief",
+  "Stop the session before restarting.":
+    "Stop de sessie voordat je opnieuw opstart.",
+  "Couldn’t complete the update": "Kon de update niet voltooien",
+  "Check your connection or download a release from GitHub.":
+    "Controleer je verbinding of download een release van GitHub.",
+  "Getting Loft {version}": "Loft {version} ophalen",
+  "Loft will press {keys} in {app}.": "Loft drukt op {keys} in {app}.",
+  "Loft will press {keys}.": "Loft drukt op {keys}.",
+  "Loft will click “{name}” in {app}.": "Loft klikt op “{name}” in {app}.",
+  "Loft will click “{name}”.": "Loft klikt op “{name}”.",
+  "Loft can’t read what this button does. Check the picture first.":
+    "Loft kan niet lezen wat deze knop doet. Controleer eerst de afbeelding.",
+  "Pay for this?": "Hiervoor betalen?",
+  "Delete this?": "Dit verwijderen?",
+  "Send this?": "Dit verzenden?",
+  "Run this command?": "Deze opdracht uitvoeren?",
+  "Move or rename this?": "Dit verplaatsen of hernoemen?",
+  "Record your screen for {seconds} seconds?":
+    "Je scherm {seconds} seconden opnemen?",
+  "Video only, no sound. It saves to your Movies folder.":
+    "Alleen video, geen geluid. Wordt opgeslagen in je map Films.",
+  "Video only, no sound. It saves to your Videos folder.":
+    "Alleen video, geen geluid. Wordt opgeslagen in je map Video’s.",
+  "Copy a picture of your screen?": "Een afbeelding van je scherm kopiëren?",
+  "It replaces what’s on your clipboard.":
+    "Dit vervangt wat er op je klembord staat.",
+  "Type this?": "Dit typen?",
+  "Press {keys}?": "Op {keys} drukken?",
+  "In {app}.": "In {app}.",
+  "This can give access or accept terms.":
+    "Dit kan toegang geven of voorwaarden accepteren.",
+  "Click here?": "Hier klikken?",
+  "Click Allow or press {keys}. Voice can’t approve this.":
+    "Klik op Sta toe of druk op {keys}. Spraak kan dit niet goedkeuren.",
+  "Click Allow to continue. Voice can’t approve this.":
+    "Klik op Sta toe om door te gaan. Spraak kan dit niet goedkeuren.",
+  "Say “Allow” or “{no}”": "Zeg “Sta toe” of “{no}”",
+  "{keys} allows. Esc cancels.": "{keys} staat toe. Esc annuleert.",
+  Allow: "Sta toe",
+  "Scroll to the end first": "Scrol eerst naar het einde",
+  "Follows along live. Your voice and screen go to Google.":
+    "Volgt live mee. Je stem en scherm gaan naar Google.",
+  "The earlier version. Also hears you directly.":
+    "De eerdere versie. Hoort je ook rechtstreeks.",
+  "Your voice stays on this computer.": "Je stem blijft op deze computer.",
+  "Google’s deepest reasoning model for complex tasks. Your voice stays on this computer.":
+    "Google’s diepst redenerende model voor complexe taken. Je stem blijft op deze computer.",
+  "Sees your screen well. Billed separately from ChatGPT.":
+    "Ziet je scherm goed. Wordt apart van ChatGPT gefactureerd.",
+  "Better at long tasks. Costs more.": "Beter in lange taken. Kost meer.",
+  "Hears you directly, so your voice goes to OpenAI.":
+    "Hoort je rechtstreeks, dus je stem gaat naar OpenAI.",
+  "Sees your screen well, and answers quickly.":
+    "Ziet je scherm goed en antwoordt snel.",
+  "Anthropic’s small, quick model.": "Het kleine, snelle model van Anthropic.",
+  "Google’s quick model.": "Het snelle model van Google.",
+  "Your voice and screen go to OpenRouter and Google.":
+    "Je stem en scherm gaan naar OpenRouter en Google.",
+  "Quick, and sees your screen well.": "Snel en ziet je scherm goed.",
+  "Better at long tasks. Uses more of your plan.":
+    "Beter in lange taken. Verbruikt meer van je abonnement.",
+  "The most capable. Uses the most of your plan.":
+    "Het meest capabel. Verbruikt het meest van je abonnement.",
+  "“Turn on dark mode”": "“Zet donkere modus aan”",
+  "Changes a setting without the hunt.":
+    "Past een instelling aan zonder te zoeken.",
+  "“Where do I turn on captions?”": "“Waar zet ik ondertiteling aan?”",
+  "Points to it on your screen.": "Wijst het aan op je scherm.",
+  "“Where did I go over budget?”": "“Waar ging ik over het budget heen?”",
+  "Reads the sheet in front of you and explains it.":
+    "Leest het werkblad voor je en legt het uit.",
+  "“Put my screenshots in a folder”": "“Zet mijn screenshots in een map”",
+  "Tidies up, and checks before it moves anything.":
+    "Ruimt op en controleert voordat het iets verplaatst.",
+  "“Fill in this form from the PDF”": "“Vul dit formulier in vanuit de PDF”",
+  "Copies details from one window to another.":
+    "Kopieert gegevens van het ene venster naar het andere.",
+  "“What does this error mean?”": "“Wat betekent deze foutmelding?”",
+  "Tells you in plain words, and what to do next.":
+    "Legt het in gewone woorden uit en wat je nu kunt doen.",
+  "Loft can’t hear you": "Loft kan je niet horen",
+  "Check that the microphone is on and that Loft may use it. You can still type.":
+    "Controleer of de microfoon aan staat en of Loft deze mag gebruiken. Je kunt nog steeds typen.",
+  "Loft isn’t allowed to click": "Loft mag niet klikken",
+  "Turn on “Click and type” and Loft will finish this for you.":
+    "Schakel “Klikken en typen” in en Loft maakt dit voor je af.",
+  "Windows protects this window": "Windows beschermt dit venster",
+  "It’s running as administrator, so Loft can’t click here. You can do this step, then carry on.":
+    "Dit draait als administrator, dus Loft kan hier niet klikken. Je kunt deze stap zelf doen en daarna verdergaan.",
+  "ChatGPT needs you to sign in": "ChatGPT vereist dat je inlogt",
+  "Sign in to carry on. Your settings are still here.":
+    "Log in om door te gaan. Je instellingen blijven bewaard.",
+  "You’ve reached your {service} limit":
+    "Je hebt je limiet voor {service} bereikt",
+  "It comes back when your plan resets. Quick commands still work.":
+    "Het keert terug wanneer je abonnement reset. Snelle opdrachten blijven werken.",
+  "Use another AI": "Gebruik een andere AI",
+  "Check your credit with {service}, or try again soon. Quick commands still work.":
+    "Controleer je tegoed bij {service} of probeer het snel opnieuw. Snelle opdrachten blijven werken.",
+  "{service} didn’t accept your key": "{service} accepteerde je sleutel niet",
+  "It may have been deleted or replaced. Paste a new one to carry on.":
+    "Deze is mogelijk verwijderd of vervangen. Plak een nieuwe om door te gaan.",
+  "Paste a new key": "Nieuwe sleutel plakken",
+  "Can’t reach {service}": "Kan {service} niet bereiken",
+  "Check your internet connection. Quick commands like “Scroll down” still work.":
+    "Controleer je internetverbinding. Snelle opdrachten zoals “Scrol omlaag” blijven werken.",
+  "Your server isn’t answering": "Je server antwoordt niet",
+  "Check that it’s on and on the same network as {computer}.":
+    "Controleer of deze aan staat en op hetzelfde netwerk zit als {computer}.",
+  "Check that {service} is open on {computer}.":
+    "Controleer of {service} geopend is op {computer}.",
+  "The model on {computer} stopped": "Het model op {computer} is gestopt",
+  "Closing other large apps can help. Quick commands still work.":
+    "Andere grote apps sluiten kan helpen. Snelle opdrachten blijven werken.",
+  "The model isn’t here yet": "Het model is er nog niet",
+  "The download needs to finish first. Quick commands already work.":
+    "De download moet eerst worden afgerond. Snelle opdrachten werken al.",
+  "Open the download": "Download openen",
+  "Loft did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
+    "Loft heeft het eerste deel gedaan, maar kan niet zien of het klaar is. Controleer het scherm en vraag om de volgende stap.",
+  "Download update": "Update downloaden",
+  "View release": "Release bekijken",
+  "View releases": "Releases bekijken",
+  Restart: "Opnieuw opstarten",
+  "Setup isn’t finished": "De installatie is nog niet voltooid",
+  "Some access is off": "Bepaalde toegang staat uit",
+  "Moving the mouse": "Muis verplaatsen",
+  Clicking: "Klikken",
+  Typing: "Typen",
+  "Pressing keys": "Toetsen indrukken",
+  Scrolling: "Scrollen",
+  "Taking a screenshot": "Schermafbeelding maken",
+  Recording: "Opnemen",
+  Thinking: "Nadenken",
+  "Checking the result": "Resultaat controleren",
+  "Connecting to ChatGPT": "Verbinden met ChatGPT",
+  "There isn’t enough free space for the ChatGPT connector.":
+    "Er is niet genoeg vrije ruimte voor de ChatGPT-connector.",
+  "The ChatGPT connector didn’t arrive intact, so Loft threw it away. Try again.":
+    "De ChatGPT-connector is niet heel aangekomen, dus Loft heeft hem verwijderd. Probeer het opnieuw.",
+  "The ChatGPT connector couldn’t be downloaded. Check your internet connection.":
+    "De ChatGPT-connector kon niet worden gedownload. Controleer je internetverbinding.",
+  "Sign-in timed out. Try again.": "Inloggen is verlopen. Probeer het opnieuw.",
+  "Sign-in was cancelled.": "Inloggen is geannuleerd.",
+  "Sign-in cancelled.": "Inloggen geannuleerd.",
+  "Turn on Voice first.": "Schakel eerst Spraak in.",
+  "That setting couldn’t be changed.":
+    "Die instelling kon niet worden gewijzigd.",
+  "Loft couldn’t see the screen.": "Loft kon het scherm niet zien.",
+  "Loft can’t turn this language into text on this computer yet. Type instead, or choose another language.":
+    "Loft kan deze taal op deze computer nog niet omzetten in tekst. Typ in plaats daarvan of kies een andere taal.",
+  "Your plan has no model that can see the screen yet.":
+    "Je abonnement heeft nog geen model dat het scherm kan zien.",
+  "None of its models can see pictures. Load one that can, or type its name.":
+    "Geen van de modellen kan afbeeldingen zien. Laad er een die dat wel kan of typ de naam.",
+  "Couldn’t reach {service}. Check your internet connection, then try again.":
+    "Kon {service} niet bereiken. Controleer je internetverbinding en probeer het opnieuw.",
+  "This key can’t use that model. Choose another one.":
+    "Deze sleutel kan dat model niet gebruiken. Kies een ander model.",
+  "This server needs a key, or didn’t accept the one you entered.":
+    "Deze server heeft een sleutel nodig of accepteerde de ingevoerde sleutel niet.",
+  "This server didn’t list any models. Load one, or type its name.":
+    "Deze server heeft geen modellen opgegeven. Laad er een of typ de naam.",
+  "The server didn’t accept “{name}”. Check the name.":
+    "De server accepteerde “{name}” niet. Controleer de naam.",
+  "“{name}” didn’t give a usable answer. Check the name, or try another model.":
+    "“{name}” gaf geen bruikbaar antwoord. Controleer de naam of probeer een ander model.",
+  "That model name can’t be used.": "Die modelnaam kan niet worden gebruikt.",
+  "Your server": "Je server",
+  "On-device AI": "AI op apparaat",
+  "Not sent": "Niet verzonden",
+  "Not paid": "Niet betaald",
+  "Nothing deleted": "Niets verwijderd",
+  "Nothing moved": "Niets verplaatst",
+  "Not recorded": "Niet opgenomen",
+  "Not run": "Niet uitgevoerd",
+  "Turn on dark mode": "Zet donkere modus aan",
+  "Dark mode is on": "Donkere modus staat aan",
+  "Where did I go over budget?": "Waar ging ik over het budget heen?",
+  "Groceries and eating out": "Boodschappen en uit eten",
+  "Put my screenshots in a folder": "Zet mijn screenshots in een map",
+  "Moved 9 screenshots": "9 screenshots verplaatst",
+  "You’re in control": "Jij houdt de controle",
+  "Say or press Stop at any time to end what Loft is doing.":
+    "Zeg of druk op Stop op elk moment om te stoppen wat Loft doet.",
+  "Some access is still off": "Bepaalde toegang staat nog uit",
+  "You can turn it on now, or carry on and do it later.":
+    "Je kunt het nu inschakelen of doorgaan en het later doen.",
+  "Let Loft help on screen": "Laat Loft helpen op het scherm",
+  "macOS asks you to allow two things. Drag Loft into each list and you’re done.":
+    "macOS vraagt je om twee dingen toe te staan. Sleep Loft naar elke lijst en je bent klaar.",
+  "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.":
+    "Je bureaublad vraagt het één keer. Kies een scherm, zet interactie op afstand aan en druk op Delen.",
+  "This one happens on your real computer, and it’s easy to undo.":
+    "Dit gebeurt op je echte computer en is eenvoudig ongedaan te maken.",
+  "Ask to switch it back whenever you like.":
+    "Vraag wanneer je maar wilt om het terug te zetten.",
+  "How do I make text bigger?": "Hoe maak ik tekst groter?",
+  "Ask how, and it shows you where to click.":
+    "Vraag hoe, en het laat je zien waar je moet klikken.",
+  "Before it moves, sends or buys anything, it checks with you.":
+    "Voordat het iets verplaatst, verstuurt of koopt, vraagt het jou eerst.",
+  "That’s all it takes": "Meer is er niet nodig",
+  "Menu bar": "Menubalk",
+  Dock: "Dock",
+  Tray: "Systeemvak",
+  Taskbar: "Taakbalk",
+  "Any page": "Elke pagina",
+  "Any app": "Elke app",
+  "Any keys": "Alle toetsen",
+  "Where you’re typing": "Waar je typt",
+  "Then “Click 6”": "Daarna “Klik 6”",
+  "To the clipboard": "Naar het klembord",
+  "Seconds of video": "Seconden video",
+  "The local model isn’t part of this version of Loft.":
+    "Het lokale model maakt geen deel uit van deze versie van Loft.",
+  "I couldn’t locate that control.":
+    "Ik kon dat bedieningselement niet vinden.",
+  "Switch AI": "AI wisselen",
+  "This ChatGPT model can’t hear you. Open Settings → Voice and turn speech into text on this computer.":
+    "Dit ChatGPT-model kan je niet horen. Open Instellingen → Spraak en zet spraak om in tekst op deze computer.",
+  "Moving, sending, buying, deleting":
+    "Verplaatsen, verzenden, kopen, verwijderen",
+  "Never asks": "Vraagt nooit",
+  "Clicks and typing": "Klikken en typen",
+  "Microphone is off": "Microfoon staat uit",
+  "Click “{name}”?": "Op “{name}” klikken?",
+  "Double-click “{name}”?": "Dubbelklikken op “{name}”?",
+  "Right-click “{name}”?": "Rechtsklikken op “{name}”?",
+  "Don’t pay": "Niet betalen",
+  "Keep it": "Bewaren",
+  "Don’t send": "Niet verzenden",
+  "Don’t run": "Niet uitvoeren",
+  "Part of Loft’s voice is missing. Install Loft again to use it. You can still type.":
+    "Een deel van de spraakfunctie van Loft ontbreekt. Installeer Loft opnieuw om het te gebruiken. Je kunt nog steeds typen.",
+  "Voice couldn’t start. Try again, or reopen Loft. You can still type.":
+    "Spraak kon niet starten. Probeer het opnieuw of open Loft opnieuw. Je kunt nog steeds typen.",
+  "Voice stopped unexpectedly. Try again.":
+    "Spraak is onverwacht gestopt. Probeer het opnieuw.",
+  "Choose TrustedRouter for this key.": "Kies TrustedRouter voor deze sleutel.",
+  "Try scroll, screenshot, open or label.":
+    "Probeer scroll, screenshot, open of label.",
+  "Focus a window before opening Loft.":
+    "Focus een venster voordat je Loft opent.",
+  "Use one active display on niri or Sway.":
+    "Gebruik één actief scherm op niri of Sway.",
+  "Check your niri or Sway session.": "Controleer je niri- of Sway-sessie.",
+  "Cannot read the Wayland session.": "Kan de Wayland-sessie niet lezen.",
+  "Say or type “click 1” or “hide numbers”.":
+    "Zeg of typ “klik 1” of “verberg nummers”.",
+  "No matching number. Try “show numbers”.":
+    "Geen overeenkomend nummer. Probeer “toon nummers”.",
+  "No supported controls found in the active window.":
+    "Geen ondersteunde elementen gevonden in het actieve venster.",
+  "OpenAI-compatible API": "OpenAI-compatibele API",
+  "These steps came back as text and didn’t run. Choose a model that supports native tool calls.":
+    "Deze stappen kwamen terug als tekst en zijn niet uitgevoerd. Kies een model dat native tool-aanroepen ondersteunt.",
+  "Allow Accessibility to click and type.":
+    "Sta Toegankelijkheid toe om te klikken en te typen.",
+  "Standard apps only. Windows protects elevated windows.":
+    "Alleen standaardapps. Windows beschermt verhoogde vensters.",
+  "Use GNOME, Hyprland or an X11 session.":
+    "Gebruik GNOME, Hyprland of een X11-sessie.",
+  "Choose a display and turn on “Allow Remote Interaction”.":
+    "Kies een scherm en schakel “Interactie op afstand toestaan” in.",
+  "Uses the same GNOME permission as desktop control.":
+    "Gebruikt dezelfde GNOME-machtiging als bureaubladbediening.",
+  "Hyprland tools found. Use one display.":
+    "Hyprland-hulpprogramma’s gevonden. Gebruik één scherm.",
+  "X11 input via xdotool.": "X11-invoer via xdotool.",
+  "Install grim to capture your display.":
+    "Installeer grim om je scherm vast te leggen.",
+  Command: "Opdracht",
+  Settings: "Instellingen",
+  "whisper-server at {url} timed out. Wait for the model to load, then refresh.":
+    "whisper-server op {url} gaf een time-out. Wacht tot het model is geladen en vernieuw dan.",
+  "Cannot reach whisper-server at {url}. Start it on this computer. You can still type.":
+    "Kan whisper-server op {url} niet bereiken. Start deze op deze computer. Je kunt nog steeds typen.",
+  "The service at {url} did not report ready. Check the whisper-server port and model.":
+    "De dienst op {url} meldde niet klaar te zijn. Controleer de poort en het model van whisper-server.",
+  "Choose a model first.": "Kies eerst een model.",
+  "Listening…": "Luisteren…",
+  "Whisper didn’t recognize a command. Try again or type it.":
+    "Whisper herkende geen opdracht. Probeer het opnieuw of typ het.",
+  "Connecting to ChatGPT…": "Verbinden met ChatGPT…",
+  "The Gemini Live connection was refused. Check your network or proxy settings.":
+    "De Gemini Live-verbinding is geweigerd. Controleer je netwerk- of proxy-instellingen.",
+  "Could not reach Gemini Live. Check your network or proxy settings.":
+    "Kon Gemini Live niet bereiken. Controleer je netwerk- of proxy-instellingen.",
+  "Could not verify the Gemini Live server certificate. Check your device clock or contact your network administrator.":
+    "Kon het servercertificaat van Gemini Live niet verifiëren. Controleer de klok van je apparaat of neem contact op met je netwerkbeheerder.",
+  "Gemini Live connection failed. Try again.":
+    "Gemini Live-verbinding mislukt. Probeer het opnieuw.",
+  "{provider} timed out. Try again.":
+    "{provider} gaf een time-out. Probeer het opnieuw.",
+  "The response from {provider} ended early. Check your connection.":
+    "Het antwoord van {provider} is voortijdig afgebroken. Controleer je verbinding.",
+  "Could not resolve {provider}. Check your network and DNS.":
+    "Kon {provider} niet vinden. Controleer je netwerk en DNS.",
+  "The {provider} connection was refused. Check your network or proxy settings.":
+    "De verbinding met {provider} is geweigerd. Controleer je netwerk- of proxy-instellingen.",
+  "Could not reach {provider}. Check your network or proxy settings.":
+    "Kon {provider} niet bereiken. Controleer je netwerk- of proxy-instellingen.",
+  "Could not verify the {provider} server certificate. Check your device clock or contact your network administrator.":
+    "Kon het servercertificaat van {provider} niet verifiëren. Controleer de klok van je apparaat of neem contact op met je netwerkbeheerder.",
+  "{provider} request failed. Check your network and API key.":
+    "Verzoek aan {provider} mislukt. Controleer je netwerk en API-sleutel.",
+  "OpenAI Realtime connection timed out. Try again.":
+    "Time-out bij OpenAI Realtime-verbinding. Probeer het opnieuw.",
+  "Could not resolve OpenAI Realtime. Check your network and DNS.":
+    "Kon OpenAI Realtime niet vinden. Controleer je netwerk en DNS.",
+  "Could not reach OpenAI Realtime. Check your network or proxy settings.":
+    "Kon OpenAI Realtime niet bereiken. Controleer je netwerk- of proxy-instellingen.",
+  "Could not verify the OpenAI Realtime server certificate. Check your device clock or contact your network administrator.":
+    "Kon het servercertificaat van OpenAI Realtime niet verifiëren. Controleer de klok van je apparaat of neem contact op met je netwerkbeheerder.",
+  "OpenAI Realtime connection failed. Try again.":
+    "OpenAI Realtime-verbinding mislukt. Probeer het opnieuw.",
+  "OpenAI Realtime is temporarily unavailable. Try again shortly.":
+    "OpenAI Realtime is tijdelijk niet beschikbaar. Probeer het zo opnieuw.",
+  "Check your OpenAI API key.": "Controleer je OpenAI API-sleutel.",
+  "Check your OpenAI API key and access to this Realtime model.":
+    "Controleer je OpenAI API-sleutel en toegang tot dit Realtime-model.",
+  "OpenAI rate limit or quota reached. Check your usage and try again.":
+    "OpenAI-limiet of quotum bereikt. Controleer je verbruik en probeer het opnieuw.",
+  "OpenAI Realtime refused the connection.":
+    "OpenAI Realtime weigerde de verbinding.",
+  "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.":
+    "Lokale Whisper deed er langer dan {seconds} seconden over. Probeer een kortere opdracht of een kleiner Whisper-model.",
+  "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
+    "Het lokale model deed er langer dan {seconds} seconden over om te antwoorden. Probeer een kleiner model of een korter verzoek.",
+  "Enter a base URL like https://gateway.example.com/v1 without credentials, a query or a fragment.":
+    "Voer een basis-URL in zoals https://gateway.example.com/v1 zonder inloggegevens, query of fragment.",
+  "Enter the base URL without repeated /chat/completions paths.":
+    "Voer de basis-URL in zonder herhaalde /chat/completions-paden.",
+  "Install a local vision model in Ollama.":
+    "Installeer een lokaal vision-model in Ollama.",
+  "Start Ollama to list installed models.":
+    "Start Ollama om geïnstalleerde modellen weer te geven.",
+  "This Studio model can’t see the screen. For Qwen4, choose 10 GB Memory Saver or turn it off.":
+    "Dit Studio-model kan het scherm niet zien. Kies voor Qwen4 10 GB Memory Saver of schakel het uit.",
+  "Paused · You took control": "Gepauzeerd · Jij hebt de bediening overgenomen",
+  "Unknown connection.": "Onbekende verbinding.",
+  "Use a locally installed model.": "Gebruik een lokaal geïnstalleerd model.",
+  "Select a supported Gemini Live model.":
+    "Selecteer een ondersteund Gemini Live-model.",
+  "The environment key is active.": "De omgevingssleutel is actief.",
+  "Choose Vercel AI Gateway for this key.":
+    "Kies Vercel AI Gateway voor deze sleutel.",
+  "Use a Vercel AI Gateway API key.":
+    "Gebruik een Vercel AI Gateway API-sleutel.",
+  "Choose OpenRouter for this key.": "Kies OpenRouter voor deze sleutel.",
+  "Use an OpenRouter key beginning with sk-or-.":
+    "Gebruik een OpenRouter-sleutel die begint met sk-or-.",
+  "Use a Gemini API key from Google AI Studio.":
+    "Gebruik een Gemini API-sleutel van Google AI Studio.",
+  "Unlock the system key store or set both LOFT_CUSTOM_BASE_URL and LOFT_CUSTOM_API_KEY.":
+    "Ontgrendel de systeem-sleutelhanger of stel zowel LOFT_CUSTOM_BASE_URL als LOFT_CUSTOM_API_KEY in.",
+  "Unexpected sign-in location.": "Onverwachte inloglocatie.",
+  "Microphone access is restricted by this Mac’s policy.":
+    "Toegang tot de microfoon is beperkt door het beleid van deze Mac.",
+  "Turn on Loft in System Settings → Privacy & Security → Microphone. Then quit and reopen Loft.":
+    "Schakel Loft in bij Systeeminstellingen → Privacy en beveiliging → Microfoon. Sluit Loft daarna af en open het opnieuw.",
+  "Ask Loft…": "Vraag Loft…",
+  "Air-gapped": "Air-gapped",
+  "100% Local": "100% Lokaal",
+  "LAN Server": "LAN-server",
+  Suggestions: "Suggesties",
+  "Loft checks for updates": "Loft controleert op updates",
+  "Loft asks again": "Loft vraagt het opnieuw",
+  "Loft · Sharing screen and microphone": "Loft · Scherm en microfoon delen",
+  "Loft · Listening": "Loft · Luistert",
+  "Air-gapped lock is enabled. Switch to 100% Local mode in Settings.":
+    "Air-gapped lock is actief. Schakel in Instellingen naar 100% Lokaal.",
+  "Google access is disabled. Enable it in Settings → Privacy.":
+    "Google-toegang is uitgeschakeld. Schakel dit in via Instellingen → Privacy.",
+  "External cloud providers are disabled. Enable them in Settings → Privacy.":
+    "Externe cloud-providers zijn uitgeschakeld. Schakel dit in via Instellingen → Privacy.",
+  "LAN server access is disabled. Enable it in Settings → Privacy.":
+    "LAN-servertoegang is uitgeschakeld. Schakel dit in via Instellingen → Privacy.",
+  "Loft · Working": "Loft · Bezig",
+  "Switched profile": "Profiel gewisseld",
+  "Profiles & AI": "Profielen & AI",
+  "Privacy & Network": "Privacy & Netwerk",
+  Macros: "Macro’s",
+  "Saved workflows": "Opgeslagen workflows",
+  "Show Loft in": "Toon Loft in",
+  "Audit log": "Audit-log",
+  "Local activity history": "Lokale activiteitengeschiedenis",
+  "Model & API key": "Model & API-sleutel",
+  "Air-gapped lock": "Air-gapped lock",
+  "Enforced by administrator policy": "Afgedwongen door beheerdersbeleid",
+  "Blocks all internet traffic and runs 100% locally":
+    "Blokkeert al het internetverkeer en draait 100% lokaal",
+  "Allow Google AI": "Google AI toestaan",
+  "Required for Google AI Ultra profiles":
+    "Vereist voor Google AI Ultra-profielen",
+  "Allow other cloud providers": "Overige cloud-providers toestaan",
+  "OpenAI, OpenRouter, Vercel, DeepSeek":
+    "OpenAI, OpenRouter, Vercel, DeepSeek",
+  "Allow local model downloads": "Lokale modeldownloads toestaan",
+  "Download local GGUF models when requested":
+    "Download lokale GGUF-modellen wanneer gevraagd",
+  "Allow LAN servers": "LAN-servers toestaan",
+  "Connect to an OpenAI-compatible server on your network":
+    "Verbind met een OpenAI-compatibele server op je eigen netwerk",
+  "Hardware profile": "Hardware-profiel",
+  "New macro name (e.g. dagstart)": "Naam nieuwe macro (bijv. dagstart)",
+  "Macro name": "Macronaam",
+  "Stop & save macro": "Stop & bewaar macro",
+  "Record macro": "Macro opnemen",
+  "No saved macros yet. Record one above without writing JSON.":
+    "Nog geen macro’s opgeslagen. Neem er hierboven een op zonder JSON te schrijven.",
+  steps: "stappen",
+  Run: "Uitvoeren",
+  "Recording macro “{name}”. Actions you run are added automatically.":
+    "Macro “{name}” wordt opgenomen. Acties worden automatisch toegevoegd.",
+  "Screenshots and typed secrets are never stored.":
+    "Screenshots en getypte geheimen worden nooit opgeslagen.",
+  "No recorded actions yet.": "Nog geen acties vastgelegd.",
+  "Couldn’t load audit log.": "Kan audit-log niet laden.",
+  "Copy CSV": "Kopieer CSV",
+  "Copied {count} entries as CSV.": "{count} regels gekopieerd als CSV.",
+  "Gemini 4 Live, Neon & Carbon with an AI Studio key":
+    "Gemini 4 Live, Neon & Carbon met een AI Studio-sleutel",
+  "100% Local and private via Ollama or local model":
+    "100% lokaal en privé via Ollama of een lokaal model",
+  "Start listening when Loft opens": "Begin met luisteren wanneer Loft opent",
+  "Loft acts without checking with you.":
+    "Loft voert acties uit zonder eerst te vragen.",
+  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Loft.":
+    "Je bureaublad staat dit niet toe. Voeg een sneltoets toe in de toetsenbordinstellingen die Loft opent.",
+  "Opens and hides Loft from any app.":
+    "Opent en verbergt Loft vanuit elke app.",
+  "How Loft should work with you": "Hoe Loft met je samenwerkt",
+  "Google AI Studio key": "Google AI Studio-sleutel",
+  "Paste Google AI Studio key (AIza…)": "Plak Google AI Studio-sleutel (AIza…)",
+  "Google Ultra mode": "Google Ultra-modus",
+  Auto: "Automatisch",
+  Live: "Live",
+  Deep: "Diep",
+  "Detecting local AI and hardware…": "Lokale AI en hardware detecteren…",
+  "Start Loft": "Start Loft",
+  "Starting…": "Starten…",
+  "Gemini 4 Live, Neon & Carbon with one AI Studio key":
+    "Gemini 4 Live, Neon & Carbon met één AI Studio-sleutel",
+  "Local voice": "Lokale spraak",
+  "Whisper runs on this computer": "Whisper draait lokaal op deze computer",
+  "Blocks all external network calls":
+    "Blokkeert al het externe netwerkverkeer",
+  "Start with Loft": "Starten met Loft",
+  "Optimized for Google AI Ultra and 100% local speed.":
+    "Geoptimaliseerd voor Google AI Ultra en 100% lokale snelheid.",
+  "Get key": "Sleutel ophalen",
+  "UI and quick commands": "Interface en snelle commando’s",
+  "Other providers": "Overige providers",
+  "Ollama ready on this computer": "Ollama gereed op deze computer",
+  "Commands ready": "Commando’s gereed",
+  "Local shortcuts ready; install Ollama for offline vision":
+    "Lokale snelkoppelingen gereed; installeer Ollama voor offline vision",
+  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Loft takes you straight to it.":
+    "Verkeerde knop? Zo opgelost. macOS vraagt het maar één keer, dus de schakelaar staat in Systeeminstellingen. Loft opent die direct voor je.",
+  "Windows keeps the switch in Settings. Loft takes you straight to it.":
+    "Windows bewaart deze schakelaar in Instellingen. Loft brengt je er direct naartoe.",
+  "Let Loft hear you": "Laat Loft je horen",
+  "Use Google AI Ultra": "Gebruik Google AI Ultra",
+  "Gemini 4 Live, Neon & Carbon with an AI Studio key.":
+    "Gemini 4 Live, Neon & Carbon met een AI Studio-sleutel.",
+  "Loft handles each of these for you.":
+    "Loft regelt elk van deze stappen voor je.",
+  "Loft picked {model}. You can change it in Settings.":
+    "Loft koos {model}. Je kunt dit wijzigen in Instellingen.",
+  "This needs the Loft app for macOS or Windows. Connect Ollama or another server instead.":
+    "Hiervoor is de Loft-app voor macOS of Windows nodig. Verbind in plaats daarvan met Ollama of een eigen server.",
+  "Encrypted on {computer}. Only ever sent to {service}, never to Loft.":
+    "Versleuteld op {computer}. Alleen naar {service} verzonden, nooit naar Loft.",
+  "Loft doesn’t recognize this key. It works with keys from":
+    "Loft herkent deze sleutel niet. Werkt met sleutels van",
+  "Loft works out who it’s from and suggests a model. You’ll find more in Settings.":
+    "Loft herkent de provider en stelt een model voor. Meer opties staan in Instellingen.",
+  "Click it yourself, or ask Loft to do it.":
+    "Klik er zelf op, of vraag Loft het te doen.",
+  "Loft always asks before a step like that.":
+    "Loft vraagt altijd toestemming vóór zo’n stap.",
+  "Drag to move Loft": "Sleep om Loft te verplaatsen",
+  "Connected · {model}": "Verbonden · {model}",
+  "Key already registered (paste to replace)":
+    "Sleutel al geregistreerd (plak om te vervangen)",
+  "Key registered ({source})": "Sleutel geregistreerd ({source})",
+  "No OS keyring detected — verified keys save safely to local .env.":
+    "Geen OS-sleutelhanger gevonden — geverifieerde sleutels worden veilig lokaal in .env opgeslagen.",
+  Registered: "Geregistreerd",
+  Verified: "Geverifieerd",
+  "Key verified · {model}. No OS keyring — Start Loft saves it to local .env.":
+    "Sleutel geverifieerd · {model}. Geen OS-sleutelhanger — Start Loft bewaart deze in lokale .env.",
+  "Key verified · {model}": "Sleutel geverifieerd · {model}",
+  "Invalid key": "Ongeldige sleutel",
+  "Check key": "Controleer sleutel",
+  "Finish pasting your Google AI Studio key…":
+    "Plak de volledige Google AI Studio-sleutel…",
+  "Checking key with Google…": "Sleutel controleren bij Google…",
+  "Encrypted on this computer": "Versleuteld op deze computer",
+  "Loft is working": "Loft werkt",
+  "{service} · {model}": "{service} · {model}",
+  "Add a Google Gemini API key in Settings.":
+    "Voeg een Google Gemini API-sleutel toe in Instellingen.",
+  "Local model is not downloaded yet.":
+    "Het lokale model is nog niet gedownload.",
+  "On this computer": "Op deze computer",
+  "Enter your API key.": "Voer je API-sleutel in.",
+  "{count} display(s) · instant commands ready":
+    "{count} scherm(en) · snelle commando’s klaar",
+  "Turn on screen or input access": "Zet scherm- of invoertoegang aan",
+  "Action needed": "Actie vereist",
+  "AI connection": "AI-verbinding",
+  "Set up": "Instellen",
+  "Could not reach AI": "Kan AI niet bereiken",
+  Check: "Controleren",
+  "Voice & speech": "Spraak & microfoon",
+  "Voice is off. Typing works everywhere.":
+    "Spraak staat uit. Typen werkt overal.",
+  "Direct live voice": "Directe live spraak",
+  "Local Whisper ready · port {port}": "Lokale Whisper klaar · poort {port}",
+  "Local Whisper ready": "Lokale Whisper klaar",
+  "Local speech unavailable. Typing still works.":
+    "Lokale spraak niet beschikbaar. Typen werkt nog steeds.",
+  "Desktop & quick commands": "Desktop & snelle commando’s",
+  "Desktop control needs attention": "Desktopbesturing vereist aandacht",
+  "Instant commands ready": "Snelle commando’s klaar",
+  "Global shortcut": "Globale sneltoets",
+  "Press anytime to open or hide Loft":
+    "Druk op elk moment om Loft te openen of verbergen",
+  "Open Loft from the tray or set keys in Settings":
+    "Open Loft via het systeemvak of stel toetsen in via Instellingen",
+  "Self-check & tour": "Zelftest & rondleiding",
+  "Test Loft and view guide": "Test Loft en bekijk uitleg",
+  "Test everything works": "Test of alles werkt",
+  "Check AI, voice, desktop & shortcut":
+    "Controleer AI, spraak, desktop & sneltoets",
+  "Start quick tour": "Korte rondleiding starten",
+  "4 short tips with live demo": "4 korte tips met live demo",
+  "Practice on desktop": "Oefenen op desktop",
+  "3 guided hands-on tasks": "3 begeleide praktijkopdrachten",
+  "Run full onboarding": "Volledige setup openen",
+  "Profile, API key & settings": "Profiel, API-sleutel & instellingen",
+  "Continue & test": "Doorgaan en testen",
+  "Skip test": "Test overslaan",
+  "Checking AI, voice, quick commands and shortcut…":
+    "AI, spraak, snelle commando’s en sneltoets controleren…",
+  "Checking connection…": "Verbinding controleren…",
+  "Checking local Whisper…": "Lokale Whisper controleren…",
+  "Checking displays and commands…": "Schermen en commando’s controleren…",
+  "Checking shortcut…": "Sneltoets controleren…",
+  "Test again": "Opnieuw testen",
+  "Everything is ready to go.": "Alles werkt en staat klaar.",
+  "Some items need attention — you can fix them now or continue.":
+    "Enkele onderdelen vragen aandacht — pas ze direct aan of ga door.",
+  "Check everything works": "Controleer of alles werkt",
+  "Loft tests your AI, voice, quick commands and shortcut live.":
+    "Loft test je AI, spraak, snelle commando’s en sneltoets live.",
+  "Open & hide Loft anytime": "Loft altijd openen en verbergen",
+  "Bring up the floating bar from any app, then hide it again with the same keys.":
+    "Roep de zwevende balk op vanuit elke app en verberg hem weer met dezelfde toetsen.",
+  "Tray icon": "Systeemvak-icoon",
+  "Press {keys} anywhere to open or hide Loft. Also in your tray.":
+    "Druk overal op {keys} om Loft te openen of verbergen. Ook bereikbaar via het systeemvak.",
+  "Show Loft bar now": "Toon Loft-balk nu",
+  "Bar opened — press the same shortcut again to hide it.":
+    "Balk geopend — druk nogmaals op dezelfde sneltoets om hem te verbergen.",
+  "Skip tour": "Rondleiding overslaan",
+  Next: "Volgende",
+  "Instant commands without waiting": "Directe commando’s zonder wachttijd",
+  "Built-in shortcuts run locally in under 20 ms — try one live on your screen.":
+    "Ingebouwde snelkoppelingen draaien lokaal onder 20 ms — probeer er direct één op je scherm.",
+  "Click below to run a harmless screen-label check right now.":
+    "Klik hieronder om nu een veilige schermoverlay-test uit te voeren.",
+  "Test on my screen": "Test op mijn scherm",
+  "Worked in {ms} ms — your screen overlay is live.":
+    "Geslaagd in {ms} ms — je schermoverlay werkt live.",
+  "You always stay in control": "Jij houdt altijd de controle",
+  "Loft stops instantly the moment you touch your mouse or keyboard.":
+    "Loft pauzeert direct zodra jij je muis beweegt of zelf typt.",
+  "Ask before acting": "Vragen vóór gevoelige acties",
+  "Before moving, sending, buying or deleting, Loft checks with you first.":
+    "Vóór verplaatsen, verzenden, kopen of verwijderen vraagt Loft altijd eerst akkoord.",
+  "Paused when you take over": "Gepauzeerd zodra jij overneemt",
+  "Click Continue, click the message to type again, or press Esc.":
+    "Klik op Doorgaan, klik op de melding om weer te typen of druk op Esc.",
+  "Settings & self-check anytime":
+    "Instellingen & zelftest altijd binnen handbereik",
+  "Open the gear icon for Profiles, Self-check & tour, or switch 100% Local.":
+    "Klik op het tandwiel voor Profielen, Zelftest & rondleiding, of schakel naar 100% Lokaal.",
+  "Ready to try it for real?": "Klaar om het in het echt te proberen?",
+  "Run 3 short guided tasks on your desktop, or start using Loft right away.":
+    "Doe 3 korte begeleide opdrachten op je desktop, of begin direct met Loft.",
+  "Guided desktop practice": "Begeleide desktop-oefening",
+  "Walk through a real action, an on-screen explanation, and a safe approval check.":
+    "Loop stap voor stap door een echte actie, schermaanduiding en veilige bevestiging.",
+  "Ready in the floating bar": "Klaar in de zwevende balk",
+  "Type or speak your first request directly from the bar.":
+    "Typ of spreek je eerste opdracht direct vanuit de zwevende balk.",
+  "Finish & open Loft": "Afronden & Loft openen",
+  "Open log": "Logboek openen",
+  Off: "Uit",
+  "Running inside WSL. Start Loft on Windows with ./win.sh or start.bat.":
+    "Actief binnen WSL. Start Loft op Windows met ./win.sh of start.bat.",
+  "WSL cannot capture or control your Windows desktop.":
+    "WSL kan je Windows-bureaublad niet vastleggen of bedienen.",
+  "Spoken replies": "Gesproken antwoorden",
+  "ElevenLabs once set up, otherwise Gemini Live":
+    "ElevenLabs zodra ingesteld, anders Gemini Live",
+  "Direct live audio from Gemini Live": "Directe live audio van Gemini Live",
+  "Uses your ElevenLabs Pro voice for every AI":
+    "Gebruikt je ElevenLabs Pro-stem bij elke AI",
+  "Show text replies only": "Alleen tekstantwoorden tonen",
+  Connected: "Verbonden",
+  "Add API key": "API-sleutel toevoegen",
+  Auto: "Automatisch",
+  "Spoken replies stop immediately if you speak or press Esc.":
+    "Gesproken antwoorden stoppen direct als je spreekt of op Esc drukt.",
+  "Air-Gapped lock blocks ElevenLabs cloud requests.":
+    "Luchtgesloten vergrendeling blokkeert ElevenLabs-cloudverzoeken.",
+  "Using ELEVENLABS_API_KEY": "Gebruikt ELEVENLABS_API_KEY",
+  "Saved on this computer": "Opgeslagen op deze computer",
+  "Paste your ElevenLabs Pro API key to load your voices.":
+    "Plak je ElevenLabs Pro API-sleutel om je stemmen te laden.",
+  "ElevenLabs API key": "ElevenLabs API-sleutel",
+  "Save & load voices": "Opslaan & stemmen laden",
+  Remove: "Verwijderen",
+  "Fastest low-latency multilingual voice":
+    "Snelste meertalige stem met lage vertraging",
+  "Richest natural expression": "Rijkste natuurlijke expressie",
+  "Load voices": "Stemmen laden",
+  "Test voice": "Stem testen",
+  "Search voices": "Stemmen zoeken",
+  "Choose a voice": "Kies een stem",
+  "No voices loaded yet.": "Nog geen stemmen geladen.",
+  "Add your ElevenLabs API key first.":
+    "Voeg eerst je ElevenLabs API-sleutel toe.",
 };
 
 const translations = {
   __proto__: null,
+  nl: dutch,
   ko: korean,
   "zh-Hans": simplifiedChinese,
   "zh-Hant": traditionalChinese,
 };
 
 function language(locale) {
+  if (/^nl(?:[-_]|$)/i.test(locale)) return "nl";
   if (/^ko(?:[-_]|$)/i.test(locale)) return "ko";
   if (!/^zh(?:[-_]|$)/i.test(locale)) return "en";
   // A script subtag takes precedence over the region (e.g. zh-Hans-HK).
@@ -2378,6 +4211,7 @@ if (typeof module !== "undefined")
     translate,
     translateDocument,
     tables: {
+      nl: dutch,
       ko: korean,
       "zh-Hans": simplifiedChinese,
       "zh-Hant": traditionalChinese,

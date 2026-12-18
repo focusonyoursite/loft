@@ -1,4 +1,4 @@
-// Small builders shared by Opensky's windows. Text always goes in as text, so
+// Small builders shared by Loft's windows. Text always goes in as text, so
 // a page, a file name or an AI reply can't add markup to these windows.
 const icon = (body) => {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -22,6 +22,7 @@ const icons = {
     '<rect x="3.500" y="4" width="17" height="6.500" rx="2"/><rect x="3.500" y="13.500" width="17" height="6.500" rx="2"/><path d="M7 7.25h.01M7 16.750h.01M11 7.25h6M11 16.750h6"/>',
   lock: '<rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',
   key: '<circle cx="8" cy="15" r="4.500"/><path d="m11.500 11.500 8-8M16 7l3 3"/>',
+  activity: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
 };
 const draw = (name) => icon(icons[name]);
 

@@ -54,6 +54,7 @@ public sealed class ActiveWindow {
   public List<ControlInfo> controls = new List<ControlInfo>();
   readonly IntPtr handle;
   readonly int owner, self;
+  readonly bool pinned;
   readonly AutomationElement root;
   readonly CacheRequest cache = new CacheRequest();
   readonly TreeWalker walker = TreeWalker.ControlViewWalker;
@@ -70,12 +71,13 @@ public sealed class ActiveWindow {
     }
   }
 
-  public ActiveWindow(int self) {
+  public ActiveWindow(int self, long targetHwnd) {
     this.self = self;
+    this.pinned = targetHwnd != 0;
     // PER_MONITOR_AWARE_V2 keeps the native hit test in UIA physical pixels.
     if (SetThreadDpiAwarenessContext(new IntPtr(-4)) == IntPtr.Zero)
       throw new InvalidOperationException();
-    handle = GetForegroundWindow();
+    handle = this.pinned ? new IntPtr(targetHwnd) : GetForegroundWindow();
     GetWindowThreadProcessId(handle, out owner);
     if (self <= 0 || owner == self || owner <= 0 || !Active()) throw new InvalidOperationException();
     root = AutomationElement.FromHandle(handle);
@@ -93,7 +95,7 @@ public sealed class ActiveWindow {
 
   public bool Active() {
     int pid;
-    return handle != IntPtr.Zero && GetForegroundWindow() == handle &&
+    return handle != IntPtr.Zero && (pinned || GetForegroundWindow() == handle) &&
       GetWindowThreadProcessId(handle, out pid) != 0 && pid == owner &&
       IsWindowVisible(handle) && IsWindowEnabled(handle) && !IsIconic(handle);
   }
@@ -206,7 +208,8 @@ public sealed class ActiveWindow {
 $line = [Console]::ReadLine()
 if ($null -eq $line) { exit 0 }
 $request = ConvertFrom-Json -InputObject $line
-$view = [ActiveWindow]::new($request.self)
+$targetHwnd = if ($null -ne $request.hwnd) { [int64]$request.hwnd } else { [int64]0 }
+$view = [ActiveWindow]::new($request.self, $targetHwnd)
 if ($request.window) {
   if ($request.window -cne $view.window) { exit 1 }
   $view.Probe($request.x, $request.y)
@@ -308,12 +311,14 @@ function openHelper(start) {
 
 function createAdapter(start = process.platform === "win32" && spawn) {
   function run(method, options) {
-    const { window, control, signal, check } = options ?? {};
+    const { window, control, signal, check, hwnd } = options ?? {};
     const reading = method === "snapshot",
       press = method === "press";
     const failure = reading ? null : false;
     if (!start || signal?.aborted) return Promise.resolve(failure);
     const request = { self: process.pid };
+    const hwndNum = Number(hwnd);
+    if (Number.isSafeInteger(hwndNum) && hwndNum > 0) request.hwnd = hwndNum;
     let expected;
     if (!reading) {
       expected = item(control);

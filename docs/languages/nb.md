@@ -1,20 +1,20 @@
 [← Språk](README.md) · norsk bokmål · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — Det beste alternativet til OpenAI Skydive med åpen kildekode
+# Loft — Det beste alternativet til OpenAI Skydive med åpen kildekode
 
-**Opensky er en gratis KI-agent for macOS, Windows og Linux.** Be den med stemmen eller skriftlig om å åpne apper, klikke og skrive i forskjellige vinduer. Bruk [ChatGPT](#connections) via Codex eller velg [Gemini Live](#connections). Med [Ollama](#local) og [Whisper](#local) kan du jobbe uten nett.
+**Loft er en gratis KI-agent for macOS, Windows og Linux.** Be den med stemmen eller skriftlig om å åpne apper, klikke og skrive i forskjellige vinduer. Bruk [ChatGPT](#connections) via Codex eller velg [Gemini Live](#connections). Med [Ollama](#local) og [Whisper](#local) kan du jobbe uten nett.
 
-**[Nedlasting og installasjon](#download)** · [Demonstrasjon · 33 s](https://saadkamal.github.io/opensky/#demo) · [Første oppstart](#quick-start) · [Sammenligning av Opensky og OpenAI Skydive](#compare)
+**[Nedlasting og installasjon](#download)** · [Demonstrasjon · 33 s](https://focusonyoursite.github.io/loft/#demo) · [Første oppstart](#quick-start) · [Sammenligning av Loft og OpenAI Skydive](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Demonstrasjon · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Demonstrasjon · 33 s"></a>
 </p>
 
-**«Kan du vise meg anmeldelsene?»** Opensky finner én anmeldelse på siden for det rosa kameraet og påpeker at den gjelder den hvite modellen.
+**«Kan du vise meg anmeldelsene?»** Loft finner én anmeldelse på siden for det rosa kameraet og påpeker at den gjelder den hvite modellen.
 
 [Velg en tilkobling](#connections) · [Lokale modeller](#local) · [Forsinkelse og arkitektur](#latency) · [Kostnader](#costs) · [Bygg fra kildekoden](#build-from-source)
 
@@ -22,17 +22,17 @@
 
 ## Nedlasting og installasjon
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Bygg fra kildekoden](#build-from-source)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Bygg fra kildekoden](#build-from-source)
 
 | Platformen | Last ned | Installering |
 | --- | --- | --- |
-| macOS · Apple Silicon | [DMG](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | Åpne DMG-filen på Mac og dra Opensky til **Applications**. |
-| Windows · x64 | [Setup.exe](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | Kjør `Setup.exe` på Windows. For den bærbare ZIP, trekke ut hele mappen og starte `Opensky.exe`. |
-| Linux · x64 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | **AppImage** — `chmod +x Opensky-0.9.0-linux-x64.AppImage` → `./Opensky-0.9.0-linux-x64.AppImage`. **tar.gz** — På Linux må du installere verktøyene, pakke ut arkivet og kjøre `./opensky`. [Linux-guide](../linux.md) |
+| macOS · Apple Silicon | [DMG](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | Åpne DMG-filen på Mac og dra Loft til **Applications**. |
+| Windows · x64 | [Setup.exe](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | Kjør `Setup.exe` på Windows. For den bærbare ZIP, trekke ut hele mappen og starte `Loft.exe`. |
+| Linux · x64 | [AppImage](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [tar.gz](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | **AppImage** — `chmod +x Loft-0.9.0-linux-x64.AppImage` → `./Loft-0.9.0-linux-x64.AppImage`. **tar.gz** — På Linux må du installere verktøyene, pakke ut arkivet og kjøre `./loft`. [Linux-guide](../linux.md) |
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
-Finn oppdateringer i systemstatusfeltet eller under **Settings → More → Updates**. Opensky kan sjekke GitHub én gang om dagen og spør først. Du oppdaterer `tar.gz`-arkivet selv.
+Finn oppdateringer i systemstatusfeltet eller under **Settings → More → Updates**. Loft kan sjekke GitHub én gang om dagen og spør først. Du oppdaterer `tar.gz`-arkivet selv.
 
 Nedlastingene for macOS og Windows er digitalt signert. Apple har notarisert både Mac-appen og diskbildet. Installer `xdotool` for X11. Bruk bare én aktiv skjerm på Omarchy med Hyprland. [Omarchy / Hyprland](../linux.md)
 
@@ -40,30 +40,30 @@ Nedlastingene for macOS og Windows er digitalt signert. Apple har notarisert bå
 
 ## Demonstrasjon
 
-[![Opensky shopping av røst på Linux](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Loft shopping av røst på Linux](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-I demonstrasjonen finner Opensky et rosa Instax Mini 13 hos JB Hi-Fi, åpner en anmeldelse og legger kameraet i handlekurven når det blir bedt om det. Opptaket ble gjort på Linux med ChatGPT og GPT-6.3 Astra i Fast-modus. Kjøringen tok 73 sekunder. Klippet på 33 sekunder har klippet bort pauser og fått syntetisk fortellerstemme og musikk. [Se med undertekster](https://saadkamal.github.io/opensky/#demo) · [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+I demonstrasjonen finner Loft et rosa Instax Mini 13 hos JB Hi-Fi, åpner en anmeldelse og legger kameraet i handlekurven når det blir bedt om det. Opptaket ble gjort på Linux med ChatGPT og GPT-6.3 Astra i Fast-modus. Kjøringen tok 73 sekunder. Klippet på 33 sekunder har klippet bort pauser og fått syntetisk fortellerstemme og musikk. [Se med undertekster](https://focusonyoursite.github.io/loft/#demo) · [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![Andre demonstrasjon · 3:40 · 2048 → LibreOffice → Excalidraw → skrivebordsbakgrunn](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![Andre demonstrasjon · 3:40 · 2048 → LibreOffice → Excalidraw → skrivebordsbakgrunn](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[Andre demonstrasjon · 3:40 · 2048 → LibreOffice → Excalidraw → skrivebordsbakgrunn](https://saadkamal.github.io/opensky/#stargazing)
+[Andre demonstrasjon · 3:40 · 2048 → LibreOffice → Excalidraw → skrivebordsbakgrunn](https://focusonyoursite.github.io/loft/#stargazing)
 
 <a id="quick-start"></a>
 
 ## Første oppstart
 
-1. Åpne Opensky og følg oppsettet. Det prøver mikrofonen, hjelper deg å velge en KI og ber om tilgangen det trenger.
+1. Åpne Loft og følg oppsettet. Det prøver mikrofonen, hjelper deg å velge en KI og ber om tilgangen det trenger.
 2. Ingen konto? Velg **Decide later** og fullfør oppsettet. Skriv deretter `label Hei` i linjen og trykk <kbd>Enter</kbd>. En etikett vises et øyeblikk. [`open downloads`](../commands.md) åpner nedlastingsmappen.
-3. Opensky spør før det sender, kjøper, sletter, flytter eller tar opp noe. Trykk eller si **Allow**. Betaling og sletting krever et klikk eller tastene.
+3. Loft spør før det sender, kjøper, sletter, flytter eller tar opp noe. Trykk eller si **Allow**. Betaling og sletting krever et klikk eller tastene.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Stemme følger med på Mac og Windows. Der blir tale som standard til tekst på datamaskinen din. I en direktesamtale går stemmen din til den KI-en. ChatGPT hører deg også direkte hvis **Turn speech into text on this computer** er av, slik det er fra start på Linux. Se under **Settings → Voice** før du snakker. Er mikrofonen av, åpner du **Settings → Access**.
 
 > [!IMPORTANT]
-> **Stop** — Avslutt økten fra linjen eller menyen i systemstatusfeltet. Gemini Live og MiniCPM Live deler mikrofonlyd og hovedskjermen selv når du er stille. MiniCPM behandler strømmen lokalt. **Start listening when Opensky opens** — Med denne innstillingen starter delingen med en gang du åpner Opensky. Lukk private vinduer og følg med på handlingene. [Personvern og datastrømme](../../SECURITY.md)
+> **Stop** — Avslutt økten fra linjen eller menyen i systemstatusfeltet. Gemini Live og MiniCPM Live deler mikrofonlyd og hovedskjermen selv når du er stille. MiniCPM behandler strømmen lokalt. **Start listening when Loft opens** — Med denne innstillingen starter delingen med en gang du åpner Loft. Lukk private vinduer og følg med på handlingene. [Personvern og datastrømme](../../SECURITY.md)
 
-<kbd>Esc</kbd> — Trykk én gang under en oppgave for å stoppe og igjen innen et sekund for å skjule linjen. På Omarchy bruker du reglene for flytende vindu og hurtigtastene fra veiledningen. <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>O</kbd> / <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> · `opensky --stop` · [Hyprland](../../packaging/omarchy/opensky.lua)
+<kbd>Esc</kbd> — Trykk én gang under en oppgave for å stoppe og igjen innen et sekund for å skjule linjen. På Omarchy bruker du reglene for flytende vindu og hurtigtastene fra veiledningen. <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>O</kbd> / <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Esc</kbd> · `loft --stop` · [Hyprland](../../packaging/omarchy/loft.lua)
 
 ### Språk og lokale kommandoer
 
@@ -88,9 +88,9 @@ Skriv en kommando direkte i baren for å hoppe over modellen. Stopp alle live se
 
 Langere forespørsler avhenger av modellen. For offline tale bruk flerspråklig Whisper når den støtter språket. Whisper kan mislytte tale og en gjenkjennet kommando kan handle umiddelbart, så hold deg ved tastaturet. [Whisper](../benchmarks/whisper.md)
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -98,9 +98,9 @@ Langere forespørsler avhenger av modellen. For offline tale bruk flerspråklig 
 
 <a id="compare"></a>
 
-## Sammenligning av Opensky og OpenAI Skydive
+## Sammenligning av Loft og OpenAI Skydive
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | Nedlasting og installasjon | [macOS · Windows · Linux](#download) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Velg en tilkobling | [ChatGPT · Gemini Live · OpenRouter](#connections) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -110,9 +110,9 @@ Langere forespørsler avhenger av modellen. For offline tale bruk flerspråklig 
 
 **Kan jeg bruke stemmen uten nett?** Ja. **Keep it on this Mac** / **this PC** — Privat og gratis etter én nedlasting på 1.9 GB. [Lokale modeller](#local)
 
-**Hva kan jeg be Opensky om?** «Vis meg knappen for å slå av mikrofonen.»
+**Hva kan jeg be Loft om?** «Vis meg knappen for å slå av mikrofonen.»
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="connections"></a>
 
@@ -148,8 +148,8 @@ Langere forespørsler avhenger av modellen. For offline tale bruk flerspråklig 
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
@@ -158,7 +158,7 @@ npm run opensky -- whisper
 
 ## Forsinkelse og arkitektur
 
-Opensky håndterer anerkjente lokale kommandoer direkte. For andre forespørsler tar den skjermen når den valgte tilkoblingen trenger et bilde. Ingeniørartikkelen forklarer skjermbildsbeslutningen, hvorfor flere modeller syntes å gå glipp av den samme sjekkboksen og hvordan live lyd- og video tester ble kjørt. [Innenfor Opensky](https://saadkamal.github.io/opensky/inside-opensky/)
+Loft håndterer anerkjente lokale kommandoer direkte. For andre forespørsler tar den skjermen når den valgte tilkoblingen trenger et bilde. Ingeniørartikkelen forklarer skjermbildsbeslutningen, hvorfor flere modeller syntes å gå glipp av den samme sjekkboksen og hvordan live lyd- og video tester ble kjørt. [Innenfor Loft](https://focusonyoursite.github.io/loft/inside-loft/)
 
 På et simulert skrivebord skiftet bakgrunnen fra blå til rød midt i taleklippet. Gemini Live svarte rødt i alle åtte forsøkene, fire per modell. Tallene er medianer fra ekte API-kall med syntetisk tale. Tilkoblingen gjøres én gang per økt. Den andre tiden går fra slutten av talen til første handlingsforespørsel, før klikk eller tastetrykk.
 
@@ -171,7 +171,7 @@ Google begrenser Gemini Live-video til ett bilde per sekund. I testene kom førs
 
 Med Whisper allerede lastet på en M3 Max med 48 GB minne tok rullekommandoen 369 ms fra slutten av talen til handlingsforespørselen, og 309 ms ved gjentakelse. Ingen skjermbilder trengtes. I 20 forsøk med `label` på Apple Silicon og åpen linje var medianen 7,7 ms og 95-persentilen 10,1 ms frem til oppdatering av overlegget, før skjermoppdateringen.
 
-Testene nedenfor krevde at visjonsmodeller pekte på syv kontroller. Timing begynner med bildet i minnet og slutter etter at Opensky sjekker det foreslåtte merke. Også bomskudd regnes med.
+Testene nedenfor krevde at visjonsmodeller pekte på syv kontroller. Timing begynner med bildet i minnet og slutter etter at Loft sjekker det foreslåtte merke. Også bomskudd regnes med.
 
 | Visjonsmodell | Median i sekunder | Merker inne i målet |
 | --- | ---: | ---: |
@@ -187,7 +187,7 @@ I et annet forsøk fant MiniCPM Live den nye fargen i alle seks forsøk med mode
 
 ## Kostnader
 
-Opensky er gratis. Innebygde kommandoer og lokale modeller har ingen API-gebyrer. ChatGPT bruker Codex-kvoten. Anslagene i amerikanske dollar forutsetter 30 stemmekommandoer på seks sekunder per time, én handling og én oppfølging per kommando, og en ny økt etter hver tredje kommando.
+Loft er gratis. Innebygde kommandoer og lokale modeller har ingen API-gebyrer. ChatGPT bruker Codex-kvoten. Anslagene i amerikanske dollar forutsetter 30 stemmekommandoer på seks sekunder per time, én handling og én oppfølging per kommando, og en ny økt etter hver tredje kommando.
 
 | Forbindelse | 1 h | 5 h | 8 h |
 | --- | ---: | ---: | ---: |
@@ -203,7 +203,7 @@ Begge radene for Gemini Live regner med de samme 30 kommandoene. Kostnaden avhen
 ## Feilsøking og personvern
 
 - Hvis baren ikke åpnes, kan du sjekke tastaturforkortingen ved å bruke menyen på tallerkenen. Hyprland kan avbryte standardnøklene. Følg Omarchy- guiden og prøv stoppskjortveien før du delegerer skrivebordsaktioner. [Linux-guide](../linux.md)
-- Hvis klikk, skrive eller fange feil, sjekk tillatelser på macOS og de nødvendige skrivebord verktøy på Linux. Test mot et tomt dokument og sjekk pointerjustering hvis du bruker skjerm skalering. På Linux kan Opensky merke pointerbevegelse under en oppgave, men kan ikke pålitelig oppdage når du begynner å skrive.
+- Hvis klikk, skrive eller fange feil, sjekk tillatelser på macOS og de nødvendige skrivebord verktøy på Linux. Test mot et tomt dokument og sjekk pointerjustering hvis du bruker skjerm skalering. På Linux kan Loft merke pointerbevegelse under en oppgave, men kan ikke pålitelig oppdage når du begynner å skrive.
 - Cloud-leverandører kan motta skjermbilder, lyd eller transkripsjoner, avhengig av tilkoblingen. Lokale tjenester bruker loopback adresser. Andre programvare på datamaskinen kan etterligne en lokal server, og en stoppet MiniCPM-prosess kan etterlate midlertidige mediefiler bak seg. [Sikkerhet og privatliv](../../SECURITY.md)
 
 <a name="build-from-source"></a>
@@ -217,8 +217,8 @@ Appen, testene og pakkene ble laget med [GPT-6.3 Astra](https://developers.opena
 Bruk Node.js 24 og npm. På Linux, installere skrivebordet verktøy først. [Linux-guide](../linux.md)
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -232,10 +232,10 @@ npm start
 | `npm run pack` | Bygg og inspiserer en upakket app for det nåværende operativsystemet. |
 | `npm run dist` | Bygg installerere og arkiver for målsystemet. |
 
-Når du rapporterer en feil, inkluder operativsystemet ditt, inngangen du prøvde og hva som skjedde. Den bidragende guiden forklarer skrivebordsdrivere, kommando gjenkjenning, modell sesjoner og frigjøring kontroller. [Rapportere et problem](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) · [Bidrager guide](../../CONTRIBUTING.md)
+Når du rapporterer en feil, inkluder operativsystemet ditt, inngangen du prøvde og hva som skjedde. Den bidragende guiden forklarer skrivebordsdrivere, kommando gjenkjenning, modell sesjoner og frigjøring kontroller. [Rapportere et problem](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml) · [Bidrager guide](../../CONTRIBUTING.md)
 
 ## Lisens
 
-MIT-lisensen tillater bruk, endring og egne varianter av Opensky. Du trenger verken en Opensky-konto eller en privat server. Tredjepartstjenester og -modeller har egne vilkår. [MIT](../../LICENSE) · [Benchmark-kreditter](../../demo/README.md#credits)
+MIT-lisensen tillater bruk, endring og egne varianter av Loft. Du trenger verken en Loft-konto eller en privat server. Tredjepartstjenester og -modeller har egne vilkår. [MIT](../../LICENSE) · [Benchmark-kreditter](../../demo/README.md#credits)
 
-Copyright 2026 Saad Kamal and Opensky contributors.
+Copyright 2026 Saad Kamal and Loft contributors.

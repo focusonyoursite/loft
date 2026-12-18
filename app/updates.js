@@ -1,5 +1,5 @@
 const { translate } = require("./i18n");
-const repository = "saadkamal/opensky";
+const repository = "focusonyoursite/loft";
 const github = "https://github.com/" + repository + "/releases";
 const catalog =
   "https://api.github.com/repos/" + repository + "/releases?per_page=30";
@@ -50,7 +50,7 @@ function findUpdate(releases, current, platform, arch) {
       ],
     }[platform];
     if (!target) continue;
-    const prefix = "Opensky-" + version + "-";
+    const prefix = "Loft-" + version + "-";
     const file = prefix + target[0];
     const manual =
       platform === "linux"
@@ -94,6 +94,7 @@ class Updates {
     busy,
     beforeRestart,
     request = fetch,
+    gate = null,
     platform = process.platform,
     arch = process.arch,
     progress = () => {},
@@ -108,6 +109,7 @@ class Updates {
       busy,
       beforeRestart,
       request,
+      gate,
       platform,
       arch,
       engine,
@@ -131,10 +133,11 @@ class Updates {
     return typeof choice !== "boolean" && this.app.isPackaged && !this.later;
   }
   async latest() {
+    this.gate?.assertAllowed(catalog, "updates");
     const response = await this.request(catalog, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "Opensky-update-check",
+        "User-Agent": "Loft-update-check",
       },
       redirect: "error",
       signal: AbortSignal.timeout(12000),
@@ -164,7 +167,7 @@ class Updates {
       if (!update) {
         if (manual)
           await this.confirm(
-            this.tr("Opensky is up to date"),
+            this.tr("Loft is up to date"),
             this.tr(
               "You’re running {version}. No newer compatible download is available.",
               { version: this.current },
@@ -172,7 +175,7 @@ class Updates {
           );
         return;
       }
-      const available = this.tr("Opensky {version} is available", {
+      const available = this.tr("Loft {version} is available", {
         version: update.version,
       });
       if (!manual) {
@@ -218,12 +221,12 @@ class Updates {
         return await this.confirm(
           this.tr("Update downloaded"),
           this.tr(
-            "Stop what Opensky is doing, then check for updates again to restart.",
+            "Stop what Loft is doing, then check for updates again to restart.",
           ),
         );
       if (
         await this.confirm(
-          this.tr("Opensky {version} is ready", { version: update.version }),
+          this.tr("Loft {version} is ready", { version: update.version }),
           this.tr("It restarts in a few seconds and keeps your settings."),
           "Restart",
         )
@@ -256,6 +259,8 @@ class Updates {
       await this.shell.openExternal(github);
   }
   async download(update) {
+    const feedUrl = github + "/download/v" + update.version + "/";
+    this.gate?.assertAllowed(feedUrl, "updates");
     if (!this.updater) {
       const engine = (this.updater = this.engine());
       engine.autoDownload = false;
@@ -268,7 +273,7 @@ class Updates {
         if (typeof percent !== "number" || !Number.isFinite(percent)) return;
         const clamped = Math.max(0, Math.min(100, Math.round(percent)));
         this.progress(
-          this.tr("Getting Opensky {version}", { version: this.getting }),
+          this.tr("Getting Loft {version}", { version: this.getting }),
           clamped,
         );
       });
@@ -283,7 +288,7 @@ class Updates {
     const engine = this.updater;
     engine.setFeedURL({
       provider: "generic",
-      url: github + "/download/v" + update.version + "/",
+      url: feedUrl,
       useMultipleRangeRequest: false,
     });
     const check = await engine.checkForUpdates();
@@ -291,7 +296,7 @@ class Updates {
     verifyManifest(check.updateInfo, update);
     this.getting = update.version;
     this.progress(
-      this.tr("Getting Opensky {version}", { version: update.version }),
+      this.tr("Getting Loft {version}", { version: update.version }),
       0,
     );
     await engine.downloadUpdate();

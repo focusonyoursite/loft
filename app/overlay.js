@@ -1,4 +1,4 @@
-// Corner shapes follow the system, as in Opensky's other windows.
+// Corner shapes follow the system, as in Loft's other windows.
 if (!/Mac/.test(navigator.platform))
   document.documentElement.classList.add("win");
 const place = (el, left, top, width, height) =>

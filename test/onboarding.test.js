@@ -177,6 +177,16 @@ test("permission checks represent the active OS and missing Omarchy tools", () =
     ).input,
     "help",
   );
+  const wsl = permissions(
+    "linux",
+    null,
+    false,
+    { WSL_DISTRO_NAME: "Ubuntu", WAYLAND_DISPLAY: "wayland-0" },
+    () => true,
+  );
+  assert.equal(wsl.input, "help");
+  assert.equal(wsl.screen, "help");
+  assert.match(wsl.detail, /\.\/win\.sh/);
 });
 test("a covered target parks the bar once and restores it without taking focus", () => {
   let visible = true,
@@ -349,15 +359,15 @@ test("an old Mac permission is removed once, and only for this app", async () =>
         return text;
       },
     );
-  const old = make(plist("app.opensky.desktop"));
+  const old = make(plist("app.loft.desktop"));
   assert.equal(await old.clear("input"), true);
   assert.equal(await old.clear("input"), false);
   assert.equal(await old.clear("screen"), true);
   assert.equal(await old.clear("constructor"), false);
   const reset = ["/usr/bin/tccutil", "reset"];
   assert.deepEqual(calls, [
-    [...reset, "Accessibility", "app.opensky.desktop"],
-    [...reset, "ScreenCapture", "app.opensky.desktop"],
+    [...reset, "Accessibility", "app.loft.desktop"],
+    [...reset, "ScreenCapture", "app.loft.desktop"],
   ]);
   // Without its own ID, it must not run at all. That would reset every app.
   calls.length = 0;
@@ -365,7 +375,7 @@ test("an old Mac permission is removed once, and only for this app", async () =>
     assert.equal(await make(text).clear("mic"), false);
   assert.equal(calls.length, 0);
   assert.equal(
-    await make(plist("app.opensky.desktop"), Error("failed")).clear("mic"),
+    await make(plist("app.loft.desktop"), Error("failed")).clear("mic"),
     false,
   );
 });

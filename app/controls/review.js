@@ -105,6 +105,7 @@ function approve(
     display,
     anchor,
     globalKeys = true,
+    passphrase = "",
     listen,
     onShortcut,
     onVisible,
@@ -118,6 +119,7 @@ function approve(
   const words = question(proposal, tr, {
     voice: !!listen,
     keys: globalKeys ? (mac ? "⌘ ⇧ Return" : "Ctrl + Shift + Enter") : "",
+    passphrase,
   });
   const { picture, marker } = pictureOf(step, frame, proposal.item);
   return new Promise((resolve) => {
@@ -191,10 +193,16 @@ function approve(
           onShortcut?.();
           finish(true, "allow");
         });
-      // Start after the question is on screen. Only a whole “Allow” counts,
-      // and paying, deleting and running commands can’t be allowed this way.
+      // Start after the question is on screen. Only whole approvals count,
+      // and paying, deleting and running commands require a multi-word passphrase
+      // when configured or physical confirmation.
       voice = listen?.({
-        words: { yes: words.yes, no: words.no },
+        words: {
+          yes: words.yes,
+          no: words.no,
+          hand: !!proposal.hand,
+          passphrase,
+        },
         answer: (yes) => {
           if (pending !== panel) return;
           if (!yes) finish(false, "no");
@@ -209,9 +217,9 @@ function approve(
       pending = null;
       clearTimeout(timer);
       signal.removeEventListener("abort", cancel);
-      ipcMain.off("opensky:review", respond);
-      ipcMain.off("opensky:painted", painted);
-      ipcMain.off("opensky:read", reached);
+      ipcMain.off("loft:review", respond);
+      ipcMain.off("loft:painted", painted);
+      ipcMain.off("loft:read", reached);
       if (registered) globalShortcut.unregister(shortcut);
       voice?.close();
       if (!panel.isDestroyed()) panel.destroy();
@@ -225,16 +233,16 @@ function approve(
     counter++;
     const timer = setTimeout(() => finish(false, "timeout"), wait);
     signal.addEventListener("abort", cancel, { once: true });
-    ipcMain.on("opensky:review", respond);
-    ipcMain.on("opensky:painted", painted);
-    ipcMain.on("opensky:read", reached);
+    ipcMain.on("loft:review", respond);
+    ipcMain.on("loft:painted", painted);
+    ipcMain.on("loft:read", reached);
     panel.webContents.once("preload-error", cancel);
     panel.on("closed", cancel);
     panel.webContents.once("render-process-gone", cancel);
     panel.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     panel.webContents.on("will-navigate", (e) => e.preventDefault());
     panel.setContentProtection(true);
-    panel.setAlwaysOnTop(true, "floating");
+    panel.setAlwaysOnTop(true, "screen-saver", 1);
     panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     panel
       .loadFile(path.join(__dirname, "review.html"))

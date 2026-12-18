@@ -1,81 +1,81 @@
 [← Keeled](README.md) · Eesti · [English](../../README.md)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/"><img src="../social.png" width="600" alt="Opensky"></a>
+  <a href="https://focusonyoursite.github.io/loft/"><img src="../social.png" width="600" alt="Loft"></a>
 </p>
 
-# Opensky — Parim avatud lähtekoodiga alternatiiv OpenAI Skydive’ile
+# Loft — Parim avatud lähtekoodiga alternatiiv OpenAI Skydive’ile
 
-**Opensky on tasuta tehisintellekti abil töötav töölauaabiline macOS-i, Windowsi ja Linuxi jaoks.** Ütle või kirjuta, milliseid rakendusi avada, kuhu klõpsata ja mida eri akendesse sisestada. Kasuta [ChatGPT](#models)-d Codexi kaudu või vali [Gemini Live](#models). Võrguühenduseta saad töötada [Ollama](#local) ja [Whisper](#local)iga.
+**Loft on tasuta tehisintellekti abil töötav töölauaabiline macOS-i, Windowsi ja Linuxi jaoks.** Ütle või kirjuta, milliseid rakendusi avada, kuhu klõpsata ja mida eri akendesse sisestada. Kasuta [ChatGPT](#models)-d Codexi kaudu või vali [Gemini Live](#models). Võrguühenduseta saad töötada [Ollama](#local) ja [Whisper](#local)iga.
 
-**[Allalaadimine](#install)** · [Ostlemine häälkäskudega · 33 s](https://saadkamal.github.io/opensky/#demo) · [Alustamine](#start) · [Opensky ja OpenAI Skydive’i võrdlus](#compare)
+**[Allalaadimine](#install)** · [Ostlemine häälkäskudega · 33 s](https://focusonyoursite.github.io/loft/#demo) · [Alustamine](#start) · [Loft ja OpenAI Skydive’i võrdlus](#compare)
 
 <p align="center">
-  <a href="https://saadkamal.github.io/opensky/#demo"><img src="../demo/opensky.gif" width="640" alt="Ostlemine häälkäskudega · 33 s"></a>
+  <a href="https://focusonyoursite.github.io/loft/#demo"><img src="../screenshots/bar-reply.png" width="640" alt="Ostlemine häälkäskudega · 33 s"></a>
 </p>
 
-**„Kas saad arvustusi näidata?“** Opensky leiab roosa kaamera lehelt ühe arvustuse ja märkab, et see käib valge mudeli kohta.
+**„Kas saad arvustusi näidata?“** Loft leiab roosa kaamera lehelt ühe arvustuse ja märkab, et see käib valge mudeli kohta.
 
-[Kohalikud käsud](#commands) · [Ühendused ja mudelid](#models) · [Kasutamine võrguühenduseta](#local) · [Kui kiiresti Opensky reageerib?](#latency) · [Kulud](#cost) · [Käivitamine lähtekoodist](#build-from-source)
+[Kohalikud käsud](#commands) · [Ühendused ja mudelid](#models) · [Kasutamine võrguühenduseta](#local) · [Kui kiiresti Loft reageerib?](#latency) · [Kulud](#cost) · [Käivitamine lähtekoodist](#build-from-source)
 
 <a id="install"></a>
 
 ## Allalaadimine
 
-[Opensky 0.9.0](https://github.com/saadkamal/opensky/releases/tag/v0.9.0) · [SHA-256](https://github.com/saadkamal/opensky/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
+[Loft 0.9.0](https://github.com/focusonyoursite/loft/releases/tag/v0.9.0) · [SHA-256](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/SHA256SUMS) · [Linux / Omarchy](../linux.md)
 
 | Süsteem | Allalaadimine | Paigaldamine |
 | --- | --- | --- |
-| macOS · Apple Silicon | [**DMG**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-mac-arm64.zip) | Macis ava DMG-fail ja lohista Opensky kausta **Applications**. |
-| Windows · x64 | [**Setup.exe**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-win-x64.zip) | Windowsis käivita `Setup.exe`. ZIP-faili puhul paki kogu kaust lahti ja ava `Opensky.exe`. |
-| Linux · x64 | [AppImage](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/saadkamal/opensky/releases/download/v0.9.0/Opensky-0.9.0-linux-x64.tar.gz) | **AppImage** · `chmod +x Opensky-0.9.0-linux-x64.AppImage` → `./Opensky-0.9.0-linux-x64.AppImage` · **tar.gz** · Linuxis paigalda vajalikud tööriistad, paki arhiiv lahti ja käivita `./opensky`. |
+| macOS · Apple Silicon | [**DMG**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.dmg) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-mac-arm64.zip) | Macis ava DMG-fail ja lohista Loft kausta **Applications**. |
+| Windows · x64 | [**Setup.exe**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64-Setup.exe) · [ZIP](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-win-x64.zip) | Windowsis käivita `Setup.exe`. ZIP-faili puhul paki kogu kaust lahti ja ava `Loft.exe`. |
+| Linux · x64 | [AppImage](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.AppImage) · [**tar.gz**](https://github.com/focusonyoursite/loft/releases/download/v0.9.0/Loft-0.9.0-linux-x64.tar.gz) | **AppImage** · `chmod +x Loft-0.9.0-linux-x64.AppImage` → `./Loft-0.9.0-linux-x64.AppImage` · **tar.gz** · Linuxis paigalda vajalikud tööriistad, paki arhiiv lahti ja käivita `./loft`. |
 
 Maci ja Windowsi failid on digiallkirjastatud. Apple on Maci rakenduse ja kettatõmmise kontrollinud ja kinnitanud. X11 vajab tööriista `xdotool`. Hyprlandis kasuta korraga ainult üht aktiivset ekraani. [Omarchy / Hyprland](../linux.md)
 
 [GNOME / Wayland](../linux.md#gnome-on-wayland)
 
-Otsi uuendusi tegumirea ikoonist või menüüst **Settings → More → Updates**. Opensky võib GitHubi kontrollida kord päevas ja küsib enne luba. `tar.gz`-arhiivi uuendad ise.
+Otsi uuendusi tegumirea ikoonist või menüüst **Settings → More → Updates**. Loft võib GitHubi kontrollida kord päevas ja küsib enne luba. `tar.gz`-arhiivi uuendad ise.
 
 **Windows 0.9.0** · [Settings → More → Pause when I move the mouse → Less](../commands.md#gamepads-and-pointer-drift)
 
 ## Ostlemine häälkäskudega
 
-Demos leiab Opensky JB Hi-Fi poest roosa Instax Mini 13 kaamera, avab arvustuse ja lisab kaamera soovi korral ostukorvi. Salvestus tehti Linuxis ChatGPT ja GPT-6.3 Astra režiimiga Fast. Tegelik katse kestis 73 sekundit. 33-sekundilisest klipist lõigati pausid välja ning lisati sünteetiline jutustus ja muusika.
+Demos leiab Loft JB Hi-Fi poest roosa Instax Mini 13 kaamera, avab arvustuse ja lisab kaamera soovi korral ostukorvi. Salvestus tehti Linuxis ChatGPT ja GPT-6.3 Astra režiimiga Fast. Tegelik katse kestis 73 sekundit. 33-sekundilisest klipist lõigati pausid välja ning lisati sünteetiline jutustus ja muusika.
 
-[![Vaata subtiitritega](../demo/shopping-preview.jpg)](https://saadkamal.github.io/opensky/#demo)
+[![Vaata subtiitritega](../screenshots/bar-typing.png)](https://focusonyoursite.github.io/loft/#demo)
 
-[**Vaata subtiitritega · 33 s**](https://saadkamal.github.io/opensky/#demo) · [MP4](https://saadkamal.github.io/opensky/demo/shopping.mp4)
+[**Vaata subtiitritega · 33 s**](https://focusonyoursite.github.io/loft/#demo) · [MP4](https://focusonyoursite.github.io/loft/#demo)
 
-[![2048 → LibreOffice → Excalidraw → ESA/Webb · 3:40](../demo/stargazing-preview.jpg)](https://saadkamal.github.io/opensky/#stargazing)
+[![2048 → LibreOffice → Excalidraw → ESA/Webb · 3:40](../screenshots/setup-welcome.png)](https://focusonyoursite.github.io/loft/#stargazing)
 
-[**2048 → LibreOffice → Excalidraw → ESA/Webb · 3:40**](https://saadkamal.github.io/opensky/#stargazing)
+[**2048 → LibreOffice → Excalidraw → ESA/Webb · 3:40**](https://focusonyoursite.github.io/loft/#stargazing)
 
 <a id="start"></a>
 
 ## Alustamine
 
-1. Ava Opensky ja järgi seadistust. See proovib mikrofoni, aitab valida tehisaru ja küsib vajalikku ligipääsu.
+1. Ava Loft ja järgi seadistust. See proovib mikrofoni, aitab valida tehisaru ja küsib vajalikku ligipääsu.
 2. Kontot pole? Vali **Decide later** ja vii seadistus lõpuni. Seejärel kirjuta ribale `label Tere` ja vajuta <kbd>Enter</kbd>. Korraks ilmub silt. [`open downloads`](../commands.md) avab allalaadimiste kausta.
-3. Opensky küsib enne, kui midagi saadab, ostab, kustutab, teisaldab või salvestab. Vajuta või ütle **Allow**. Maksmiseks või kustutamiseks tuleb klõpsata või vajutada klahve.
+3. Loft küsib enne, kui midagi saadab, ostab, kustutab, teisaldab või salvestab. Vajuta või ütle **Allow**. Maksmiseks või kustutamiseks tuleb klõpsata või vajutada klahve.
 
-<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Opensky**
+<kbd>Ctrl</kbd> + <kbd>Space</kbd> · **Ask Loft**
 
 Hääl on Macis ja Windowsis kaasas. Seal muudetakse kõne vaikimisi tekstiks sinu arvutis. Otsevestluses läheb sinu hääl sellele tehisarule. Ka ChatGPT kuuleb sind otse, kui **Turn speech into text on this computer** on väljas, nagu see Linuxis alguses on. Enne rääkimist vaata **Settings → Voice**. Kui mikrofon on väljas, ava **Settings → Access**.
 
 > [!IMPORTANT]
 > Nupp **Stop** lõpetab seansi. Kui süsteemiülesed kiirklahvid toimivad, peidab kaks vajutust klahvile <kbd>Esc</kbd> ühe sekundi jooksul ka käsuriba.
 >
-> Gemini Live ja MiniCPM Live saavad heli ja põhiekraani pilti ka siis, kui sa ei räägi. MiniCPM töötleb neid kohapeal. Valikuga **Start listening when Opensky opens** algab jagamine käivitamisel. Sulge privaatsed aknad. [SECURITY.md](../../SECURITY.md)
+> Gemini Live ja MiniCPM Live saavad heli ja põhiekraani pilti ka siis, kui sa ei räägi. MiniCPM töötleb neid kohapeal. Valikuga **Start listening when Loft opens** algab jagamine käivitamisel. Sulge privaatsed aknad. [SECURITY.md](../../SECURITY.md)
 
-### Opensky eesti keeles
+### Loft eesti keeles
 
 Vali menüüs **Settings → Voice → Language** eesti keel ja proovi käsku `Keri alla`. Häälkäskude keeletugi sõltub mudelist. Keele vahetamiseks kasuta valikut **Automatic**. Võrguühenduseta kõnetuvastuseks paigalda mitmekeelne Whisper. [Whisper](../benchmarks/whisper.md)
 
 `Keri alla` · `Keri üles` · `Ava kalkulaator` · `Ava brauser`
 
-| **Ask Opensky** | **Settings** |
+| **Ask Loft** | **Settings** |
 | --- | --- |
-| ![Ask Opensky](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
+| ![Ask Loft](../screenshots/bar-reply.png) | ![Settings](../screenshots/settings-main.png) |
 | **Your AI** | **Access** |
 | ![Your AI](../screenshots/setup-ai.png) | ![Access](../screenshots/setup-access.png) |
 
@@ -101,9 +101,9 @@ Saad proovida ka neid ingliskeelseid käske. [`open downloads` · `next tab` · 
 
 <a id="compare"></a>
 
-## Opensky ja OpenAI Skydive’i võrdlus
+## Loft ja OpenAI Skydive’i võrdlus
 
-| | Opensky | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
+| | Loft | [OpenAI Skydive](https://openai.com/index/meet-skydive/) |
 | --- | --- | --- |
 | Allalaadimine | [macOS · Windows · Linux](#install) | [ChatGPT · macOS 26+](https://learn.chatgpt.com/docs/features/skydive) |
 | Ühendused ja mudelid | [ChatGPT · Gemini Live · OpenRouter](#models) · [Ollama · Whisper](#local) | OpenAI · ChatGPT |
@@ -113,9 +113,9 @@ Saad proovida ka neid ingliskeelseid käske. [`open downloads` · `next tab` · 
 
 **Kas hääljuhtimine töötab ka võrguühenduseta?** Jah. **Keep it on this Mac** / **this PC** — Privaatne ja tasuta pärast üht 1.9 GB allalaadimist. [Kasutamine võrguühenduseta](#local)
 
-**Mida saan Openskylt paluda?** „Näita mulle mikrofoni vaigistamise nuppu.“
+**Mida saan Loftlt paluda?** „Näita mulle mikrofoni vaigistamise nuppu.“
 
-[Opensky vs. OpenAI Skydive (English)](../../README.md#opensky-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
+[Loft vs. OpenAI Skydive (English)](../../README.md#loft-vs-openai-skydive) · [FAQ (English)](../../README.md#frequently-asked-questions)
 
 <a id="models"></a>
 
@@ -151,15 +151,15 @@ Saad proovida ka neid ingliskeelseid käske. [`open downloads` · `next tab` · 
 ```sh
 git clone https://github.com/saadkamal/monstarx-studio.git
 cd monstarx-studio
-npm run setup:opensky -- whisper
-npm run opensky -- whisper
+npm run setup:loft -- whisper
+npm run loft -- whisper
 ```
 
 [Ollama](../local.md#ollama) · [MonstarX Studio](../local.md#monstarx-studio) · [Whisper](../local.md#add-voice-with-whisper)
 
 <a id="latency"></a>
 
-## Kui kiiresti Opensky reageerib?
+## Kui kiiresti Loft reageerib?
 
 Vahetasin sünteetilise häälkäsu ajal sinise tausta punaseks. Kõik kaheksa API-katset, neli mudeli kohta, tuvastasid punase. Teine aeg on mediaan kõne lõpust esimese toimingutaotluseni enne klõpsu.
 
@@ -182,7 +182,7 @@ Minu 48 GB mäluga M3 Maxil kulus käsu „Scroll down“ lõpust kerimistaotlus
 
 **MiniCPM Live**. Tuvastas värvimuutuse kõigil kuuel katsel. Tekstivastuse mediaan oli 1,31 s. Eraldi seansis vähendas Memory Saver suurimat mälukasutust 11,47-lt 9,89 GiB-ni.
 
-[Arhitektuur](https://saadkamal.github.io/opensky/inside-opensky/) · [Mõõtmine](../latency.md) · [Algandmed](../benchmarks/)
+[Arhitektuur](https://focusonyoursite.github.io/loft/inside-loft/) · [Mõõtmine](../latency.md) · [Algandmed](../benchmarks/)
 
 <a id="cost"></a>
 
@@ -203,7 +203,7 @@ Gemini Live’i kahe rea vahel erineb vaid ekraani ja mikrofoni jagamise aeg. [H
 
 ## Probleemide lahendamine
 
-- Kui riba ei ilmu, vali **Ask Opensky** ja kontrolli kiirklahvi. Hyprlandis seadista ka `opensky --stop`.
+- Kui riba ei ilmu, vali **Ask Loft** ja kontrolli kiirklahvi. Hyprlandis seadista ka `loft --stop`.
 - Kui klõpsud ei tööta, proovi tavalist akent ja kontrolli jaotist **Settings → Access**. Macis ava rakendus pärast loa andmist uuesti.
 
 <a id="build-from-source"></a>
@@ -215,8 +215,8 @@ Rakendus, testid ja paketid valmisid [GPT-6.3 Astra](https://developers.openai.c
 Kasuta Node.js 24 ja npm-i. Linuxis paigalda esmalt töölaua tööriistad.
 
 ```sh
-git clone https://github.com/saadkamal/opensky.git
-cd opensky
+git clone https://github.com/focusonyoursite/loft.git
+cd loft
 npm ci
 npm start
 ```
@@ -231,6 +231,6 @@ npm start
 
 ## Kaastöö ja litsents
 
-Vea korral lisa operatsioonisüsteem, käsk ja tulemus. Eemalda võtmed ja isikuandmed. [Teata veast](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) · [CONTRIBUTING.md](../../CONTRIBUTING.md)
+Vea korral lisa operatsioonisüsteem, käsk ja tulemus. Eemalda võtmed ja isikuandmed. [Teata veast](https://github.com/focusonyoursite/loft/issues/new?template=bug.yml) · [CONTRIBUTING.md](../../CONTRIBUTING.md)
 
-MIT-litsents lubab rakendust kasutada, muuta ja oma versiooni levitada. Opensky kontot pole vaja. Välistel teenustel ja mudelitel on oma tingimused. [MIT](../../LICENSE) · [Autorid](../../demo/README.md#credits)
+MIT-litsents lubab rakendust kasutada, muuta ja oma versiooni levitada. Loft kontot pole vaja. Välistel teenustel ja mudelitel on oma tingimused. [MIT](../../LICENSE) · [Autorid](../../demo/README.md#credits)

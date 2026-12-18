@@ -1,4 +1,4 @@
-/* Opensky’s own menu, below its icon. See design/COMPONENTS.md. */
+/* Loft’s own menu, below its icon. See design/COMPONENTS.md. */
 #menu {
   border-radius: var(--radius-tile);
   padding: 6px;
@@ -19,12 +19,14 @@
   display: block;
   font-weight: 630;
   line-height: 1.25;
+  text-wrap: balance;
 }
 #menu header small {
   align-items: center;
   color: var(--color-text-2);
   display: flex;
   font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
   gap: 6px;
 }
 #menu header small::before {
@@ -47,6 +49,9 @@
   min-height: 32px;
   padding: 0 10px;
   text-align: left;
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
   width: 100%;
 }
 #menu button:hover,
@@ -54,9 +59,13 @@
   background: var(--color-accent);
   outline: 0;
 }
+#menu button:active:not(:disabled) {
+  transform: scale(0.98);
+}
 #menu button span {
   color: var(--color-text-3);
   font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
   margin-left: auto;
 }
 #menu button:hover span,
@@ -77,4 +86,9 @@
   border: 0;
   height: 1px;
   margin: 6px 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu button {
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -14,3 +14,11 @@ vendor/
 *.key
 coverage/
 preferences.json
+.gradle/
+android/local.properties
+android/keystore.properties
+android/build/
+android/app/build/
+android/dist/
+*.keystore
+*.jks

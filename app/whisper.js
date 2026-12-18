@@ -1,10 +1,13 @@
 const childProcess = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const { existsSync } = require("node:fs");
-const { createServer } = require("node:net");
 const { join } = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { wave } = require("./speech");
+const { findAvailablePort, sanitizeChildEnv } = require("./service-manager");
+const { createLogger } = require("./logger");
+
+const log = createLogger("whisper");
 
 // scripts/whisper.js builds these files for the installer.
 const model = "ggml-base-q5_1.bin";
@@ -18,18 +21,9 @@ function programs(platform) {
 const files = (platform) => [...programs(platform), model, "LICENSE"];
 const illegalInstruction = 0xc000001d;
 
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
-  });
-}
+const freePort = () => findAvailablePort(0);
 
-// Runs a packaged server for as long as Opensky is open. It starts on first
+// Runs a packaged server for as long as Loft is open. It starts on first
 // use, and a later request restarts it if it has stopped.
 class PackagedServer {
   constructor(
@@ -51,7 +45,7 @@ class PackagedServer {
   }
   // Resolves to the address of a server that has already proved it works.
   start() {
-    if (this.closed) return Promise.reject(Error("Opensky is closing."));
+    if (this.closed) return Promise.reject(Error("Loft is closing."));
     if (this.url) return Promise.resolve(this.url);
     this.starting ??= this.launch().finally(() => (this.starting = null));
     return this.starting;
@@ -66,22 +60,30 @@ class PackagedServer {
         // It already had a full minute. Don't keep someone waiting for three.
         if (error.name === "TimeoutError") break;
         // This PC can't run the faster build. Stay on the compatible one.
-        if (error.code === illegalInstruction && this.programs.length > 1)
+        if (error.code === illegalInstruction && this.programs.length > 1) {
+          log.warn("Switching to compatible Whisper binary after AVX fault", {
+            from: this.programs[0],
+            to: this.programs[1],
+          });
           this.programs = this.programs.slice(1);
+        }
       }
     }
-    throw failure ?? Error("Opensky is closing.");
+    throw failure ?? Error("Loft is closing.");
   }
   async open(program) {
-    const port = await freePort();
-    if (this.closed) throw Error("Opensky is closing.");
+    const port = await findAvailablePort(0);
+    if (this.closed) throw Error("Loft is closing.");
     // Web pages can send requests to a local port, so the path is a secret.
     const path = "/" + randomBytes(16).toString("hex");
     const url = "http://127.0.0.1:" + port + path;
+    const startedAt = Date.now();
+    log.info("Launching packaged server", { program, port });
     const child = this.spawn(join(this.dir, program), this.args(port, path), {
       cwd: this.folder(),
+      env: sanitizeChildEnv(process.env),
       windowsHide: true,
-      // The server exits when this pipe closes, even if Opensky crashes.
+      // The server exits when this pipe closes, even if Loft crashes.
       stdio: ["pipe", "ignore", "ignore"],
     });
     this.child = child;
@@ -120,6 +122,11 @@ class PackagedServer {
       throw cause;
     }
     if (this.child !== child) throw Error("The server stopped.");
+    log.info("Packaged server ready", {
+      program,
+      port,
+      ms: Date.now() - startedAt,
+    });
     return (this.url = url);
   }
   async check(url, stopped) {

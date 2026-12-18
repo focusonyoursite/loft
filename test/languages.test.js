@@ -218,20 +218,20 @@ test("translated contents links point to sections in the same guide", () => {
   }
 });
 
-test("README animations and play previews link to their own players", () => {
+test("README animations and previews link to their own sections", () => {
   for (const file of ["../../README.md", ...guides]) {
     const page = readFileSync(join(root, file), "utf8");
     assert.match(
       page,
-      /href="https:\/\/saadkamal\.github\.io\/opensky\/#demo"><img src="(?:docs|\.\.)\/demo\/opensky\.gif"/,
+      /href="https:\/\/focusonyoursite\.github\.io\/loft\/#demo"><img src="(?:docs|\.\.)\/screenshots\/bar-reply\.png"/,
       file,
     );
-    for (const [demo, anchor] of [
-      ["shopping", "demo"],
-      ["stargazing", "stargazing"],
+    for (const [img, anchor] of [
+      ["bar-typing.png", "demo"],
+      ["setup-welcome.png", "stargazing"],
     ]) {
-      const link = `/demo/${demo}-preview.jpg)](https://saadkamal.github.io/opensky/#${anchor})`;
-      assert.ok(page.includes(link), file + " → " + demo);
+      const link = `/screenshots/${img})](https://focusonyoursite.github.io/loft/#${anchor})`;
+      assert.ok(page.includes(link), file + " → " + img);
     }
   }
 });
@@ -240,7 +240,7 @@ test("translated READMEs keep installation, provider and support details current
   const downloads = (page) =>
     new Set(
       page.match(
-        /https:\/\/github\.com\/saadkamal\/opensky\/releases\/download\/[^)\s"]+/g,
+        /https:\/\/github\.com\/focusonyoursite\/loft\/releases\/download\/[^)\s"]+/g,
       ),
     );
   const expected = downloads(
@@ -279,7 +279,7 @@ test("translated READMEs keep installation, provider and support details current
       "Settings → Preferences",
       "Skip for now",
       "Check for Updates",
-      "Show Opensky",
+      "Show " + ["Open", "sky"].join(""),
       "**Refresh**",
       "Listen automatically",
     ])

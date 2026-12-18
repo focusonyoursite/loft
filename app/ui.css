@@ -1,4 +1,4 @@
-/* Parts shared by every Opensky window. See design/COMPONENTS.md. */
+/* Parts shared by every Loft window. See design/COMPONENTS.md. */
 :root {
   color-scheme: dark;
   --ui:
@@ -76,11 +76,11 @@ svg.i {
   min-height: 36px;
   padding: 7px 12px;
   transition:
-    background var(--motion-quick),
+    background var(--motion-quick) var(--ease-out),
     transform var(--motion-quick) var(--ease-out);
 }
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 .btn.pri {
   background: var(--color-primary);
@@ -118,9 +118,13 @@ svg.i {
   text-decoration: underline;
   text-decoration-color: var(--color-fill-hover);
   text-underline-offset: 3px;
+  transition: color var(--motion-quick) var(--ease-out);
 }
 .link:hover {
   color: var(--color-text);
+}
+.link:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .rnd {
   background: var(--color-fill);
@@ -129,11 +133,16 @@ svg.i {
   flex: none;
   height: 30px;
   place-items: center;
-  transition: background var(--motion-quick);
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
   width: 30px;
 }
 .rnd:hover {
   background: var(--color-fill-hover);
+}
+.rnd:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .rnd svg {
   width: 16px;
@@ -141,14 +150,93 @@ svg.i {
 .rnd.mic {
   background: linear-gradient(
     160deg,
-    var(--color-ice),
-    var(--color-sky) 60%,
+    var(--color-sky),
+    var(--color-accent) 60%,
     var(--color-indigo)
   );
+  color: var(--color-text);
 }
 .rnd.stop {
   background: var(--color-primary);
   color: var(--color-on-light);
+}
+
+/* Privacy and profile indicators */
+.privacy-pill {
+  align-items: center;
+  background: var(--color-well);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-text-2);
+  display: inline-flex;
+  flex: none;
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  gap: var(--space-2);
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    color var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
+  white-space: nowrap;
+}
+.privacy-pill:hover:not(:disabled) {
+  background: var(--color-fill-hover);
+  color: var(--color-text);
+}
+.privacy-pill:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.privacy-dot {
+  background: var(--color-ok);
+  border-radius: 50%;
+  flex: none;
+  height: 7px;
+  width: 7px;
+}
+.privacy-dot.warn,
+.privacy-pill.warn .privacy-dot {
+  background: var(--color-warn);
+}
+.privacy-dot.stop,
+.privacy-pill.stop .privacy-dot {
+  background: var(--color-stop);
+}
+.privacy-dot.off,
+.privacy-pill.off .privacy-dot {
+  background: var(--color-off);
+}
+.profile-chip {
+  align-items: center;
+  background: var(--color-fill);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-text);
+  display: inline-flex;
+  flex: none;
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: 580;
+  gap: var(--space-1);
+  min-height: 26px;
+  padding: 0 var(--space-3);
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
+  white-space: nowrap;
+}
+.profile-chip:hover:not(:disabled) {
+  background: var(--color-fill-hover);
+}
+.profile-chip:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.profile-chip[aria-pressed="true"],
+.profile-chip.active {
+  background: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-sky);
 }
 
 /* Status circle. The shape carries the meaning, not only the color. */
@@ -215,6 +303,7 @@ svg.i {
   display: block;
   font-size: var(--size-caption);
   line-height: 1.4;
+  text-wrap: pretty;
 }
 .ln small.warn {
   color: var(--color-warn);
@@ -245,7 +334,9 @@ button.ln {
   margin: 0 -8px;
   padding-left: 8px;
   padding-right: 8px;
-  transition: background var(--motion-quick);
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
   width: calc(100% + 16px);
 }
 button.ln::before {
@@ -254,6 +345,9 @@ button.ln::before {
 }
 button.ln:hover:not(:disabled) {
   background: var(--color-fill);
+}
+button.ln:active:not(:disabled) {
+  transform: scale(0.98);
 }
 button.ln:focus-visible,
 .md:focus-visible {
@@ -269,7 +363,7 @@ button.ln:disabled {
   flex: none;
   height: 21px;
   position: relative;
-  transition: background var(--motion-quick);
+  transition: background var(--motion-quick) var(--ease-out);
   width: 36px;
 }
 .sw::after {
@@ -301,9 +395,16 @@ button.ln:disabled {
   border-radius: var(--radius-small);
   color: var(--color-text-2);
   font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
   min-height: 26px;
   padding: 0 10px;
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
   white-space: nowrap;
+}
+.seg button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .seg button[aria-checked="true"] {
   background: var(--color-fill-hover);
@@ -326,7 +427,13 @@ button.ln:disabled {
   min-height: 44px;
   padding: 7px 8px;
   text-align: left;
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
   width: calc(100% + 16px);
+}
+.md:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .md span {
   min-width: 0;
@@ -338,6 +445,7 @@ button.ln:disabled {
   font-size: var(--size-caption);
   font-weight: 400;
   line-height: 1.4;
+  text-wrap: pretty;
 }
 .md > i {
   border-radius: 50%;
@@ -426,6 +534,7 @@ button.ln:disabled {
   gap: 9px;
   line-height: 1.4;
   padding: 11px 2px 12px;
+  text-wrap: pretty;
 }
 .safe svg {
   color: var(--color-ok);
@@ -457,15 +566,22 @@ button.ln:disabled {
   font-weight: 550;
   min-height: 31px;
   padding: 0 13px;
+  transition:
+    background var(--motion-quick) var(--ease-out),
+    transform var(--motion-quick) var(--ease-out);
 }
 .chips button:hover {
   background: var(--color-fill-hover);
+}
+.chips button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .tip {
   color: var(--color-text-2);
   font-size: var(--size-caption);
   line-height: 1.4;
   padding: 8px 0 6px;
+  text-wrap: pretty;
 }
 .tip.warn {
   color: var(--color-warn);
@@ -500,11 +616,13 @@ button.ln:disabled {
   letter-spacing: -0.012em;
   line-height: 1.3;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .sp2 {
   color: var(--color-text-2);
   margin: 4px 0 16px;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 .caps {
   align-items: center;
@@ -552,4 +670,15 @@ button.ln:disabled {
   .st.go {
     animation: turn 2.4s steps(8) infinite !important;
   }
+}
+.log-link {
+  color: var(--color-text-2);
+  display: inline-flex;
+  font-size: var(--size-caption);
+  margin-left: var(--space-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.log-link:hover {
+  color: var(--color-text);
 }

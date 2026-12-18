@@ -42,8 +42,8 @@ function bar() {
 test("the bar cannot impersonate the approval panel or change IPC direction", () => {
   const { sky, calls } = bar();
   for (const channel of [
-    "opensky:review",
-    "opensky:painted",
+    "loft:review",
+    "loft:painted",
     "proposal",
     "binding",
     "unknown",
@@ -115,7 +115,7 @@ test("a broken preview cancels the action without enabling approval", async () =
     throw Error("unreadable sample");
   });
   await ready;
-  assert.deepEqual(sent, [["opensky:review", false]]);
+  assert.deepEqual(sent, [["loft:review", false]]);
   assert.equal(elements.allow.onclick, undefined);
 });
 
@@ -128,18 +128,18 @@ test("approval waits for the preview and ignores synthetic clicks", async () => 
   await ready;
   assert.equal(elements.details.textContent, "<b>sample</b>");
   elements.allow.onclick({ isTrusted: false });
-  assert.deepEqual(sent, [["opensky:painted", 180], ["opensky:read"]]);
+  assert.deepEqual(sent, [["loft:painted", 180], ["loft:read"]]);
   elements.allow.onclick({ isTrusted: true });
-  assert.deepEqual(sent.at(-1), ["opensky:review", true]);
+  assert.deepEqual(sent.at(-1), ["loft:review", true]);
 });
 
 test("long text has to be read to its end before Allow works", async () => {
   const { sent, elements, ready } = review(async () => {}, 900);
   await ready;
   assert.notEqual(elements.allow.disabled, false);
-  assert(!sent.some(([name]) => name === "opensky:read"));
+  assert(!sent.some(([name]) => name === "loft:read"));
   elements.details.scrollTop = 900;
   elements.details.onscroll();
   assert.equal(elements.allow.disabled, false);
-  assert.deepEqual(sent.at(-1), ["opensky:read"]);
+  assert.deepEqual(sent.at(-1), ["loft:read"]);
 });
