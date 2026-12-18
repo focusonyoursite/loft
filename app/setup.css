@@ -1,6 +1,5 @@
 /* Setup, the 1-screen onboarding shell, the drag helper and the practice panel. See design/COMPONENTS.md. */
 #win {
-  -webkit-app-region: drag;
   border-radius: var(--radius-window);
   height: 596px;
   overflow: hidden;
@@ -8,6 +7,7 @@
   width: 720px;
 }
 #win button,
+#win button *,
 #win input,
 #win textarea,
 #win select,
@@ -15,6 +15,9 @@
 #win label,
 #win .card,
 #win .setup-grid,
+#win .setup-keystatus,
+#win .setup-footer,
+#win .foot,
 #win .tour-card,
 #win .ln,
 #win .sum,
@@ -56,10 +59,10 @@
 }
 #move {
   -webkit-app-region: drag;
-  height: 48px;
-  inset: 0 0 auto;
+  height: 44px;
+  inset: 0 46px auto 0;
   position: absolute;
-  z-index: 2;
+  z-index: 4;
 }
 #close {
   -webkit-app-region: no-drag;
@@ -75,7 +78,7 @@
     background var(--motion-quick) var(--ease-out),
     transform var(--motion-quick) var(--ease-out);
   width: 24px;
-  z-index: 3;
+  z-index: 5;
 }
 #close svg {
   opacity: 0.85;

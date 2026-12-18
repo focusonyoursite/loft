@@ -1331,14 +1331,17 @@ handle("selfTest", async () => {
       );
       const perms = permissionState();
       const count = screen.getAllDisplays().length;
-      if (!mac && perms.input === "ready" && perms.screen === "ready" && hit) {
+      const screenOk =
+        perms.screen === "ready" ||
+        (process.platform === "win32" && perms.screen === "test" && count > 0);
+      if (!mac && perms.input === "ready" && screenOk && hit) {
         return {
           status: "ok",
           detail: tr("{count} display(s) · instant commands ready", { count }),
           badge: tr("Ready"),
         };
       }
-      if (perms.input !== "ready" || perms.screen !== "ready") {
+      if (perms.input !== "ready" || !screenOk) {
         return {
           status: "warn",
           detail:

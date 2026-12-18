@@ -35,7 +35,7 @@ async function checkAiConnection(deps, tr) {
       status: "ok",
       title: tr("AI connection"),
       detail: `${label} (${result.ms} ms)`,
-      badge: tr("Working"),
+      badge: tr("Connected"),
       ms: result.ms,
     };
   }

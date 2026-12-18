@@ -35,6 +35,7 @@ test("runSelfTest reports ok across AI, Whisper, desktop, and shortcut", async (
     ],
   );
   assert.match(res.checks[0].detail, /Google · gemini-4-neon \(\d+ ms\)/);
+  assert.equal(res.checks[0].badge, "Connected");
   assert.equal(res.checks[1].detail, "Local Whisper ready · port 8179");
   assert.equal(res.checks[3].badge, "Ctrl + Space");
 });

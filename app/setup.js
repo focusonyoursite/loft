@@ -132,7 +132,13 @@ const setInlineError = (el, text) =>
     text,
     h(
       "button.link.log-link",
-      { type: "button", onclick: () => sky.invoke("openLog") },
+      {
+        type: "button",
+        onclick: () =>
+          sky.invoke("openLog").catch((err) => {
+            console.error("[setup] openLog failed:", err?.message || err);
+          }),
+      },
       tr("Open log"),
     ),
   );
