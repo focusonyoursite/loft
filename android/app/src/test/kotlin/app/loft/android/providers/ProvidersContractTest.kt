@@ -75,6 +75,16 @@ class ProvidersContractTest {
         }
     }
 
+    @Test
+    fun autoSwitchTargetStaysInsideGoogleAndNeverLeavesLocal() {
+        assertEquals(null, ProfileCatalog.autoSwitchTarget("google-ultra-fast", autoSwitchEnabled = false, isLiveVoice = true))
+        assertEquals("google-ultra-live", ProfileCatalog.autoSwitchTarget("google-ultra-fast", autoSwitchEnabled = true, isLiveVoice = true))
+        assertEquals("google-ultra-fast", ProfileCatalog.autoSwitchTarget("google-ultra-live", autoSwitchEnabled = true, isLiveVoice = false))
+        assertEquals(null, ProfileCatalog.autoSwitchTarget("google-ultra-live", autoSwitchEnabled = true, isLiveVoice = true))
+        assertEquals(null, ProfileCatalog.autoSwitchTarget("local-private", autoSwitchEnabled = true, isLiveVoice = true))
+        assertEquals(null, ProfileCatalog.autoSwitchTarget("lan-server", autoSwitchEnabled = true, isLiveVoice = false))
+    }
+
     // --- GeminiLiveClient ---
 
     @Test

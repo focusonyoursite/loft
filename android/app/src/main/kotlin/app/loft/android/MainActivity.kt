@@ -421,6 +421,26 @@ class MainActivity : ComponentActivity() {
                     if (showProviderSettings) {
                         ProviderSettingsSheet(
                             appThemeId = appThemeId,
+                            selectedProfileId = selectedProfileId,
+                            autoSwitchMode = prefs.autoSwitchMode,
+                            onQuickModeSelect = { targetId ->
+                                val target = ProfileCatalog.resolve(targetId)
+                                prefs.selectedProfileId = target.id
+                                selectedProfileIdState.value = target.id
+                                if (target.id != "local-private") {
+                                    prefs.replyLanguage = "nl"
+                                    prefs.addressStyle = "direct"
+                                }
+                                prefs.networkModeOverride = null
+                                networkModeOverrideState.value = null
+                                LoftLog.info("profile", "Quick mode switched to ${target.id}")
+                                logRefreshTickState.intValue++
+                            },
+                            onAutoSwitchToggle = { enabled ->
+                                prefs.autoSwitchMode = enabled
+                                LoftLog.info("profile", "Auto-switch (Live<->Fast) enabled=$enabled")
+                                logRefreshTickState.intValue++
+                            },
                             customLanBaseUrl = customLanBaseUrl,
                             pendingPairing = pendingPairing,
                             onPendingPairingConsumed = { pendingPairingState.value = null },

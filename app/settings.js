@@ -188,7 +188,45 @@ const pages = {
           : prefs.network?.mode === "lan"
             ? tr("LAN Server")
             : tr("Google AI Ultra");
+    const activeId = prefs.activeProfile?.id || "";
+    const quickMode =
+      activeId === "google-ultra-live"
+        ? "google-ultra-live"
+        : activeId === "local-private"
+          ? "local-private"
+          : activeId === "google-ultra-fast" || activeId === "google-ultra-auto"
+            ? "google-ultra-fast"
+            : "";
+    const selectQuickMode = attempt(async (id) => {
+      let next = await sky.invoke("switchProfile", id);
+      if (id !== "local-private") {
+        await set("replyLanguage", "nl");
+        next = (await set("addressStyle", "direct")) || next;
+      }
+      applyPrefs(next);
+    });
     return [
+      h(
+        "div.seg-stack",
+        null,
+        h("span.seg-label", null, tr("Speed mode")),
+        segments(
+          tr("Speed mode"),
+          [
+            ["google-ultra-live", "Live"],
+            ["google-ultra-fast", tr("Fast")],
+            ["local-private", tr("Local")],
+          ],
+          quickMode,
+          selectQuickMode,
+        ),
+      ),
+      toggles(
+        tr("Auto-switch (Live ↔ Fast)"),
+        tr("Stays on this device when Local is active."),
+        Boolean(prefs.autoSwitch),
+        attempt((on) => set("autoSwitch", on)),
+      ),
       section(
         "profiles",
         tr("Profiles & AI"),

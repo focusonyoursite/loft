@@ -23,6 +23,7 @@ const options = {
   addressStyle: (value) =>
     typeof value === "string" && Object.hasOwn(ADDRESS_STYLES, value),
   handsFree: flag,
+  autoSwitch: flag,
   show: (value) => ["bar", "dock", "both"].includes(value),
   setupStep: (value) =>
     typeof value === "string" && /^[a-z]{1,20}$/.test(value),

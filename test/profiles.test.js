@@ -7,6 +7,7 @@ const {
   selectGoogleModel,
   matchProfileSwitch,
   activeProfileFromConfig,
+  autoSwitchTarget,
 } = require("../app/profiles");
 const ai = require("../app/ai");
 const { Google } = require("../app/openai");
@@ -312,4 +313,57 @@ test("saveConfig succeeds when preferences is omitted (applyProfile regression)"
   assert.equal(saved.provider, "google");
   assert.equal(saved.preferences, "");
   assert.equal(readKey("google", saved, storage, {}), "AIza-test-key");
+});
+
+test("autoSwitchTarget switches strictly within Google and never leaves Local or air-gapped", () => {
+  assert.equal(
+    autoSwitchTarget(
+      { profile: "google-ultra-fast", autoSwitch: false },
+      { hasAudio: true },
+    ),
+    null,
+  );
+  assert.equal(
+    autoSwitchTarget(
+      { profile: "google-ultra-fast", autoSwitch: true },
+      { hasAudio: true },
+    ),
+    "google-ultra-live",
+  );
+  assert.equal(
+    autoSwitchTarget(
+      { profile: "google-ultra-live", autoSwitch: true },
+      { hasAudio: false },
+    ),
+    "google-ultra-fast",
+  );
+  assert.equal(
+    autoSwitchTarget(
+      { profile: "google-ultra-live", autoSwitch: true },
+      { hasAudio: true },
+    ),
+    null,
+  );
+  // Privacy lock: never switch from local/LAN/external or when air-gapped.
+  assert.equal(
+    autoSwitchTarget(
+      { profile: "local-private", autoSwitch: true },
+      { hasAudio: true },
+    ),
+    null,
+  );
+  assert.equal(
+    autoSwitchTarget(
+      { profile: "lan-server", autoSwitch: true },
+      { hasAudio: false },
+    ),
+    null,
+  );
+  assert.equal(
+    autoSwitchTarget(
+      { profile: "google-ultra-fast", autoSwitch: true },
+      { hasAudio: true, airGapped: true },
+    ),
+    null,
+  );
 });

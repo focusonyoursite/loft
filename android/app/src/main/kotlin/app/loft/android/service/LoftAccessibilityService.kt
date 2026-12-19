@@ -1233,7 +1233,12 @@ class LoftAccessibilityService : AccessibilityService() {
             return StepExecutionResult.Failed("Tier 2 engine is nog niet klaar.")
         }
 
-        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val autoFastId = ProfileCatalog.autoSwitchTarget(
+            prefs.selectedProfileId,
+            prefs.autoSwitchMode,
+            isLiveVoice = false,
+        )
+        val profile = ProfileCatalog.resolve(autoFastId ?: prefs.selectedProfileId)
         val effectiveNetworkMode = prefs.networkModeOverride ?: profile.networkMode
         val customBaseUrl = prefs.customLanBaseUrl.ifBlank { null }
 
@@ -1519,7 +1524,12 @@ class LoftAccessibilityService : AccessibilityService() {
             overlayBar.showError(null)
         }
 
-        val profile = ProfileCatalog.resolve(prefs.selectedProfileId)
+        val autoLiveId = ProfileCatalog.autoSwitchTarget(
+            prefs.selectedProfileId,
+            prefs.autoSwitchMode,
+            isLiveVoice = true,
+        )
+        val profile = ProfileCatalog.resolve(autoLiveId ?: prefs.selectedProfileId)
         val effectiveNetworkMode = prefs.networkModeOverride ?: profile.networkMode
         val googleKey = vault.readKey("google")?.trim().orEmpty()
 

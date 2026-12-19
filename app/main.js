@@ -185,6 +185,7 @@ const {
   selectGoogleModel,
   matchProfileSwitch,
   activeProfileFromConfig,
+  autoSwitchTarget,
 } = require("./profiles");
 const { tryFastAction } = require("./fast-action");
 const { detectHardware, hardwareProfile } = require("./hardware");
@@ -1053,6 +1054,7 @@ function settings() {
     replyLanguage: config.replyLanguage || "nl",
     addressStyle: config.addressStyle || "informal",
     handsFree: config.handsFree !== false,
+    autoSwitch: Boolean(config.autoSwitch),
     memorySync: memorySyncStatus(),
     preferences: config.preferences || "",
     slow: !!config.slow,
@@ -4143,6 +4145,35 @@ async function run(input) {
   if (sessionCmd) {
     await handleSessionCommand(sessionCmd);
     return;
+  }
+  const autoTarget = autoSwitchTarget(config, {
+    hasAudio: Boolean(voice),
+    airGapped: Boolean(policy.airGapped),
+  });
+  if (autoTarget) {
+    try {
+      const targetProf = getProfile(autoTarget);
+      if (
+        targetProf &&
+        targetProf.scope === "google" &&
+        policy.allowGoogle !== false
+      ) {
+        const next = {
+          ...config,
+          profile: targetProf.id,
+          provider: targetProf.provider,
+          models: {
+            ...(config.models || {}),
+            ...(targetProf.model
+              ? { [targetProf.provider]: targetProf.model }
+              : {}),
+          },
+          allowGoogle: true,
+        };
+        write(next);
+        chosen = "";
+      }
+    } catch {}
   }
   const command = numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();

@@ -266,10 +266,28 @@ function activeProfileFromConfig(config = {}) {
   }
 }
 
+const GOOGLE_SWITCHABLE = new Set([
+  "google-ultra-live",
+  "google-ultra-fast",
+  "google-ultra-auto",
+]);
+
+function autoSwitchTarget(
+  config,
+  { hasAudio = false, airGapped = false } = {},
+) {
+  if (!config?.autoSwitch || airGapped || config.airGapped) return null;
+  const active = activeProfileFromConfig(config).id;
+  if (!GOOGLE_SWITCHABLE.has(active)) return null;
+  const target = hasAudio ? "google-ultra-live" : "google-ultra-fast";
+  return target === active ? null : target;
+}
+
 module.exports = {
   PROFILES,
   getProfile,
   selectGoogleModel,
   matchProfileSwitch,
   activeProfileFromConfig,
+  autoSwitchTarget,
 };

@@ -171,6 +171,10 @@ object ProviderSettingsCatalog {
 @Composable
 fun ProviderSettingsSheet(
     appThemeId: String = LoftAppTheme.DEFAULT.id,
+    selectedProfileId: String = ProfileCatalog.DEFAULT_PROFILE_ID,
+    autoSwitchMode: Boolean = false,
+    onQuickModeSelect: (String) -> Unit = {},
+    onAutoSwitchToggle: (Boolean) -> Unit = {},
     customLanBaseUrl: String,
     pendingPairing: PairingPayload? = null,
     onPendingPairingConsumed: () -> Unit = {},
@@ -256,6 +260,60 @@ fun ProviderSettingsSheet(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     // 0. Huisstijl & Theme (A1–A6 live subthemes including A6 Polar Light Mode)
+                    // 0. Snelheidsmodus (bovenaan: Live | Fast | Local + optionele Auto-switch)
+                    val activeQuickMode = when (selectedProfileId) {
+                        "google-ultra-live" -> "google-ultra-live"
+                        "local-private" -> "local-private"
+                        "google-ultra-fast", "google-ultra-auto" -> "google-ultra-fast"
+                        else -> ""
+                    }
+                    var autoSwitchChecked by remember(autoSwitchMode) { mutableStateOf(autoSwitchMode) }
+                    LoftCard(elevated = false, contentPadding = 14.dp) {
+                        LoftSectionHeader(
+                            eyebrow = "SNELHEID & PRIVACY",
+                            title = "Snelheidsmodus",
+                            trailing = {
+                                LoftStatusPill(
+                                    label = when (activeQuickMode) {
+                                        "google-ultra-live" -> "Live"
+                                        "local-private" -> "Lokaal"
+                                        "google-ultra-fast" -> "Snel"
+                                        else -> "Aangepast"
+                                    },
+                                    dotColor = if (activeQuickMode == "local-private") {
+                                        LoftTokens.Warn
+                                    } else {
+                                        LoftTokens.SignalEmerald
+                                    },
+                                    borderColor = LoftTokens.HairlineAccent,
+                                    fillColor = if (activeQuickMode == "local-private") {
+                                        LoftTokens.WarnSoft
+                                    } else {
+                                        LoftTokens.EmeraldSoft
+                                    },
+                                )
+                            },
+                        )
+                        LoftSegmentedControl(
+                            options = listOf(
+                                "google-ultra-live" to "Live",
+                                "google-ultra-fast" to "Snel",
+                                "local-private" to "Lokaal",
+                            ),
+                            selected = activeQuickMode,
+                            onSelect = onQuickModeSelect,
+                        )
+                        FeedbackToggleRow(
+                            title = "Auto-switch (Live ↔ Snel)",
+                            subtitle = "Schakelt alleen binnen Google; Lokaal blijft altijd lokaal.",
+                            checked = autoSwitchChecked,
+                            onCheckedChange = {
+                                autoSwitchChecked = it
+                                onAutoSwitchToggle(it)
+                            },
+                        )
+                    }
+
                     val activeAppTheme = LoftAppTheme.fromId(appThemeId)
                     LoftCard(elevated = false, contentPadding = 14.dp) {
                         LoftSectionHeader(

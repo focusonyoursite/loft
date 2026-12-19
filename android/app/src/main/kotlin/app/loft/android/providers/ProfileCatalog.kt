@@ -210,6 +210,27 @@ object ProfileCatalog {
         }
         return profile.model
     }
+
+    private val googleSwitchableIds = setOf(
+        "google-ultra-live",
+        "google-ultra-fast",
+        "google-ultra-auto",
+    )
+
+    /**
+     * Switches strictly within Google profiles (Live <-> Fast); never moves out of Local/LAN/other providers.
+     */
+    fun autoSwitchTarget(
+        currentProfileId: String,
+        autoSwitchEnabled: Boolean,
+        isLiveVoice: Boolean,
+    ): String? {
+        if (!autoSwitchEnabled) return null
+        val active = resolve(currentProfileId).id
+        if (active !in googleSwitchableIds) return null
+        val target = if (isLiveVoice) "google-ultra-live" else "google-ultra-fast"
+        return if (target == active) null else target
+    }
 }
 
 /**

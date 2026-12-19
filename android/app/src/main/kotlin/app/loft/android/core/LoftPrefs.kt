@@ -249,6 +249,12 @@ class LoftPrefs(context: Context) {
             prefs.edit().putBoolean(KEY_HANDS_FREE_ENABLED, value).apply()
         }
 
+    var autoSwitchMode: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_SWITCH_MODE, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_AUTO_SWITCH_MODE, value).apply()
+        }
+
     var syncPaired: Boolean
         get() = prefs.getBoolean(KEY_SYNC_PAIRED, false)
         set(value) {
@@ -363,6 +369,7 @@ class LoftPrefs(context: Context) {
         const val KEY_ADDRESS_STYLE = "address_style"
         const val KEY_HANDS_FREE_ENABLED = "hands_free_enabled"
         const val KEY_SYNC_PAIRED = "sync_paired"
+        const val KEY_AUTO_SWITCH_MODE = "auto_switch_mode"
         const val KEY_SYNC_MODE = "sync_mode"
         const val KEY_SYNC_WEBDAV_URL = "sync_webdav_url"
         const val KEY_SYNC_WEBDAV_USER = "sync_webdav_user"
