@@ -316,6 +316,38 @@ const pages = {
         attempt((id) => sky.invoke("switchProfile", id).then(applyPrefs)),
       ),
       section("ai", tr("Model & API key"), aiLine()),
+      (() => {
+        const note = h(
+          "div.qr-host",
+          null,
+          tr("Read-only local scan; saves app names to memory only."),
+        );
+        return h(
+          "div.sync-fields",
+          null,
+          h(
+            "div.sync-actions",
+            null,
+            h(
+              "button.btn.sec.sm",
+              {
+                type: "button",
+                onclick: attempt(async () => {
+                  const res = await sky.invoke("scanApps", {
+                    saveToMemory: true,
+                  });
+                  if (!res) return;
+                  note.textContent = res.count
+                    ? `${res.count} ${tr("apps found")}: ${res.apps.slice(0, 8).join(", ")}${res.count > 8 ? "…" : ""}`
+                    : tr("No apps found.");
+                }),
+              },
+              tr("Scan installed apps"),
+            ),
+          ),
+          note,
+        );
+      })(),
     ];
   },
   privacy() {

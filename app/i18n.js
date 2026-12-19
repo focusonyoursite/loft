@@ -839,6 +839,11 @@ const korean = {
   "Audit log": "감사 로그",
   "Local activity history": "로컬 활동 기록",
   "Model & API key": "모델 및 API 키",
+  "Scan installed apps": "설치된 앱 스캔",
+  "Read-only local scan; saves app names to memory only.":
+    "읽기 전용 로컬 스캔으로 앱 이름만 메모리에 저장합니다.",
+  "apps found": "개 앱 발견",
+  "No apps found.": "앱을 찾지 못했습니다.",
   "Air-gapped lock": "에어갭 잠금",
   "Enforced by administrator policy": "관리자 정책에 의해 적용됨",
   "Blocks all internet traffic and runs 100% locally":
@@ -1925,6 +1930,11 @@ const simplifiedChinese = {
   "Audit log": "审计日志",
   "Local activity history": "本地活动历史记录",
   "Model & API key": "模型与 API 密钥",
+  "Scan installed apps": "扫描已安装应用",
+  "Read-only local scan; saves app names to memory only.":
+    "仅限本地只读扫描，只将应用名称保存到记忆。",
+  "apps found": "个应用已找到",
+  "No apps found.": "未找到应用。",
   "Air-gapped lock": "物理隔离锁定",
   "Enforced by administrator policy": "由管理员策略强制执行",
   "Blocks all internet traffic and runs 100% locally":
@@ -3000,6 +3010,11 @@ const traditionalChinese = {
   "Audit log": "稽核日誌",
   "Local activity history": "本機活動歷史記錄",
   "Model & API key": "模型與 API 金鑰",
+  "Scan installed apps": "掃描已安裝應用程式",
+  "Read-only local scan; saves app names to memory only.":
+    "僅限本機唯讀掃描，只將應用程式名稱儲存到記憶。",
+  "apps found": "個應用程式已找到",
+  "No apps found.": "未找到應用程式。",
   "Air-gapped lock": "實體隔離鎖定",
   "Enforced by administrator policy": "由管理員原則強制執行",
   "Blocks all internet traffic and runs 100% locally":
@@ -4122,6 +4137,11 @@ const dutch = {
   "Audit log": "Audit-log",
   "Local activity history": "Lokale activiteitengeschiedenis",
   "Model & API key": "Model & API-sleutel",
+  "Scan installed apps": "Scan geïnstalleerde apps",
+  "Read-only local scan; saves app names to memory only.":
+    "Alleen-lezen lokale scan; slaat alleen app-namen op in geheugen.",
+  "apps found": "apps gevonden",
+  "No apps found.": "Geen apps gevonden.",
   "Air-gapped lock": "Air-gapped lock",
   "Enforced by administrator policy": "Afgedwongen door beheerdersbeleid",
   "Blocks all internet traffic and runs 100% locally":

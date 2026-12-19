@@ -1,4 +1,20 @@
+const crypto = require("node:crypto");
 const ELEVENLABS_BASE = "https://api.elevenlabs.io/v1";
+const unavailableModels = new Map();
+const MAX_UNAVAILABLE_CACHE = 32;
+
+function modelCacheKey(apiKey, model) {
+  const hash = crypto
+    .createHash("sha256")
+    .update(String(apiKey))
+    .digest("hex")
+    .slice(0, 12);
+  return `${hash}:${model}`;
+}
+
+function resetUnavailableModels() {
+  unavailableModels.clear();
+}
 const DEFAULT_MODEL = "eleven_v4_turbo";
 const FALLBACK_MODEL = "eleven_flash_v2_5";
 const ALLOWED_MODELS = Object.freeze([
@@ -230,12 +246,21 @@ async function synthesize(
     );
   let activeModel = model;
   let fallbackUsed = false;
+  const cacheKey = modelCacheKey(key, model);
+  if (model !== FALLBACK_MODEL && unavailableModels.has(cacheKey)) {
+    activeModel = FALLBACK_MODEL;
+    fallbackUsed = true;
+  }
   let res = await postSpeech(activeModel);
   if (
     !res.ok &&
     [400, 404, 422].includes(res.status) &&
     activeModel !== FALLBACK_MODEL
   ) {
+    if (unavailableModels.size >= MAX_UNAVAILABLE_CACHE) {
+      unavailableModels.clear();
+    }
+    unavailableModels.set(cacheKey, Date.now());
     activeModel = FALLBACK_MODEL;
     fallbackUsed = true;
     res = await postSpeech(activeModel);
@@ -258,6 +283,7 @@ module.exports = {
   DEFAULT_MODEL,
   FALLBACK_MODEL,
   ALLOWED_MODELS,
+  resetUnavailableModels,
   cleanForSpeech,
   shouldSpeak,
   readElevenLabsKey,

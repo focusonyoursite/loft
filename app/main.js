@@ -46,6 +46,7 @@ const {
   validate,
 } = require("./commands");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
+const { scanInstalledApps, formatAppsSummary } = require("./app-scan");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const {
@@ -3061,6 +3062,51 @@ async function openProgram(name) {
   if (linux) return driver.launch(name);
   if (process.platform === "win32" && windowsApps.includes(name))
     return openWindowsApp(name);
+  if (process.platform === "win32" && name === "chrome") {
+    const winCandidates = [
+      process.env.ProgramFiles &&
+        path.join(
+          process.env.ProgramFiles,
+          "Google/Chrome/Application/chrome.exe",
+        ),
+      process.env["ProgramFiles(x86)"] &&
+        path.join(
+          process.env["ProgramFiles(x86)"],
+          "Google/Chrome/Application/chrome.exe",
+        ),
+      process.env.LOCALAPPDATA &&
+        path.join(
+          process.env.LOCALAPPDATA,
+          "Google/Chrome/Application/chrome.exe",
+        ),
+    ].filter(Boolean);
+    const chromePath = winCandidates.find((p) => {
+      try {
+        return fs.statSync(p).isFile();
+      } catch {
+        return false;
+      }
+    });
+    if (chromePath) {
+      try {
+        await new Promise((resolve, reject) => {
+          const child = require("node:child_process").spawn(chromePath, [], {
+            detached: true,
+            stdio: "ignore",
+            shell: false,
+          });
+          child.once("error", reject);
+          child.once("spawn", () => {
+            child.unref();
+            resolve();
+          });
+        });
+        return;
+      } catch {
+        throw Error("Could not open chrome. Check that it is installed.");
+      }
+    }
+  }
   const target = programs[name][mac ? 0 : 1];
   try {
     if (mac) await promisify(execFile)("/usr/bin/open", ["-a", target]);
@@ -3745,6 +3791,14 @@ ipcMain.handle("memorySync", async (e, action = "status", payload) => {
     return memorySyncStatus();
   }
   return memorySyncStatus();
+});
+ipcMain.handle("scanApps", async (event, { saveToMemory = false } = {}) => {
+  if (event.sender !== bar?.webContents) return null;
+  const result = scanInstalledApps();
+  if (saveToMemory && result.apps.length) {
+    ensureMemoryStore().remember(formatAppsSummary(result.apps));
+  }
+  return result;
 });
 const links = {
   openai: "https://platform.openai.com/api-keys",

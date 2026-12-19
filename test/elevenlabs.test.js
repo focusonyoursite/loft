@@ -11,6 +11,7 @@ const {
   listVoices,
   listModels,
   synthesize,
+  resetUnavailableModels,
 } = require("../app/elevenlabs");
 const { NetworkGate, createGatedFetch } = require("../app/network-gate");
 
@@ -218,4 +219,46 @@ test("DEFAULT_MODEL is eleven_v4_turbo, listModels filters TTS models, and synth
     ),
     /didn’t accept this key/,
   );
+});
+
+test("synthesize caches unavailable ElevenLabs models to skip duplicate failed roundtrips", async () => {
+  resetUnavailableModels();
+  const seen = [];
+  const fakeFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    seen.push(body.model_id);
+    if (body.model_id === "eleven_v4_turbo") {
+      return new Response("not found", { status: 404 });
+    }
+    return new Response(Buffer.from([1, 2, 3]), { status: 200 });
+  };
+  const first = await synthesize(
+    {
+      apiKey: "xi-cache-test",
+      voiceId: "cloned123456",
+      text: "First call",
+      model: "eleven_v4_turbo",
+    },
+    fakeFetch,
+  );
+  const second = await synthesize(
+    {
+      apiKey: "xi-cache-test",
+      voiceId: "cloned123456",
+      text: "Second call",
+      model: "eleven_v4_turbo",
+    },
+    fakeFetch,
+  );
+  assert.equal(first.model, "eleven_flash_v2_5");
+  assert.equal(first.fallbackUsed, true);
+  assert.equal(second.model, "eleven_flash_v2_5");
+  assert.equal(second.fallbackUsed, true);
+  // First call tries v4_turbo then flash_v2_5; second call jumps straight to flash_v2_5!
+  assert.deepEqual(seen, [
+    "eleven_v4_turbo",
+    "eleven_flash_v2_5",
+    "eleven_flash_v2_5",
+  ]);
+  resetUnavailableModels();
 });

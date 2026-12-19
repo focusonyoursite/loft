@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld("sky", {
         "scope",
         "control",
         "memorySync",
+        "scanApps",
       ].includes(name)
     )
       return ipc.invoke(name, ...args);

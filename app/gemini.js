@@ -671,7 +671,9 @@ class Gemini {
         !single &&
         calls.length === 1 &&
         !turn.rejected &&
-        ["Unsupported app", "Unsupported URL"].includes(e.message) &&
+        ["Unsupported app", "Unsupported URL", "Unsupported shortcut"].includes(
+          e.message,
+        ) &&
         this.screen.previous.startsWith(jpeg)
       ) {
         turn.rejected = true;
@@ -682,13 +684,15 @@ class Gemini {
         this.deadline(turn);
         const data = this.screen.previous.slice(jpeg.length);
         const output =
-          "Loft rejected that step before running it: " +
-          e.message +
-          ". Nothing changed on screen. Allowed apps for open: " +
-          appNames.join(", ") +
-          ". Allowed Google services for open_url: " +
-          Object.keys(googleUrls).join(", ") +
-          ". For any other app or website, use OS search or the browser, or explain that it is unavailable.";
+          e.message === "Unsupported shortcut"
+            ? "Loft rejected that shortcut before running it. Nothing changed on screen. Use a valid modifier+key chord (for example ctrl+l, ctrl+t, alt+tab, enter, escape) or click the element directly."
+            : "Loft rejected that step before running it: " +
+              e.message +
+              ". Nothing changed on screen. Allowed apps for open: " +
+              appNames.join(", ") +
+              ". Allowed Google services for open_url: " +
+              Object.keys(googleUrls).join(", ") +
+              ". For any other app or website, use OS search or the browser, or explain that it is unavailable.";
         for (const message of this.wire.results(
           [{ id: calls[0].id, name: "desktop", response: { output } }],
           data,
