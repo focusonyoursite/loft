@@ -31,6 +31,12 @@ data class MemoryNote(
     val updatedAt: Long,
 )
 
+/** One synced non-secret, non-device-specific preference (LWW by `updatedAt`). */
+data class SyncedPref(
+    val value: Any,
+    val updatedAt: Long,
+)
+
 /**
  * Shared memory schema v1 (identical to Loft Desktop `loft-memory.json`).
  */
@@ -42,6 +48,7 @@ data class MemorySnapshot(
     val lastError: MemoryNote? = null,
     val facts: List<MemoryFact> = emptyList(),
     val recentTurns: List<MemoryTurn> = emptyList(),
+    val sharedPrefs: Map<String, SyncedPref> = emptyMap(),
 ) {
     val liveFacts: List<MemoryFact>
         get() = facts.filter { !it.deleted }
@@ -82,6 +89,50 @@ class LoftMemoryStore(
 
     fun activeFacts(): List<MemoryFact> =
         _snapshot.value.liveFacts.sortedWith(compareByDescending<MemoryFact> { it.updatedAt }.thenBy { it.id })
+
+    /** Persist one non-secret, non-device-specific preference for LWW sync. */
+    fun setPref(key: String, rawValue: Any): Boolean = synchronized(lock) {
+        val value = validateSharedPref(key, rawValue) ?: return false
+        val prev = _snapshot.value.sharedPrefs[key]
+        if (prev != null && prev.value == value) return false
+        val at = clock()
+        val updated = _snapshot.value.sharedPrefs.toMutableMap()
+        updated[key] = SyncedPref(value, at)
+        _snapshot.value = _snapshot.value.copy(
+            updatedAt = maxOf(_snapshot.value.updatedAt, at),
+            sharedPrefs = updated,
+        )
+        persist(_snapshot.value)
+        true
+    }
+
+    /** Apply synced non-secret preferences to Android [LoftPrefs] without touching secrets or device-local flags. */
+    fun applySharedPrefsTo(prefs: LoftPrefs): Boolean = synchronized(lock) {
+        var changed = false
+        for ((key, entry) in _snapshot.value.sharedPrefs) {
+            when (key) {
+                "replyLanguage" -> (entry.value as? String)?.let {
+                    if (prefs.replyLanguage != it) { prefs.replyLanguage = it; changed = true }
+                }
+                "addressStyle" -> (entry.value as? String)?.let {
+                    if (prefs.addressStyle != it) { prefs.addressStyle = it; changed = true }
+                }
+                "handsFree" -> (entry.value as? Boolean)?.let {
+                    if (prefs.handsFreeEnabled != it) { prefs.handsFreeEnabled = it; changed = true }
+                }
+                "autoSwitch" -> (entry.value as? Boolean)?.let {
+                    if (prefs.autoSwitchMode != it) { prefs.autoSwitchMode = it; changed = true }
+                }
+                "elevenLabsVoiceId" -> (entry.value as? String)?.let {
+                    if (prefs.elevenLabsVoiceId != it) { prefs.elevenLabsVoiceId = it; changed = true }
+                }
+                "appThemeId" -> (entry.value as? String)?.let {
+                    if (prefs.appThemeId != it) { prefs.appThemeId = it; changed = true }
+                }
+            }
+        }
+        changed
+    }
 
     /** Re-reads the memory file (no-op when missing or unreadable). Returns `true` if state changed. */
     fun load(): Boolean = synchronized(lock) {
@@ -362,14 +413,43 @@ class LoftMemoryStore(
             else -> if (a.text >= b.text) a else b
         }
 
+        private val VOICE_ID_RE = Regex("^[a-zA-Z0-9_-]{8,64}$")
+        private val REPLY_LANGS = setOf("nl", "en", "de", "fr", "auto")
+        private val ADDRESS_STYLES = setOf("informal", "formal", "direct", "coach")
+        private val ELEVEN_MODELS = setOf("eleven_v4_turbo", "eleven_v4", "eleven_flash_v2_5", "eleven_multilingual_v2")
+
+        fun validateSharedPref(key: String, raw: Any?): Any? = when (key) {
+            "replyLanguage" -> (raw as? String)?.takeIf { it in REPLY_LANGS }
+            "addressStyle" -> (raw as? String)?.takeIf { it in ADDRESS_STYLES }
+            "handsFree", "autoSwitch" -> raw as? Boolean
+            "elevenLabsVoiceId" -> (raw as? String)?.takeIf { it.isEmpty() || VOICE_ID_RE.matches(it) }
+            "elevenLabsVoiceName" -> (raw as? String)?.let { sanitizeText(it, 120) }
+            "elevenLabsModel" -> (raw as? String)?.takeIf { it in ELEVEN_MODELS }
+            "appThemeId" -> (raw as? String)?.takeIf { it in LoftPrefs.ALLOWED_APP_THEME_IDS }
+            else -> null
+        }
+
+        private fun pickPref(a: SyncedPref?, b: SyncedPref?): SyncedPref? = when {
+            a == null -> b
+            b == null -> a
+            a.updatedAt != b.updatedAt -> if (a.updatedAt > b.updatedAt) a else b
+            else -> if (a.value.toString() >= b.value.toString()) a else b
+        }
+
         /** Pure deterministic LWW merge (commutative: merge(a, b) == merge(b, a) except `deviceId`). */
         fun mergeSnapshots(local: MemorySnapshot, remote: MemorySnapshot): MemorySnapshot {
             val facts = capFacts(dedupeFacts(local.facts + remote.facts))
             val turns = capTurns(local.recentTurns + remote.recentTurns)
             val goal = pickNote(local.activeGoal, remote.activeGoal)
             val error = pickNote(local.lastError, remote.lastError)
+            val mergedPrefs = LinkedHashMap<String, SyncedPref>()
+            for (k in (local.sharedPrefs.keys + remote.sharedPrefs.keys)) {
+                val picked = pickPref(local.sharedPrefs[k], remote.sharedPrefs[k])
+                if (picked != null) mergedPrefs[k] = picked
+            }
             val candidates = listOf(local.updatedAt, remote.updatedAt) +
                 facts.map { it.updatedAt } +
+                mergedPrefs.values.map { it.updatedAt } +
                 listOfNotNull(goal?.updatedAt, error?.updatedAt)
             return MemorySnapshot(
                 schemaVersion = SCHEMA_VERSION,
@@ -379,6 +459,7 @@ class LoftMemoryStore(
                 lastError = error,
                 facts = facts,
                 recentTurns = turns,
+                sharedPrefs = mergedPrefs,
             )
         }
 
@@ -421,6 +502,9 @@ class LoftMemoryStore(
                 "recentTurns" to s.recentTurns.map { t ->
                     linkedMapOf<String, Any?>("id" to t.id, "role" to t.role, "text" to t.text, "at" to t.at)
                 },
+                "sharedPrefs" to s.sharedPrefs.entries.associate { (k, v) ->
+                    k to linkedMapOf<String, Any?>("value" to v.value, "updatedAt" to v.updatedAt)
+                },
             )
             return ProviderJson.stringify(root)
         }
@@ -459,6 +543,12 @@ class LoftMemoryStore(
                     at = at,
                 )
             }
+            val sharedPrefs = LinkedHashMap<String, SyncedPref>()
+            ProviderJson.asObject(root["sharedPrefs"])?.forEach { (k, rawEntry) ->
+                val obj = ProviderJson.asObject(rawEntry) ?: return@forEach
+                val valid = validateSharedPref(k, obj["value"]) ?: return@forEach
+                sharedPrefs[k] = SyncedPref(valid, ProviderJson.asLong(obj["updatedAt"]) ?: 0L)
+            }
             return MemorySnapshot(
                 schemaVersion = version,
                 deviceId = ProviderJson.asString(root["deviceId"]).orEmpty(),
@@ -467,6 +557,7 @@ class LoftMemoryStore(
                 lastError = parseNote(root["lastError"]),
                 facts = facts,
                 recentTurns = turns,
+                sharedPrefs = sharedPrefs,
             )
         }
     }

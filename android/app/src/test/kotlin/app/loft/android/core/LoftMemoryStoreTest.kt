@@ -29,4 +29,20 @@ class LoftMemoryStoreTest {
         storeB.merge(storeA.exportSnapshot())
         assertEquals(1, storeB.factCount)
     }
+
+    @Test
+    fun sharedPrefsMergeLwwAndRejectSecretsOrUnknownKeys() {
+        var now = 1000L
+        val a = LoftMemoryStore(file = null, deviceId = "android-a", clock = { now })
+        val b = LoftMemoryStore(file = null, deviceId = "android-b", clock = { now })
+        assertTrue(a.setPref("replyLanguage", "nl"))
+        assertTrue(!a.setPref("apiKey", "AIza-secret"))
+        now = 2000L
+        assertTrue(b.setPref("replyLanguage", "en"))
+        assertTrue(b.setPref("elevenLabsVoiceId", "EXAVITQu4vr4xnSDxMaL"))
+        assertTrue(a.merge(b.exportSnapshot()))
+        assertEquals("en", a.snapshot.value.sharedPrefs["replyLanguage"]?.value)
+        assertEquals("EXAVITQu4vr4xnSDxMaL", a.snapshot.value.sharedPrefs["elevenLabsVoiceId"]?.value)
+        assertTrue("apiKey" !in a.snapshot.value.sharedPrefs)
+    }
 }

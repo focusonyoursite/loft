@@ -438,6 +438,7 @@ class MainActivity : ComponentActivity() {
                             },
                             onAutoSwitchToggle = { enabled ->
                                 prefs.autoSwitchMode = enabled
+                                app.loft.android.core.LoftMemoryStore(File(filesDir, "loft-memory.json")).setPref("autoSwitch", enabled)
                                 LoftLog.info("profile", "Auto-switch (Live<->Fast) enabled=$enabled")
                                 logRefreshTickState.intValue++
                             },
@@ -459,6 +460,7 @@ class MainActivity : ComponentActivity() {
                             onAppThemeChange = { nextThemeId ->
                                 prefs.appThemeId = nextThemeId
                                 appThemeIdState.value = prefs.appThemeId
+                                app.loft.android.core.LoftMemoryStore(File(filesDir, "loft-memory.json")).setPref("appThemeId", prefs.appThemeId)
                                 LoftLog.info("theme", "App theme switched to ${prefs.appThemeId}")
                                 logRefreshTickState.intValue++
                             },
@@ -533,6 +535,7 @@ class MainActivity : ComponentActivity() {
                             onSaveElevenLabsVoiceId = { voiceId ->
                                 prefs.elevenLabsVoiceId = voiceId
                                 elevenLabsVoiceIdState.value = prefs.elevenLabsVoiceId
+                                app.loft.android.core.LoftMemoryStore(File(filesDir, "loft-memory.json")).setPref("elevenLabsVoiceId", prefs.elevenLabsVoiceId)
                                 LoftLog.info(
                                     "tts",
                                     if (prefs.elevenLabsVoiceId.isBlank()) {

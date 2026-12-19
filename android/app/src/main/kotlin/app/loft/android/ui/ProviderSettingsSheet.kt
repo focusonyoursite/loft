@@ -496,6 +496,7 @@ fun ProviderSettingsSheet(
                             onSelect = {
                                 replyLang = it
                                 sheetPrefs.replyLanguage = it
+                                sheetMemory.setPref("replyLanguage", it)
                             },
                         )
 
@@ -515,6 +516,7 @@ fun ProviderSettingsSheet(
                             onSelect = {
                                 addrStyle = it
                                 sheetPrefs.addressStyle = it
+                                sheetMemory.setPref("addressStyle", it)
                             },
                         )
 
@@ -525,6 +527,7 @@ fun ProviderSettingsSheet(
                             onCheckedChange = {
                                 handsFree = it
                                 sheetPrefs.handsFreeEnabled = it
+                                sheetMemory.setPref("handsFree", it)
                             },
                         )
 
@@ -664,16 +667,16 @@ fun ProviderSettingsSheet(
                                 OutlinedTextField(
                                     value = pairCode,
                                     onValueChange = { pairCode = it.filter(Char::isDigit).take(6) },
-                                    label = { Text("6-cijferige code") },
+                                    label = { Text("Code") },
                                     singleLine = true,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(0.72f),
                                 )
                                 OutlinedTextField(
                                     value = pairHost,
                                     onValueChange = { pairHost = it.take(40) },
                                     label = { Text("IP:poort (opt)") },
                                     singleLine = true,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1.28f),
                                 )
                             }
                             Row(
@@ -703,6 +706,7 @@ fun ProviderSettingsSheet(
                                         onClick = {
                                             sheetScope.launch {
                                                 syncMsg = sheetSync.syncNow().message
+                                                sheetMemory.applySharedPrefsTo(sheetPrefs)
                                                 factCount = sheetMemory.factCount
                                             }
                                         },
@@ -808,6 +812,7 @@ fun ProviderSettingsSheet(
                                                 LoftPrefs.SYNC_MODE_GDRIVE -> sheetGdrive.syncNow()
                                                 else -> sheetFileSync.syncNow()
                                             }
+                                            sheetMemory.applySharedPrefsTo(sheetPrefs)
                                             syncMsg = res.message
                                             factCount = sheetMemory.factCount
                                             pairingBusy = false

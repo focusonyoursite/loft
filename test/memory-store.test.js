@@ -99,3 +99,27 @@ test("LanMemoryTransport performs ECDH pairing + encrypted AES-GCM/HMAC sync", a
     joiner.stop();
   }
 });
+
+test("sharedPrefs merge LWW across devices and reject secrets or unknown keys", () => {
+  let mergedPrefs = null;
+  const a = new MemoryStore({
+    file: null,
+    deviceId: "prefs-device-a",
+    now: () => 1000,
+    onPrefsMerged: (p) => (mergedPrefs = p),
+  });
+  const b = new MemoryStore({
+    file: null,
+    deviceId: "prefs-device-b",
+    now: () => 2000,
+  });
+  assert.equal(a.setPref("replyLanguage", "nl"), true);
+  assert.equal(a.setPref("apiKey", "AIza-secret"), false);
+  assert.equal(b.setPref("elevenLabsVoiceId", "EXAVITQu4vr4xnSDxMaL"), true);
+  assert.equal(b.setPref("replyLanguage", "en"), true);
+
+  assert.equal(a.merge(b.exportSnapshot()), true);
+  assert.equal(mergedPrefs.replyLanguage, "en");
+  assert.equal(mergedPrefs.elevenLabsVoiceId, "EXAVITQu4vr4xnSDxMaL");
+  assert.equal("apiKey" in mergedPrefs, false);
+});

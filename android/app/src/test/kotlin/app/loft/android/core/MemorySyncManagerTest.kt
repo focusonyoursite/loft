@@ -57,4 +57,42 @@ class MemorySyncManagerTest {
         assertEquals(null, MemorySyncCrypto.parsePairingUri("loft://pair?c=664124&h=8.8.8.8&p=50111"))
         assertEquals(null, MemorySyncCrypto.parsePairingUri("loft://pair?c=664124&h=192.168.1.2&p=0"))
     }
+
+    @Test
+    fun lanHttpPostWorksOnLoopbackAndRejectsPublicHosts() {
+        var rejected = false
+        try {
+            MemorySyncManager.lanHttpPost("http://8.8.8.8:8080/pair", "{}".toByteArray(), emptyMap())
+        } catch (_: IllegalArgumentException) {
+            rejected = true
+        }
+        assertTrue(rejected)
+
+        val server = java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())
+        val port = server.localPort
+        val t = Thread {
+            server.use { ss ->
+                ss.accept().use { sock ->
+                    val input = sock.getInputStream()
+                    val buf = ByteArray(4096)
+                    input.read(buf)
+                    val resBody = """{"ok":true}""".toByteArray(Charsets.UTF_8)
+                    val head = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nX-Loft-Ts: 42\r\nContent-Length: ${resBody.size}\r\nConnection: close\r\n\r\n"
+                    sock.getOutputStream().write(head.toByteArray(Charsets.ISO_8859_1))
+                    sock.getOutputStream().write(resBody)
+                    sock.getOutputStream().flush()
+                }
+            }
+        }
+        t.start()
+        val (code, bytes, headers) = MemorySyncManager.lanHttpPost(
+            "http://127.0.0.1:$port/pair/init",
+            """{"hello":"world"}""".toByteArray(Charsets.UTF_8),
+            mapOf("Content-Type" to "application/json"),
+        )
+        t.join(3_000)
+        assertEquals(200, code)
+        assertEquals("""{"ok":true}""", String(bytes, Charsets.UTF_8))
+        assertEquals("42", headers["x-loft-ts"])
+    }
 }

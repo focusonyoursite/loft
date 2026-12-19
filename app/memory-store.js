@@ -80,6 +80,58 @@ function factId(text) {
     .slice(0, 16);
 }
 
+const EMPTY_PREFS = Object.freeze({});
+const ELEVENLABS_VOICE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+const ELEVENLABS_MODELS = new Set([
+  "eleven_v4_turbo",
+  "eleven_v4",
+  "eleven_flash_v2_5",
+  "eleven_multilingual_v2",
+]);
+const REPLY_LANG_SET = new Set(["nl", "en", "de", "fr", "auto"]);
+const ADDRESS_STYLE_SET = new Set(["informal", "formal", "direct", "coach"]);
+const APP_THEME_SET = new Set([
+  "a1_emerald",
+  "a2_braun",
+  "a3_cobalt",
+  "a4_amber",
+  "a5_nothing",
+  "a6_polar",
+]);
+
+function validateSharedPref(key, value) {
+  switch (key) {
+    case "replyLanguage":
+      return typeof value === "string" && REPLY_LANG_SET.has(value)
+        ? value
+        : undefined;
+    case "addressStyle":
+      return typeof value === "string" && ADDRESS_STYLE_SET.has(value)
+        ? value
+        : undefined;
+    case "handsFree":
+    case "autoSwitch":
+      return typeof value === "boolean" ? value : undefined;
+    case "elevenLabsVoiceId":
+      return typeof value === "string" &&
+        (value === "" || ELEVENLABS_VOICE_ID_RE.test(value))
+        ? value
+        : undefined;
+    case "elevenLabsVoiceName":
+      return typeof value === "string" ? cleanText(value, 120) : undefined;
+    case "elevenLabsModel":
+      return typeof value === "string" && ELEVENLABS_MODELS.has(value)
+        ? value
+        : undefined;
+    case "appThemeId":
+      return typeof value === "string" && APP_THEME_SET.has(value)
+        ? value
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
 function emptySnapshot(deviceId) {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -90,6 +142,7 @@ function emptySnapshot(deviceId) {
     lastError: null,
     facts: [],
     recentTurns: [],
+    sharedPrefs: {},
   };
 }
 
@@ -148,6 +201,25 @@ function pickNote(a, b) {
   if (!b) return a;
   if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b;
   return compareStrings(a.text, b.text) >= 0 ? a : b;
+}
+
+function pickPref(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  if (a.updatedAt !== b.updatedAt) return a.updatedAt > b.updatedAt ? a : b;
+  return compareStrings(String(a.value), String(b.value)) >= 0 ? a : b;
+}
+
+function sanitizeSharedPrefs(raw, now) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [key, entry] of Object.entries(raw)) {
+    if (!entry || typeof entry !== "object") continue;
+    const value = validateSharedPref(key, entry.value);
+    if (value === undefined) continue;
+    out[key] = { value, updatedAt: clampTime(entry.updatedAt, now) };
+  }
+  return out;
 }
 
 /** Apply clearedAt and the size caps. Deterministic, so devices converge. */
@@ -221,6 +293,7 @@ function sanitizeSnapshot(raw, { now = Date.now() } = {}) {
       if (turn && !turns.has(turn.id)) turns.set(turn.id, turn);
     }
   snapshot.recentTurns = [...turns.values()];
+  snapshot.sharedPrefs = sanitizeSharedPrefs(raw.sharedPrefs, now);
   return finalize(snapshot);
 }
 
@@ -242,6 +315,19 @@ function mergeSnapshots(local, remote) {
   for (const turn of [...local.recentTurns, ...remote.recentTurns])
     if (!turns.has(turn.id)) turns.set(turn.id, turn);
   merged.recentTurns = [...turns.values()];
+  const allPrefKeys = new Set([
+    ...Object.keys(local.sharedPrefs || EMPTY_PREFS),
+    ...Object.keys(remote.sharedPrefs || EMPTY_PREFS),
+  ]);
+  const mergedPrefs = {};
+  for (const key of allPrefKeys) {
+    const picked = pickPref(
+      local.sharedPrefs?.[key],
+      remote.sharedPrefs?.[key],
+    );
+    if (picked) mergedPrefs[key] = picked;
+  }
+  merged.sharedPrefs = mergedPrefs;
   return finalize(merged);
 }
 
@@ -283,10 +369,17 @@ class MemoryStore {
    *   logger?: { warn?: Function },
    * }} [options]
    */
-  constructor({ file = null, deviceId, now = Date.now, logger } = {}) {
+  constructor({
+    file = null,
+    deviceId,
+    now = Date.now,
+    logger,
+    onPrefsMerged,
+  } = {}) {
     this.file = file;
     this.now = now;
     this.logger = logger;
+    this.onPrefsMerged = onPrefsMerged;
     this.writeError = null;
     this.listeners = new Set();
     this.lastTick = 0;
@@ -510,18 +603,51 @@ class MemoryStore {
     return true;
   }
 
+  /** Store one non-secret, non-device-specific preference for LWW sync. */
+  setPref(key, rawValue) {
+    const value = validateSharedPref(key, rawValue);
+    if (value === undefined) return false;
+    const prev = this.state.sharedPrefs?.[key];
+    if (prev && prev.value === value) return false;
+    const at = Math.max(this.now(), (this.lastTick || 0) + 1);
+    this.lastTick = at;
+    this.state.sharedPrefs = {
+      ...(this.state.sharedPrefs || {}),
+      [key]: { value, updatedAt: at },
+    };
+    this.state.updatedAt = Math.max(this.state.updatedAt, at);
+    this.commit("pref");
+    return true;
+  }
+
+  /** Plain object of synced non-secret preferences (`{ key: value }`). */
+  getPrefs() {
+    const out = {};
+    for (const [key, entry] of Object.entries(this.state.sharedPrefs || {})) {
+      if (entry && entry.value !== undefined) out[key] = entry.value;
+    }
+    return out;
+  }
+
   /**
    * Merge a peer's snapshot (last write wins). Returns true when local memory
    * changed. Throws when the snapshot is invalid.
    */
   merge(remoteSnapshot) {
     const remote = sanitizeSnapshot(remoteSnapshot, { now: this.now() });
+    const prevPrefsJson = JSON.stringify(this.state.sharedPrefs || {});
     const before = JSON.stringify(this.state);
     const merged = mergeSnapshots(this.state, remote);
     if (JSON.stringify(merged) === before) return false;
     this.state = merged;
     this.lastTick = Math.max(this.lastTick, merged.updatedAt);
     this.commit("merge");
+    if (
+      typeof this.onPrefsMerged === "function" &&
+      JSON.stringify(this.state.sharedPrefs || {}) !== prevPrefsJson
+    ) {
+      this.onPrefsMerged(this.getPrefs());
+    }
     return true;
   }
 }

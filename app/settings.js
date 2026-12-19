@@ -1082,6 +1082,32 @@ const pages = {
         : info.saved
           ? tip(tr("Saved on this computer"), "ok")
           : tip(tr("Paste your ElevenLabs Pro API key to load your voices."));
+    const voiceIdInput = h("input.find", {
+      type: "text",
+      value: info.voiceId || "",
+      placeholder: tr("Custom Voice ID (8–64 chars)"),
+      "aria-label": tr("ElevenLabs Voice ID"),
+      spellcheck: "false",
+    });
+    const voiceIdNote = h("div.qr-host", null, "");
+    const saveVoiceIdBtn = btn(
+      "sec",
+      tr("Save Voice ID"),
+      attempt(async () => {
+        const clean = voiceIdInput.value.trim();
+        if (clean && !/^[a-zA-Z0-9_-]{8,64}$/.test(clean)) {
+          voiceIdNote.textContent = tr(
+            "Invalid Voice ID (8–64 letters, digits, - or _).",
+          );
+          return;
+        }
+        await sky.invoke("set", "elevenLabsVoiceId", clean);
+        await set("elevenLabsVoiceName", clean ? clean : "");
+        voiceIdNote.textContent = clean
+          ? tr("ElevenLabs Voice ID saved.")
+          : tr("Custom Voice ID cleared.");
+      }),
+    );
     const voiceSearch = h("input.find", {
       placeholder: tr("Search voices"),
       "aria-label": tr("Search voices"),
@@ -1158,6 +1184,14 @@ const pages = {
               }),
             ),
         ),
+      h(
+        "div.sync-fields",
+        null,
+        h("span.seg-label", null, tr("ElevenLabs Voice ID")),
+        voiceIdInput,
+        h("div.sync-actions", null, saveVoiceIdBtn),
+        voiceIdNote,
+      ),
       choices(
         "ElevenLabs",
         [

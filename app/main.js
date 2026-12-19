@@ -436,6 +436,31 @@ function syncAllowed() {
   const m = networkGate.status?.().mode;
   return m !== "air-gapped" && m !== "local-only";
 }
+const SYNCABLE_CONFIG_KEYS = new Set([
+  "replyLanguage",
+  "addressStyle",
+  "handsFree",
+  "autoSwitch",
+  "elevenLabsVoiceId",
+  "elevenLabsVoiceName",
+  "elevenLabsModel",
+  "appThemeId",
+]);
+function applyMergedSharedPrefs(prefs) {
+  if (!prefs || typeof prefs !== "object") return;
+  let next = config;
+  let changed = false;
+  for (const [key, value] of Object.entries(prefs)) {
+    if (!SYNCABLE_CONFIG_KEYS.has(key)) continue;
+    if (next[key] === value) continue;
+    next = { ...next, [key]: value };
+    changed = true;
+  }
+  if (changed) {
+    write(next);
+    refreshSettings();
+  }
+}
 function ensureMemoryStore() {
   if (!memoryStore) {
     const memFile = configPath
@@ -444,6 +469,7 @@ function ensureMemoryStore() {
     memoryStore = createMemoryStore({
       file: memFile,
       logger: turnLog,
+      onPrefsMerged: applyMergedSharedPrefs,
     });
   }
   return memoryStore;
@@ -977,6 +1003,9 @@ function change(name, value) {
     next.automaticUpdates = false;
   }
   write(next);
+  if (SYNCABLE_CONFIG_KEYS.has(name)) {
+    ensureMemoryStore().setPref(name, value);
+  }
   if (name === "language") locale = language(next.language || app.getLocale());
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "show") applyPresence();

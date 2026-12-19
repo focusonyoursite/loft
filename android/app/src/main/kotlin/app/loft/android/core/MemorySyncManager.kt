@@ -570,6 +570,7 @@ class MemorySyncManager(
             "$resTs\nRES\n200",
         )
         store.importJson(decrypted)
+        store.applySharedPrefsTo(LoftPrefs(appContext))
         LoftLog.info(TAG, "LAN memory sync succeeded with peer=$peerId")
         return true
     }
@@ -646,29 +647,8 @@ class MemorySyncManager(
         url: String,
         body: ByteArray,
         headers: Map<String, String>,
-    ): Triple<Int, ByteArray, Map<String, String>> {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 5_000
-            readTimeout = 8_000
-            doOutput = true
-            instanceFollowRedirects = false
-            for ((k, v) in headers) setRequestProperty(k, v)
-        }
-        return try {
-            conn.outputStream.use { it.write(body) }
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val bytes = stream?.use { readBounded(it) } ?: ByteArray(0)
-            val resHeaders = HashMap<String, String>()
-            for ((k, vs) in conn.headerFields) {
-                if (k != null && vs.isNotEmpty()) resHeaders[k.lowercase()] = vs.first()
-            }
-            Triple(code, bytes, resHeaders)
-        } finally {
-            conn.disconnect()
-        }
-    }
+    ): Triple<Int, ByteArray, Map<String, String>> =
+        lanHttpPost(url, body, headers)
 
     private fun readBounded(stream: InputStream): ByteArray {
         val out = ByteArrayOutputStream()
@@ -694,5 +674,126 @@ class MemorySyncManager(
         private fun peerNameKey(peerId: String) = "sync_peer_name_$peerId"
         private fun peerHostKey(peerId: String) = "sync_peer_host_$peerId"
         private fun peerPortKey(peerId: String) = "sync_peer_port_$peerId"
+
+        /**
+         * Raw loopback/RFC1918 HTTP/1.1 POST so encrypted LAN sync works while
+         * `android:usesCleartextTraffic` stays strictly OFF for the entire app.
+         */
+        internal fun lanHttpPost(
+            url: String,
+            body: ByteArray,
+            headers: Map<String, String>,
+            connectTimeoutMs: Int = 5_000,
+            readTimeoutMs: Int = 8_000,
+        ): Triple<Int, ByteArray, Map<String, String>> {
+            val parsed = URL(url)
+            require(parsed.protocol.equals("http", ignoreCase = true)) {
+                "LAN sync expects http:// on private network."
+            }
+            val host = parsed.host
+            require(MemorySyncCrypto.isPrivateLanAddress(host)) {
+                "Refusing non-LAN sync destination."
+            }
+            val port = if (parsed.port in 1..65535) parsed.port else 80
+            val target = buildString {
+                append(parsed.path.ifEmpty { "/" })
+                if (!parsed.query.isNullOrEmpty()) append("?").append(parsed.query)
+            }
+            val socket = java.net.Socket()
+            return try {
+                socket.soTimeout = readTimeoutMs
+                socket.connect(java.net.InetSocketAddress(host, port), connectTimeoutMs)
+                val out = socket.getOutputStream()
+                val reqHead = buildString {
+                    append("POST ").append(target).append(" HTTP/1.1\r\n")
+                    append("Host: ").append(host).append(":").append(port).append("\r\n")
+                    append("Content-Length: ").append(body.size).append("\r\n")
+                    append("Connection: close\r\n")
+                    for ((k, v) in headers) {
+                        if (k.equals("host", true) || k.equals("content-length", true) || k.equals("connection", true)) continue
+                        append(k.replace("\r", "").replace("\n", "")).append(": ")
+                        append(v.replace("\r", "").replace("\n", "")).append("\r\n")
+                    }
+                    append("\r\n")
+                }
+                out.write(reqHead.toByteArray(Charsets.ISO_8859_1))
+                out.write(body)
+                out.flush()
+
+                val input = socket.getInputStream()
+                val headerBuf = ByteArrayOutputStream()
+                var matched = 0
+                while (headerBuf.size() < 16 * 1024) {
+                    val b = input.read()
+                    if (b < 0) break
+                    headerBuf.write(b)
+                    matched = when {
+                        matched == 0 && b == '\r'.code -> 1
+                        matched == 1 && b == '\n'.code -> 2
+                        matched == 2 && b == '\r'.code -> 3
+                        matched == 3 && b == '\n'.code -> 4
+                        b == '\r'.code -> 1
+                        else -> 0
+                    }
+                    if (matched == 4) break
+                }
+                val headStr = headerBuf.toString(Charsets.ISO_8859_1.name())
+                val lines = headStr.split("\r\n")
+                val statusLine = lines.firstOrNull().orEmpty()
+                val code = Regex("""HTTP/\d\.\d\s+(\d{3})""").find(statusLine)?.groupValues?.get(1)?.toIntOrNull()
+                    ?: error("Invalid HTTP response from LAN peer.")
+                val resHeaders = HashMap<String, String>()
+                for (line in lines.drop(1)) {
+                    val idx = line.indexOf(':')
+                    if (idx > 0) {
+                        resHeaders[line.substring(0, idx).trim().lowercase()] = line.substring(idx + 1).trim()
+                    }
+                }
+                val rawBody = readBoundedRaw(input)
+                val resBytes = if (resHeaders["transfer-encoding"]?.contains("chunked", ignoreCase = true) == true) {
+                    decodeChunked(rawBody)
+                } else {
+                    rawBody
+                }
+                Triple(code, resBytes, resHeaders)
+            } finally {
+                try {
+                    socket.close()
+                } catch (_: Throwable) {}
+            }
+        }
+
+        private fun readBoundedRaw(stream: InputStream): ByteArray {
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(4096)
+            var total = 0
+            while (true) {
+                val n = stream.read(buf)
+                if (n < 0) break
+                total += n
+                require(total <= MemorySyncCrypto.MAX_BODY_BYTES) { "Sync response exceeds 256KB" }
+                out.write(buf, 0, n)
+            }
+            return out.toByteArray()
+        }
+
+        private fun decodeChunked(raw: ByteArray): ByteArray {
+            val out = ByteArrayOutputStream()
+            var pos = 0
+            while (pos < raw.size) {
+                var end = pos
+                while (end + 1 < raw.size && !(raw[end] == '\r'.code.toByte() && raw[end + 1] == '\n'.code.toByte())) {
+                    end++
+                }
+                val sizeStr = String(raw, pos, end - pos, Charsets.ISO_8859_1).substringBefore(';').trim()
+                val size = sizeStr.toIntOrNull(16) ?: break
+                if (size == 0) break
+                pos = end + 2
+                val take = minOf(size, raw.size - pos)
+                out.write(raw, pos, take)
+                pos += take + 2
+            }
+            return out.toByteArray()
+        }
     }
 }
