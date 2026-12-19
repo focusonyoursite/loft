@@ -606,6 +606,61 @@ const pages = {
         attempt((on) => set("voice", on)),
       ),
       section("language", tr("Language"), languageName(prefs.language)),
+      row(
+        tr("Reply language"),
+        "",
+        segments(
+          tr("Reply language"),
+          [
+            ["nl", "NL"],
+            ["en", "EN"],
+            ["de", "DE"],
+            ["fr", "FR"],
+            ["auto", tr("Automatic")],
+          ],
+          prefs.replyLanguage || "nl",
+          attempt((value) => set("replyLanguage", value)),
+        ),
+      ),
+      row(
+        tr("Form of address"),
+        "",
+        segments(
+          tr("Form of address"),
+          [
+            ["informal", tr("Informal (you)")],
+            ["formal", tr("Formal")],
+            ["direct", tr("Direct & brief")],
+            ["coach", tr("Warm coach")],
+          ],
+          prefs.addressStyle || "informal",
+          attempt((value) => set("addressStyle", value)),
+        ),
+      ),
+      toggles(
+        tr("Hands-free listening"),
+        "",
+        prefs.handsFree !== false,
+        attempt((on) => set("handsFree", on)),
+      ),
+      row(
+        tr("Device sync"),
+        prefs.memorySync?.pairingCode
+          ? `${prefs.memorySync.pairingCode} · :${prefs.memorySync.port}`
+          : "",
+        h(
+          "button.btn.sm",
+          {
+            type: "button",
+            onclick: async () => {
+              const next = await sky.invoke("memorySync", "pair");
+              if (next) prefs.memorySync = next;
+              go("voice");
+            },
+          },
+          tr("Generate pairing code"),
+        ),
+      ),
       section("speech", tr("Spoken replies"), speechSummary()),
       prefs.voice &&
         toggles(

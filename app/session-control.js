@@ -37,6 +37,22 @@ const EXACT_COMMANDS = new Map([
   ["your turn", { type: "handback" }],
   ["loft take over", { type: "handback" }],
   ["continue", { type: "handback" }],
+  // Recovery after a recoverable problem: try again, or skip the step.
+  ["opnieuw", { type: "retry" }],
+  ["probeer opnieuw", { type: "retry" }],
+  ["probeer het opnieuw", { type: "retry" }],
+  ["nog een keer", { type: "retry" }],
+  ["try again", { type: "retry" }],
+  ["retry", { type: "retry" }],
+  ["sla over", { type: "skip" }],
+  ["overslaan", { type: "skip" }],
+  ["skip", { type: "skip" }],
+  ["skip it", { type: "skip" }],
+  // Memory
+  ["wat weet je nog", { type: "recall" }],
+  ["wat onthoud je", { type: "recall" }],
+  ["what do you remember", { type: "recall" }],
+  ["what do you know about me", { type: "recall" }],
   // Scope binding
   ["bind aan dit venster", { type: "bindWindow" }],
   ["koppel aan dit venster", { type: "bindWindow" }],
@@ -70,9 +86,28 @@ const EXACT_COMMANDS = new Map([
   ["zet dual modus uit", { type: "dualMode", enabled: false }],
 ]);
 
+// "onthoud dat …" and "vergeet …" carry the words to keep, with their casing.
+const REMEMBER =
+  /^(?:(?:hey\s+)?loft[,\s]+)?(?:onthoud(?:\s+(?:dat|maar))?|remember(?:\s+that)?)\s+(.{3,280})$/iu;
+const FORGET =
+  /^(?:(?:hey\s+)?loft[,\s]+)?(?:vergeet(?:\s+(?:dat|maar))?|forget(?:\s+that)?)\s+(.{2,280})$/iu;
+function memoryCommand(text) {
+  const raw = String(text || "")
+    .trim()
+    .replace(/[.!?]+$/, "")
+    .replace(/\s+/g, " ");
+  const remember = REMEMBER.exec(raw);
+  if (remember) return { type: "remember", text: remember[1].trim() };
+  const forget = FORGET.exec(raw);
+  if (forget) return { type: "forget", query: forget[1].trim() };
+  return null;
+}
+
 function parseSessionCommand(text) {
   const clean = normalize(text);
   if (!clean) return null;
+  const memory = memoryCommand(text);
+  if (memory) return memory;
   if (EXACT_COMMANDS.has(clean)) return { ...EXACT_COMMANDS.get(clean) };
   // Allow optional polite prefix ("loft ", "hey loft ") on handoff/scope phrases.
   const withoutLoft = clean.replace(/^(?:hey\s+)?loft\s+/, "").trim();

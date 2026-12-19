@@ -5,6 +5,7 @@ const { validate, local, appNames, googleUrls } = require("./commands");
 const { matchLabel, readWords } = require("./pointing");
 const { isLoud } = require("./speech");
 const { google, router } = require("./gemini-wire");
+const { EchoGate, UtteranceDeduper, withPersona } = require("./persona");
 const { liveModels } = require("./providers");
 const {
   createLogger,
@@ -12,6 +13,14 @@ const {
   formatError,
   recordError,
 } = require("./logger");
+const {
+  InstructionRevision,
+  ToolIdempotencyCache,
+  LatencyTracker,
+  TransientEventRing,
+  checkFrameAge,
+  validateToolStepsStrict,
+} = require("./control-plane");
 
 const RECOVERABLE_TOOL_ERROR_RE =
   /^(?:Could not open |Waiting for a screen image|Paused · The target changed|No visible change)/i;
@@ -94,12 +103,15 @@ class ScreenStream {
         : Math.max(this.frameInterval, maxFrameInterval);
     this.currentInterval = this.frameInterval;
     this.lastSent = -Infinity;
+    this.lastCapturedAtMs = undefined;
+    this.metrics = options.metrics || null;
     this.controller = new AbortController();
   }
   close() {
     clearTimeout(this.timer);
     this.controller.abort();
     this.previous = null;
+    this.lastCapturedAtMs = undefined;
   }
   async update(inline = false) {
     const { signal } = this.controller;
@@ -119,7 +131,10 @@ class ScreenStream {
     }
   }
   async capture(signal, inline) {
+    const captureStartedAt = performance.now();
     let frame = await this.frame(this.continuous);
+    const captureMs = performance.now() - captureStartedAt;
+    this.metrics?.record("capture", captureMs);
     // Gemini's ordered content and tool responses accept an inline image.
     // This keeps a new observation tied to the exact request that needs it.
     if (inline && !signal.aborted) {
@@ -127,6 +142,7 @@ class ScreenStream {
         throw Error("Missing Gemini Live screen frame.");
       this.currentInterval = this.frameInterval;
       this.previous = frame;
+      this.lastCapturedAtMs = captureStartedAt;
       return frame.slice(jpeg.length);
     }
     if (signal.aborted || !frame) return;
@@ -157,6 +173,7 @@ class ScreenStream {
       throw Error("Gemini Live needs a JPEG screen frame.");
     this.send(frame.slice(jpeg.length));
     this.lastSent = performance.now();
+    this.lastCapturedAtMs = captureStartedAt;
     this.currentInterval = this.frameInterval;
     this.previous = frame;
   }
@@ -182,12 +199,22 @@ class Gemini {
     this.wire = (this.direct ? google : router)(
       key,
       this.model,
-      this.preferences,
+      withPersona(this.preferences, this.persona),
     );
     this.rate = this.wire.rate;
     this.seen = new Set();
+    this.revision = new InstructionRevision();
+    this.idempotency = new ToolIdempotencyCache();
+    this.metrics = new LatencyTracker();
+    this.transientEvents = new TransientEventRing();
     this.recentContext = [];
     this.reconnectAttempts = 0;
+    // Loft must never hear its own voice or repeat itself.
+    this.echo = new EchoGate();
+    this.deduper = new UtteranceDeduper();
+  }
+  metricsSummary() {
+    return this.metrics.summary();
   }
   rememberContext(role, text) {
     const clean = String(text || "")
@@ -357,6 +384,7 @@ class Gemini {
             {
               frameInterval: this.frameInterval,
               maxFrameInterval: this.maxFrameInterval,
+              metrics: this.metrics,
             },
           );
           if (this.streaming) this.startVideo();
@@ -412,6 +440,8 @@ class Gemini {
     if (this.closed || !this.ready) return;
     const data = Buffer.from(bytes);
     if (data.length !== this.rate / 25) return;
+    // Skip the speaker's echo: while Loft speaks, and for 350 ms after.
+    if (this.echo.shouldDropMic()) return;
     if (!this.streaming) {
       this.streaming = true;
       this.startVideo();
@@ -431,9 +461,12 @@ class Gemini {
   }
   begin() {
     this.turn?.controller.abort();
+    const planRevision = this.revision.bump();
     const turn = (this.turn = {
       rounds: 0,
       reply: "",
+      revision: planRevision,
+      startedAtMs: performance.now(),
       controller: new AbortController(),
     });
     this.loud = 0;
@@ -552,10 +585,11 @@ class Gemini {
     }
     if (e.audio?.length) {
       this.touchIdle();
+      this.echo.setSpeaking(true);
       for (const chunk of e.audio) this.audioOut?.(chunk, 24000);
     }
     if (e.delta) {
-      turn.reply += e.delta;
+      turn.reply = this.deduper.collapse(turn.reply + e.delta);
       this.rememberContext("assistant", turn.reply);
       this.status(turn.reply);
       // Audio playback can outlast the transcript by more than a second.
@@ -577,6 +611,7 @@ class Gemini {
       turn.controller.abort();
       this.turn = null;
       clearTimeout(this.timer);
+      this.echo.setSpeaking(false);
       this.done(turn.reply.trim() || "Done");
       this.renewIfIdle();
     }
@@ -588,7 +623,10 @@ class Gemini {
     this.connect().catch((err) => this.fail(err.message));
   }
   async execute(turn, calls) {
-    if (calls.every((c) => this.seen.has(c.id))) return;
+    if (calls.every((c) => this.seen.has(c.id))) {
+      this.metrics.recordIdempotencyHit();
+      return;
+    }
     const single = !!(turn.builtin || turn.target);
     if (single && turn.pending) return;
     if (turn.pending || turn.rounds + calls.length > 20)
@@ -708,12 +746,47 @@ class Gemini {
             ]);
         }
         let output = "";
+        const cached = this.idempotency.get(calls[i].id);
+        const staleCheck =
+          !skip && !cached && this.screen.lastCapturedAtMs !== undefined
+            ? checkFrameAge(input, this.screen.lastCapturedAtMs)
+            : null;
+        if (staleCheck) {
+          this.metrics.record("frameAgeAtDispatch", staleCheck.frameAgeMs);
+        }
         if (skip) {
           output =
             "This action already ran. The duplicate was skipped. Stop and wait for a new request.";
+        } else if (cached) {
+          this.metrics.recordIdempotencyHit();
+          output = cached.output;
+        } else if (!this.revision.isCurrent(turn.revision)) {
+          this.metrics.recordRevisionCancel();
+          output =
+            "Action cancelled before dispatch because a newer instruction arrived.";
+        } else if (staleCheck && !staleCheck.fresh) {
+          this.metrics.recordStaleReject();
+          this.transientEvents.push(
+            "stale_frame",
+            `frameAge=${staleCheck.frameAgeMs}ms > ${staleCheck.limitMs}ms`,
+          );
+          output = `Frame too old (${staleCheck.frameAgeMs}ms > ${staleCheck.limitMs}ms). Inspect the fresh screenshot before acting.`;
         } else {
           try {
+            validateToolStepsStrict(input);
+            const dispatchStartedAt = performance.now();
+            if (turn.startedAtMs) {
+              this.metrics.record(
+                "decision",
+                dispatchStartedAt - turn.startedAtMs,
+              );
+            }
             output = await this.act(input);
+            this.metrics.record(
+              "dispatch",
+              performance.now() - dispatchStartedAt,
+            );
+            this.idempotency.set(calls[i].id, output || "Executed");
           } catch (actErr) {
             if (
               turn.controller.signal.aborted ||
@@ -722,6 +795,7 @@ class Gemini {
             )
               throw actErr;
             const msg = String(actErr?.message || actErr);
+            this.transientEvents.push("tool_error", msg);
             recordError("gemini-live", "recoverable_tool_error", actErr, {
               model: this.model,
               callId: calls[i].id,
@@ -769,6 +843,7 @@ class Gemini {
     }
   }
   barge() {
+    this.echo.markSpeechEnded();
     this.audioStop?.();
     if (!this.turn) return;
     this.turn.controller.abort();
@@ -778,6 +853,7 @@ class Gemini {
     this.done("Listening…");
   }
   interrupt() {
+    this.echo.reset();
     this.audioStop?.();
     this.turn?.controller.abort();
     this.cancel();
@@ -805,6 +881,7 @@ class Gemini {
     this.finishConnect = null;
   }
   close() {
+    this.echo.reset();
     this.audioStop?.();
     this.turn?.controller.abort();
     this.closed = true;

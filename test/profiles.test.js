@@ -199,12 +199,12 @@ test("Google client uses carbon reasoning effort and supports per-turn dynamic r
   assert.equal(bodies[2].reasoning_effort, "medium");
 });
 
-test("Gemini wire uses 180ms silenceDurationMs and ScreenStream/idle auto-pause behave cleanly", async (t) => {
+test("Gemini wire uses 420ms silenceDurationMs and ScreenStream/idle auto-pause behave cleanly", async (t) => {
   const wire = googleWire("key", "gemini-4-live", "");
   assert.equal(
     wire.setup().setup.realtimeInputConfig.automaticActivityDetection
       .silenceDurationMs,
-    180,
+    420,
   );
 
   const sent = [];

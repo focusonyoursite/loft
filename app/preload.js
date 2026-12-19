@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld("sky", {
         "elevenLabs",
         "scope",
         "control",
+        "memorySync",
       ].includes(name)
     )
       return ipc.invoke(name, ...args);

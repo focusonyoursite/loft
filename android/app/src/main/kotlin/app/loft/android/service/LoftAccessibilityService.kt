@@ -18,20 +18,32 @@ import app.loft.android.core.ActionGuard
 import app.loft.android.core.AndroidKeystoreVault
 import app.loft.android.core.GuardOutcome
 import app.loft.android.core.LoftLog
+import app.loft.android.core.LoftMemoryStore
 import app.loft.android.core.LoftPrefs
 import app.loft.android.core.LoftStep
+import app.loft.android.core.MemorySyncManager
 import app.loft.android.core.NetworkMode
+import app.loft.android.engine.AddressStyle
 import app.loft.android.engine.AudioBridge
 import app.loft.android.engine.AudioFxSettings
 import app.loft.android.engine.CommandRouter
 import app.loft.android.engine.ControlSignal
+import app.loft.android.engine.EchoGate
 import app.loft.android.engine.FeedbackEngine
 import app.loft.android.engine.FeedbackKind
+import app.loft.android.engine.FrameAgeGate
+import app.loft.android.engine.InstructionRevision
 import app.loft.android.engine.LatencyPacer
+import app.loft.android.engine.LatencyTracker
+import app.loft.android.engine.PersonaPolicy
+import app.loft.android.engine.ReplyLanguage
 import app.loft.android.engine.RouteDecision
 import app.loft.android.engine.SpeechOutputEngine
 import app.loft.android.engine.SpeechWakewordController
+import app.loft.android.engine.ToolIdempotencyCache
+import app.loft.android.engine.TransientEventRing
 import app.loft.android.engine.VoiceForegroundNotifier
+import app.loft.android.engine.VoiceSignal
 import app.loft.android.providers.ChatCompletionsClient
 import app.loft.android.providers.ElevenLabsTtsClient
 import app.loft.android.providers.GeminiLiveClient
@@ -125,6 +137,36 @@ class LoftAccessibilityService : AccessibilityService() {
     private fun isSensorsHardBlocked(): Boolean =
         isManuallyQuit || (::prefs.isInitialized && prefs.privacyPaused)
 
+    private val instructionRevision = InstructionRevision()
+    private val toolIdempotency = ToolIdempotencyCache()
+    private val latencyTracker = LatencyTracker()
+    private val transientEvents = TransientEventRing()
+    private val echoGate = EchoGate(EchoGate.DEFAULT_COOLDOWN_MS)
+    private lateinit var memoryStore: LoftMemoryStore
+    private lateinit var memorySync: MemorySyncManager
+    private var lastCommandPrompt: String = ""
+
+    private fun buildCurrentPersonaDirective(): String {
+        if (!::prefs.isInitialized) return ""
+        val memBlock = if (::memoryStore.isInitialized) memoryStore.formatForPrompt(1200) else ""
+        return PersonaPolicy.buildDirective(
+            language = ReplyLanguage.fromId(prefs.replyLanguage),
+            addressStyle = AddressStyle.fromId(prefs.addressStyle),
+            memoryBlock = memBlock,
+        )
+    }
+
+    fun perfChipText(): String? = latencyTracker.summary().compactChipText
+
+    private fun logPerfSummaryIfNeeded(round: Int) {
+        val m = latencyTracker.summary()
+        if (m.decision.count == 0 && m.capture.count == 0) return
+        LoftLog.debug(
+            "perf",
+            "round=$round dec(p50=${m.decision.p50Ms},p95=${m.decision.p95Ms},p99=${m.decision.p99Ms}) cap(p95=${m.capture.p95Ms}) age(p95=${m.frameAgeAtDispatch.p95Ms}) stale=${m.staleRejects} revCancel=${m.revisionCancels} idem=${m.idempotencyHits} skip=${m.skippedUnchangedFrames}",
+        )
+    }
+
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         try {
             when (key) {
@@ -205,8 +247,23 @@ class LoftAccessibilityService : AccessibilityService() {
         tier2Executor = Tier2Executor(secretStore = vault)
         warmNetworkConnections()
         speechController = SpeechWakewordController(applicationContext)
-        speechOutput = SpeechOutputEngine(applicationContext, vault)
-        audioBridge = AudioBridge(applicationContext)
+        speechOutput = SpeechOutputEngine(applicationContext, vault).also {
+            it.echoGate = echoGate
+            it.replyLanguage = ReplyLanguage.fromId(prefs.replyLanguage)
+        }
+        audioBridge = AudioBridge(applicationContext).also {
+            it.echoGate = echoGate
+        }
+        memoryStore = LoftMemoryStore(File(filesDir, "loft-memory.json")).also { it.load() }
+        memorySync = MemorySyncManager(
+            context = applicationContext,
+            store = memoryStore,
+            secretStore = vault,
+            networkModeProvider = {
+                prefs.networkModeOverride ?: ProfileCatalog.resolve(prefs.selectedProfileId).networkMode
+            },
+            mutedProvider = { isSensorsHardBlocked() },
+        ).also { if (!isSensorsHardBlocked()) it.start() }
         feedbackEngine = FeedbackEngine(applicationContext, audioBridge)
         lastSelectedProfileId = prefs.selectedProfileId
         syncAudioPreferences()
@@ -284,6 +341,13 @@ class LoftAccessibilityService : AccessibilityService() {
                     markUserInteraction()
                     quitLoft()
                 },
+                onFullQuit = {
+                    markUserInteraction()
+                    fullQuitLoft()
+                },
+                onHoldTickHaptic = {
+                    triggerHapticOnly(FeedbackKind.DONE)
+                },
                 onLongPressHaptic = {
                     triggerHapticOnly(FeedbackKind.APPROVAL)
                 },
@@ -294,6 +358,7 @@ class LoftAccessibilityService : AccessibilityService() {
             overlayBar.attach(this)
             overlayBar.applyTheme(prefs.appThemeId)
             overlayBar.setPrivacyPaused(prefs.privacyPaused)
+            overlayBar.setFocusModeOverlaySuppressed(ServiceBridge.focusOverlaySuppressed.value)
             val initialVisible = prefs.overlayVisible
             overlayBar.setVisible(initialVisible)
             ServiceBridge.updateOverlayVisibility(initialVisible)
@@ -343,6 +408,10 @@ class LoftAccessibilityService : AccessibilityService() {
         if (event == null || isSensorsHardBlocked()) return
         try {
             val status = ServiceBridge.status.value
+            if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && !status.isSecureWindow) {
+                val msg = event.text.joinToString(" ").trim()
+                if (msg.isNotEmpty()) transientEvents.push("toast", LoftLog.sanitize(msg))
+            }
 
             val root = try {
                 rootInActiveWindow
@@ -514,6 +583,34 @@ class LoftAccessibilityService : AccessibilityService() {
         LoftLog.info("privacy", "Loft cleanly quit without disableSelf(); AccessibilityService stays enabled")
     }
 
+    /**
+     * Full shutdown: same teardown as [quitLoft], then asks Android to switch the AccessibilityService
+     * off. The user has to re-enable Loft in system settings afterwards.
+     */
+    fun fullQuitLoft() {
+        quitLoft()
+        if (::prefs.isInitialized) {
+            // quitLoft() hides the bar; make sure it comes back after the user re-enables Loft.
+            prefs.overlayVisible = true
+        }
+        LoftLog.info("privacy", "Full quit requested; disabling AccessibilityService via disableSelf()")
+        try {
+            disableSelf()
+        } catch (t: Throwable) {
+            LoftLog.warn("a11y", "disableSelf failed: ${t.javaClass.simpleName}")
+        }
+    }
+
+    /** Hides the floating bar while FocusMode is on screen; never touches persisted `overlayVisible`. */
+    fun setFocusModeOverlaySuppressed(suppressed: Boolean) {
+        if (!::overlayBar.isInitialized) return
+        try {
+            overlayBar.setFocusModeOverlaySuppressed(suppressed)
+        } catch (t: Throwable) {
+            LoftLog.warn("overlay", "setFocusModeOverlaySuppressed failed: ${t.javaClass.simpleName}")
+        }
+    }
+
     fun onUserReopenedApp() {
         restoreFromManualQuit("App geopend")
     }
@@ -595,6 +692,9 @@ class LoftAccessibilityService : AccessibilityService() {
 
         approvalOverlay.dismiss(reason)
         ServiceBridge.clearUndo()
+        instructionRevision.bump()
+        TurboLiveProjectionService.stop(this)
+        if (::memorySync.isInitialized) memorySync.stop()
 
         if (latchMute) {
             geminiLiveClient.hardMute(reason)
@@ -620,6 +720,7 @@ class LoftAccessibilityService : AccessibilityService() {
         if (::speechOutput.isInitialized) speechOutput.setMuted(false)
         voiceForegroundNotifier.setMuted(false)
         FocusModeBridge.setMuted(false)
+        if (::memorySync.isInitialized && !isSensorsHardBlocked()) memorySync.start()
         warmNetworkConnections()
     }
 
@@ -978,6 +1079,57 @@ class LoftAccessibilityService : AccessibilityService() {
         }
 
         commandInFlight = true
+        val planRev = instructionRevision.bump()
+        LoftLog.trace("revision", "Instruction revision bumped to $planRev")
+        if (::speechOutput.isInitialized && ::prefs.isInitialized) {
+            speechOutput.replyLanguage = ReplyLanguage.fromId(prefs.replyLanguage)
+        }
+        when (val signal = CommandRouter.matchVoiceSignal(cleanInput)) {
+            is VoiceSignal.Remember -> {
+                val saved = if (::memoryStore.isInitialized) memoryStore.remember(signal.text) else null
+                val reply = if (saved != null) "Onthouden: ${saved.text}" else "Dat kan ik niet veilig opslaan."
+                commandInFlight = false
+                val nm = prefs.networkModeOverride ?: ProfileCatalog.resolve(prefs.selectedProfileId).networkMode
+                speakFeedback(reply, nm)
+                return StepExecutionResult.Executed
+            }
+            is VoiceSignal.Forget -> {
+                val count = if (::memoryStore.isInitialized) memoryStore.forget(signal.query) else 0
+                val reply = if (count > 0) "Vergeten." else "Niet gevonden in het geheugen."
+                commandInFlight = false
+                val nm = prefs.networkModeOverride ?: ProfileCatalog.resolve(prefs.selectedProfileId).networkMode
+                speakFeedback(reply, nm)
+                return StepExecutionResult.Executed
+            }
+            VoiceSignal.WhatDoYouKnow -> {
+                val facts = if (::memoryStore.isInitialized) memoryStore.activeFacts() else emptyList()
+                val reply = if (facts.isEmpty()) "Nog niets opgeslagen." else facts.take(3).joinToString("; ") { it.text }
+                commandInFlight = false
+                val nm = prefs.networkModeOverride ?: ProfileCatalog.resolve(prefs.selectedProfileId).networkMode
+                speakFeedback(reply, nm)
+                return StepExecutionResult.Executed
+            }
+            VoiceSignal.Retry -> {
+                val prev = lastCommandPrompt
+                if (prev.isNotEmpty() && prev != cleanInput) {
+                    commandInFlight = false
+                    return handleCommand(prev)
+                }
+            }
+            VoiceSignal.Skip -> {
+                commandInFlight = false
+                val nm = prefs.networkModeOverride ?: ProfileCatalog.resolve(prefs.selectedProfileId).networkMode
+                speakFeedback("Oké, overgeslagen.", nm)
+                return StepExecutionResult.Executed
+            }
+            VoiceSignal.Continue -> Unit
+            null -> Unit
+        }
+        lastCommandPrompt = cleanInput
+        if (::memoryStore.isInitialized) {
+            memoryStore.addTurn("user", cleanInput)
+            memoryStore.setActiveGoal(cleanInput)
+        }
         markConversationActivity()
         // 0ms perceived acknowledgement: instant tactile pulse + immediate listening/looking state.
         triggerHapticOnly(FeedbackKind.WAKE)
@@ -1129,19 +1281,32 @@ class LoftAccessibilityService : AccessibilityService() {
             scheduleAutoFocusCheck()
 
             val captureEdge = LatencyPacer.captureMaxEdge(isDeep)
+            val captureStartedNanos = System.nanoTime()
+            var capturedAtNanos = 0L
             val screenshotBase64 = if (effectiveNetworkMode != NetworkMode.AIR_GAPPED &&
                 !currentSnapshot.isSecure &&
                 profile.supportsVision
             ) {
-                when (val frame = captureFrame(maxEdge = captureEdge)) {
-                    is CaptureResult.Success -> Base64.getEncoder().encodeToString(frame.jpegBytes)
-                    else -> null
+                val turboSlot = TurboLiveProjectionService.latestFrame.value
+                if (TurboLiveProjectionService.active.value && turboSlot != null) {
+                    capturedAtNanos = turboSlot.capturedAtNanos
+                    Base64.getEncoder().encodeToString(turboSlot.jpegBytes)
+                } else {
+                    when (val frame = captureFrame(maxEdge = captureEdge)) {
+                        is CaptureResult.Success -> {
+                            capturedAtNanos = frame.capturedAtNanos
+                            latencyTracker.record("capture", (System.nanoTime() - captureStartedNanos) / 1_000_000L)
+                            Base64.getEncoder().encodeToString(frame.jpegBytes)
+                        }
+                        else -> null
+                    }
                 }
             } else {
                 null
             }
 
             val epochBeforeRequest = ServiceBridge.status.value.epoch
+            val revBeforeRequest = instructionRevision.current
             val roundStartMs = System.currentTimeMillis()
             val pacerSeed = roundStartMs.toInt()
             var fillerSpoken = false
@@ -1186,6 +1351,7 @@ class LoftAccessibilityService : AccessibilityService() {
                     screenshotBase64Jpeg = screenshotBase64,
                     audioBase64Wav = currentAudio,
                     customBaseUrl = customBaseUrl,
+                    personaDirective = buildCurrentPersonaDirective(),
                 )
             } finally {
                 pacerJob.cancel()
@@ -1194,11 +1360,30 @@ class LoftAccessibilityService : AccessibilityService() {
                 }
             }
 
-            // Abort immediately if Stop or a new session changed epoch while the model was thinking.
-            if (!coroutineContext.isActive || ServiceBridge.status.value.epoch != epochBeforeRequest) {
-                LoftLog.info("tier2", "Discarded Tier 2 round $round result after session stop/change")
-                return StepExecutionResult.Failed("Gestopt tijdens wachten op AI.")
+            // Abort immediately if Stop, a newer instruction revision, or session change happened.
+            if (!coroutineContext.isActive ||
+                ServiceBridge.status.value.epoch != epochBeforeRequest ||
+                !instructionRevision.isCurrent(revBeforeRequest)
+            ) {
+                if (!instructionRevision.isCurrent(revBeforeRequest)) {
+                    latencyTracker.recordRevisionCancel()
+                }
+                LoftLog.info("tier2", "Discarded Tier 2 round $round result after session stop/revision change")
+                return StepExecutionResult.Failed("Gestopt door nieuwere opdracht.")
             }
+            latencyTracker.record("decision", (System.currentTimeMillis() - roundStartMs).coerceAtLeast(0L))
+            if (result is Tier2Result.ActionPlan && result.steps.isNotEmpty() && capturedAtNanos > 0L) {
+                val actionNames = result.steps.map { it.javaClass.simpleName }
+                val ageCheck = FrameAgeGate.check(actionNames, capturedAtNanos)
+                latencyTracker.record("frameAgeAtDispatch", ageCheck.frameAgeMs)
+                if (!ageCheck.fresh) {
+                    latencyTracker.recordStaleReject()
+                    LoftLog.warn("guard", "Stale frame rejected (${ageCheck.frameAgeMs}ms > ${ageCheck.limitMs}ms) — replanning")
+                    logPerfSummaryIfNeeded(round)
+                    return StepExecutionResult.Failed("Schermbeeld was verouderd (${ageCheck.frameAgeMs}ms). Probeer opnieuw.")
+                }
+            }
+            logPerfSummaryIfNeeded(round)
 
             when (result) {
                 is Tier2Result.ActionPlan -> {
@@ -1589,6 +1774,7 @@ class LoftAccessibilityService : AccessibilityService() {
                 apiKey = apiKey,
                 model = model,
                 networkMode = networkMode,
+                personaDirective = buildCurrentPersonaDirective(),
                 listener = object : GeminiLiveClient.Listener {
                     override fun onSetupComplete() {
                         serviceScope.launch {
@@ -1726,13 +1912,31 @@ class LoftAccessibilityService : AccessibilityService() {
 
     private fun startLiveFrameLoop() {
         liveFrameJob?.cancel()
+        TurboLiveProjectionService.onFrameListener = { slot ->
+            if (liveSessionActive && geminiLiveClient.isConnected() && !ServiceBridge.status.value.isSecureWindow) {
+                geminiLiveClient.sendScreenFrameJpeg(slot.jpegBytes)
+            }
+        }
         liveFrameJob = serviceScope.launch {
             while (isActive && liveSessionActive && geminiLiveClient.isConnected()) {
+                if (TurboLiveProjectionService.active.value) {
+                    delay(500L)
+                    continue
+                }
                 val status = ServiceBridge.status.value
                 if (!status.isSecureWindow) {
-                    val frame = captureFrame(maxEdge = 1024)
-                    if (frame is CaptureResult.Success && liveSessionActive) {
-                        geminiLiveClient.sendScreenFrameJpeg(frame.jpegBytes)
+                    val frame = capturer.capture(
+                        service = this@LoftAccessibilityService,
+                        isSecureWindow = status.isSecureWindow,
+                        maxEdge = LatencyPacer.FAST_CAPTURE_MAX_EDGE,
+                        skipUnchanged = true,
+                    )
+                    when (frame) {
+                        is CaptureResult.Success -> if (liveSessionActive) {
+                            geminiLiveClient.sendScreenFrameJpeg(frame.jpegBytes)
+                        }
+                        is CaptureResult.Unchanged -> latencyTracker.recordSkippedFrame()
+                        else -> Unit
                     }
                 }
                 delay(1_050L)
@@ -1741,6 +1945,7 @@ class LoftAccessibilityService : AccessibilityService() {
     }
 
     private fun stopLiveSession(reason: String) {
+        TurboLiveProjectionService.onFrameListener = null
         liveSessionActive = false
         manualMicActive = false
         liveFrameJob?.cancel()

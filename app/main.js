@@ -26,6 +26,7 @@ if (waylandOnly && !wayland) {
 }
 
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
@@ -130,6 +131,9 @@ const {
   isTypingInScope,
 } = require("./scope");
 const { parseSessionCommand, SessionControl } = require("./session-control");
+const { createMemoryStore } = require("./memory-store");
+const { LanMemoryTransport } = require("./memory-sync");
+const { buildPersonaDirective } = require("./persona");
 const { Speech } = require("./speech");
 const { Visibility, watchActiveWindow } = require("./visibility");
 const { Guard, needsReview } = require("./controls/guard");
@@ -227,6 +231,9 @@ function enterPrivacyPause() {
   }
   privacyPause.enter();
   turnLog.info("Privacy pause enabled — muting all inputs and sensors");
+  try {
+    memorySync?.stop();
+  } catch {}
   for (const [id, resolveReq] of [...requests.entries()]) {
     requests.delete(id);
     resolveReq(null, tr(PRIVACY_PAUSE_MESSAGE));
@@ -344,6 +351,44 @@ const relaunch =
 const providerEnv = relaunch ? {} : takeProviderEnvironment(process.env);
 const mac = process.platform === "darwin";
 const sessionControl = new SessionControl();
+let memoryStore = null;
+let memorySync = null;
+const memoryPeerKeys = new Map();
+function ensureMemoryStore() {
+  if (!memoryStore) {
+    const memFile = configPath
+      ? path.join(path.dirname(configPath), "loft-memory.json")
+      : null;
+    memoryStore = createMemoryStore({
+      file: memFile,
+      logger: turnLog,
+    });
+  }
+  return memoryStore;
+}
+function ensureMemorySync() {
+  if (!memorySync) {
+    memorySync = new LanMemoryTransport({
+      store: ensureMemoryStore(),
+      deviceName: os.hostname() || "Loft Desktop",
+      getPeerKeys: () => Object.fromEntries(memoryPeerKeys),
+      savePeerKey: (id, keyHex) => memoryPeerKeys.set(id, keyHex),
+      isAllowed: () => {
+        if (privacyPause.active) return false;
+        const m = networkGate.status?.().mode;
+        return m !== "air-gapped" && m !== "local-only";
+      },
+    });
+  }
+  return memorySync;
+}
+function currentPersona() {
+  return {
+    replyLanguage: config.replyLanguage || "nl",
+    addressStyle: config.addressStyle || "informal",
+    memoryBlock: ensureMemoryStore().formatForPrompt(1200),
+  };
+}
 let lastLogicalBarSize = { ...compact },
   activeScope = { kind: "desktop" },
   lastExternalWindow = null,
@@ -857,6 +902,12 @@ function settings() {
     hears: hearsDirectly() ? "ai" : "here",
     language: languageCode(config.language),
     languages: languageCatalog(),
+    replyLanguage: config.replyLanguage || "nl",
+    addressStyle: config.addressStyle || "informal",
+    handsFree: config.handsFree !== false,
+    memorySync: memorySync
+      ? memorySync.status()
+      : { state: "unpaired", peerCount: 0, port: 0, pairingCode: null },
     preferences: config.preferences || "",
     slow: !!config.slow,
     reviewMode: reviewMode(),
@@ -2251,6 +2302,7 @@ function emitTelemetry(scaleOverride) {
       tr,
     }),
     privacyPaused: privacyPause.active,
+    perf: live?.metricsSummary?.() || null,
   };
   ui("telemetry", snap);
 }
@@ -2693,6 +2745,17 @@ function finish(message, kind = "done") {
   doingNow = "";
   paused = kind === "paused";
   if (paused) sessionControl.clearGuidance();
+  if (message && !["paused"].includes(kind)) {
+    try {
+      ensureMemoryStore().addTurn(
+        kind === "notice" ? "tool" : "assistant",
+        String(message).slice(0, 300),
+      );
+      if (kind === "notice") {
+        ensureMemoryStore().setLastError(String(message).slice(0, 200));
+      }
+    } catch {}
+  }
   end(kind, message);
   if (["done", "reply"].includes(kind) && activeSpeechOutput() === "elevenlabs")
     void speakWithElevenLabs(message);
@@ -3336,7 +3399,12 @@ function connect() {
     audioEnabled: !!config.routerAudio,
     localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
-    preferences: [languageInstructions(config.language), config.preferences]
+    persona: currentPersona(),
+    preferences: [
+      buildPersonaDirective(currentPersona()),
+      languageInstructions(config.language),
+      config.preferences,
+    ]
       .filter(Boolean)
       .join("\n"),
     cancel,
@@ -3396,6 +3464,28 @@ function connect() {
 ipcMain.handle("settings", async () => {
   await refreshEncryptionAvailable();
   return settings();
+});
+ipcMain.handle("memorySync", async (event, action = "status") => {
+  if (event.sender !== bar?.webContents) return null;
+  const sync = ensureMemorySync();
+  if (action === "pair") {
+    await sync.start();
+    const code = sync.beginPairing();
+    turnLog.info("LAN memory pairing code generated", {
+      port: sync.port,
+      active: Boolean(code),
+    });
+    return sync.status();
+  }
+  if (action === "clearPairing") {
+    sync.clearPairing();
+    return sync.status();
+  }
+  if (action === "clearMemory") {
+    ensureMemoryStore().clear();
+    return sync.status();
+  }
+  return sync.status();
 });
 const links = {
   openai: "https://platform.openai.com/api-keys",

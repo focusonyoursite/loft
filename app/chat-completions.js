@@ -2,8 +2,13 @@ const { conversation } = require("./conversation");
 const { Speech, noTranscript } = require("./speech");
 const { readMessage, IncompleteResponseError } = require("./chat-stream");
 const { instructions } = require("./realtime");
+const { withPersona } = require("./persona");
 const { tool, validate, LocalCommands } = require("./commands");
 const { createLogger, sanitizeUrl, formatError } = require("./logger");
+const {
+  ToolIdempotencyCache,
+  validateToolStepsStrict,
+} = require("./control-plane");
 
 const log = createLogger("chat");
 
@@ -63,6 +68,7 @@ function requestFailure(error) {
 class ChatCompletions {
   constructor(key, callbacks, request = fetch) {
     Object.assign(this, callbacks);
+    this.idempotency = new ToolIdempotencyCache();
     this.shortcuts ??= new LocalCommands();
     this.key = key;
     this.request = request;
@@ -133,9 +139,18 @@ class ChatCompletions {
         audio = null;
       }
       const dialogue =
-        !audio && conversation(text, this.history, this.preferences);
+        !audio &&
+        conversation(
+          text,
+          this.history,
+          withPersona(this.preferences, this.persona),
+        );
       const messages = dialogue || [
-        { role: "system", content: instructions + "\n" + this.preferences },
+        {
+          role: "system",
+          content:
+            instructions + "\n" + withPersona(this.preferences, this.persona),
+        },
         ...this.history,
       ];
       const prompt = audio
@@ -290,21 +305,32 @@ class ChatCompletions {
           });
           throw Error("Invalid tool arguments from " + label + ".");
         }
-        const steps = validate(parsed?.steps);
-        const actStart = Date.now();
-        log.info("Executing tool steps", {
-          step: i + 1,
-          provider: label,
-          tool: call.function.name,
-          stepCount: steps.length,
-        });
-        const result = await this.act(steps);
-        log.info("Tool steps completed", {
-          step: i + 1,
-          provider: label,
-          ms: Date.now() - actStart,
-          resultPreview: String(result || "Executed").slice(0, 120),
-        });
+        const steps = validateToolStepsStrict(validate(parsed?.steps));
+        const cachedOutcome = this.idempotency?.get(call.id);
+        let result;
+        if (cachedOutcome) {
+          log.info("Skipped duplicate tool execution (idempotency cache)", {
+            provider: label,
+            callId: call.id,
+          });
+          result = cachedOutcome.output;
+        } else {
+          const actStart = Date.now();
+          log.info("Executing tool steps", {
+            step: i + 1,
+            provider: label,
+            tool: call.function.name,
+            stepCount: steps.length,
+          });
+          result = await this.act(steps);
+          this.idempotency?.set(call.id, result || "Executed");
+          log.info("Tool steps completed", {
+            step: i + 1,
+            provider: label,
+            ms: Date.now() - actStart,
+            resultPreview: String(result || "Executed").slice(0, 120),
+          });
+        }
         if (turn.signal.aborted) return;
         messages.at(-1).content.splice(1);
         messages.push(message, {

@@ -477,11 +477,12 @@ class OverlayStateTest {
 
     @Test
     fun privacyPausedStateOverridesStatusClearsActiveInputsAndUpdatesIconSubmenu() {
-        assertEquals(2_000L, OverlayUiState.ICON_LONG_PRESS_MS)
+        assertEquals(600L, OverlayUiState.ICON_LONG_PRESS_MS)
+        assertEquals(100L, OverlayUiState.ICON_HOLD_TICK_MS)
         assertEquals("privacy_paused", LoftPrefs.KEY_PRIVACY_PAUSED)
 
         val activeMenu = OverlayUiState.iconMenuItems(privacyPaused = false)
-        assertEquals(2, activeMenu.size)
+        assertEquals(3, activeMenu.size)
         assertEquals(LoftIconMenuAction.PRIVACY_PAUSE, activeMenu[0].action)
         assertEquals("Privacy-pauze", activeMenu[0].title)
         assertEquals("Alles uit", activeMenu[0].subtitle)
@@ -490,12 +491,17 @@ class OverlayStateTest {
         assertEquals("Sluit Loft", activeMenu[1].title)
         assertEquals("Accessibility blijft aan", activeMenu[1].subtitle)
         assertTrue(activeMenu[1].destructive)
+        assertEquals(LoftIconMenuAction.FULL_QUIT, activeMenu[2].action)
+        assertEquals("Volledig afsluiten", activeMenu[2].title)
+        assertEquals("Schakelt Accessibility uit", activeMenu[2].subtitle)
+        assertTrue(activeMenu[2].destructive)
 
         val pausedMenu = OverlayUiState.iconMenuItems(privacyPaused = true)
-        assertEquals(2, pausedMenu.size)
+        assertEquals(3, pausedMenu.size)
         assertEquals(LoftIconMenuAction.RESUME_LOFT, pausedMenu[0].action)
         assertEquals("Hervat Loft", pausedMenu[0].title)
         assertFalse(pausedMenu[0].destructive)
+        assertEquals(LoftIconMenuAction.FULL_QUIT, pausedMenu[2].action)
         assertEquals(LoftIconMenuAction.QUIT_LOFT, pausedMenu[1].action)
         assertEquals("Accessibility blijft aan", pausedMenu[1].subtitle)
         assertTrue(pausedMenu[1].destructive)

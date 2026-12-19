@@ -48,6 +48,11 @@ object ServiceBridge {
     private val _status = MutableStateFlow(ServiceStatus())
     val status: StateFlow<ServiceStatus> = _status.asStateFlow()
 
+    private val _focusOverlaySuppressed = MutableStateFlow(false)
+
+    /** True while FocusMode covers the screen; the floating bar hides without changing `overlayVisible`. */
+    val focusOverlaySuppressed: StateFlow<Boolean> = _focusOverlaySuppressed.asStateFlow()
+
     @Volatile
     private var serviceRef: WeakReference<LoftAccessibilityService>? = null
 
@@ -72,6 +77,7 @@ object ServiceBridge {
 
     fun detachService() {
         serviceRef = null
+        _focusOverlaySuppressed.value = false
         synchronized(undoLock) {
             pendingUndoCallback = null
         }
@@ -223,6 +229,11 @@ object ServiceBridge {
                 if (current.pendingUndo == null) current else current.copy(pendingUndo = null)
             }
         }
+    }
+
+    fun setFocusModeOverlaySuppressed(suppressed: Boolean) {
+        _focusOverlaySuppressed.value = suppressed
+        currentService()?.setFocusModeOverlaySuppressed(suppressed)
     }
 
     fun toggleOverlayVisibility(): Boolean {

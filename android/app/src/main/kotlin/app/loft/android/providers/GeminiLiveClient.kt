@@ -112,6 +112,7 @@ class GeminiLiveClient(
         listener: Listener,
         systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
         resumptionHandle: String? = null,
+        personaDirective: String = "",
     ) {
         if (mutedFlag.get()) {
             LoftLog.debug(TAG, "GeminiLiveClient.connect rejected: muted")
@@ -127,7 +128,12 @@ class GeminiLiveClient(
         require(cleanKey.isNotEmpty()) { "Google API key cannot be empty." }
 
         val normalizedModel = normalizeModelName(model)
-        val setupPayload = buildSetupPayload(normalizedModel, systemPrompt, resumptionHandle)
+        val effectivePrompt = if (personaDirective.isBlank()) {
+            systemPrompt
+        } else {
+            "$systemPrompt\n\n$personaDirective"
+        }
+        val setupPayload = buildSetupPayload(normalizedModel, effectivePrompt, resumptionHandle)
 
         synchronized(lock) {
             if (mutedFlag.get()) {
@@ -352,7 +358,7 @@ class GeminiLiveClient(
                 "outputAudioTranscription" to emptyMap<String, Any?>(),
                 "realtimeInputConfig" to linkedMapOf(
                     "automaticActivityDetection" to linkedMapOf(
-                        "silenceDurationMs" to 180,
+                        "silenceDurationMs" to 420,
                     ),
                 ),
                 "contextWindowCompression" to linkedMapOf(

@@ -54,6 +54,12 @@ class SpeechOutputEngine(
     val isMuted: Boolean
         get() = mutedFlag.get()
 
+    @Volatile
+    var echoGate: EchoGate? = null
+
+    @Volatile
+    var replyLanguage: ReplyLanguage = ReplyLanguage.DEFAULT
+
     /**
      * Latches or clears the privacy hard-mute guard across Android TTS and the internal ElevenLabs
      * AudioBridge. Enabling mute immediately stops all playback and releases hardware audio FX.
@@ -164,18 +170,33 @@ class SpeechOutputEngine(
                 return
             }
 
-            TtsRouteAction.USE_ANDROID_TTS -> speakWithAndroidTts(cleanText)
+            TtsRouteAction.USE_ANDROID_TTS -> {
+                echoGate?.setSpeaking(true)
+                try {
+                    speakWithAndroidTts(cleanText)
+                } finally {
+                    echoGate?.setSpeaking(false)
+                }
+            }
 
-            TtsRouteAction.USE_ELEVENLABS -> speakWithElevenLabs(
-                text = cleanText,
-                apiKey = elevenLabsKey,
-                networkMode = networkMode,
-            )
+            TtsRouteAction.USE_ELEVENLABS -> {
+                echoGate?.setSpeaking(true)
+                try {
+                    speakWithElevenLabs(
+                        text = cleanText,
+                        apiKey = elevenLabsKey,
+                        networkMode = networkMode,
+                    )
+                } finally {
+                    echoGate?.setSpeaking(false)
+                }
+            }
         }
     }
 
     fun stop() {
         val wasSpeaking = speaking.getAndSet(false)
+        echoGate?.markSpeechEnded()
         activeSpokenText = ""
         try {
             textToSpeech?.stop()
@@ -275,12 +296,13 @@ class SpeechOutputEngine(
 
     private fun configureAndroidTts(tts: TextToSpeech) {
         try {
+            val preferredTag = replyLanguage.localeTag
+            val preferred = preferredTag?.let { Locale.forLanguageTag(it) }
             val dutch = Locale.forLanguageTag("nl-NL")
-            val nlAvail = tts.isLanguageAvailable(dutch)
-            val chosenLocale = if (nlAvail >= TextToSpeech.LANG_AVAILABLE) {
-                dutch
-            } else {
-                Locale.getDefault()
+            val chosenLocale = when {
+                preferred != null && tts.isLanguageAvailable(preferred) >= TextToSpeech.LANG_AVAILABLE -> preferred
+                tts.isLanguageAvailable(dutch) >= TextToSpeech.LANG_AVAILABLE -> dutch
+                else -> Locale.getDefault()
             }
             tts.language = chosenLocale
             tts.setSpeechRate(ANDROID_SPEECH_RATE)

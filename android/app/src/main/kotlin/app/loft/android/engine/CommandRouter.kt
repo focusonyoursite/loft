@@ -14,6 +14,15 @@ enum class ControlSignal {
     RESUME_LOFT,
 }
 
+sealed interface VoiceSignal {
+    data object Retry : VoiceSignal
+    data object Continue : VoiceSignal
+    data object Skip : VoiceSignal
+    data class Remember(val text: String) : VoiceSignal
+    data class Forget(val query: String) : VoiceSignal
+    data object WhatDoYouKnow : VoiceSignal
+}
+
 /**
  * Result of routing a user command through Loft's 3-Tier Speed Engine.
  */
@@ -43,6 +52,36 @@ sealed interface RouteDecision {
 object CommandRouter {
     private const val MAX_LABEL_LENGTH = 96
     private const val MAX_APP_QUERY_LENGTH = 48
+
+    private val REMEMBER_REGEX = Regex(
+        """^(?:loft\s+|hey\s+loft\s+)?(?:onthoud\s+dat|remember\s+that|onthoud|remember)\s+(.+)$""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val FORGET_REGEX = Regex(
+        """^(?:loft\s+|hey\s+loft\s+)?(?:vergeet\s+dat|vergeet|forget\s+that|forget)\s+(.+)$""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    fun matchVoiceSignal(rawInput: String): VoiceSignal? {
+        val clean = rawInput.trim().replace(Regex("""\s+"""), " ")
+        if (clean.isEmpty()) return null
+        val lower = clean.lowercase().trimEnd('.', '!', '?')
+        return when (lower) {
+            "opnieuw", "probeer opnieuw", "nog een keer", "try again", "retry" -> VoiceSignal.Retry
+            "verder", "ga verder", "doorgaan", "continue" -> VoiceSignal.Continue
+            "sla over", "overslaan", "skip", "skip that" -> VoiceSignal.Skip
+            "wat weet je nog", "wat heb je onthouden", "what do you remember" -> VoiceSignal.WhatDoYouKnow
+            else -> {
+                REMEMBER_REGEX.matchEntire(clean)?.groupValues?.getOrNull(1)?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { return VoiceSignal.Remember(it) }
+                FORGET_REGEX.matchEntire(clean)?.groupValues?.getOrNull(1)?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { return VoiceSignal.Forget(it) }
+                null
+            }
+        }
+    }
     private const val MAX_APP_QUERY_WORDS = 3
     private const val COMPLEX_PROMPT_MIN_CHARS = 140
     private const val COMPLEX_PROMPT_MIN_WORDS = 24

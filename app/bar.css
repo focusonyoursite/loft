@@ -40,6 +40,37 @@
 #command img:active {
   cursor: grabbing;
 }
+.icon-wrap {
+  -webkit-app-region: no-drag;
+  display: inline-flex;
+  flex: none;
+  position: relative;
+}
+.icon-ring {
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  transform: rotate(-90deg);
+  width: 100%;
+}
+.icon-ring circle {
+  fill: none;
+  stroke: var(--color-sky);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+.icon-wrap.holding .icon-ring circle {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 600ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-wrap.holding .icon-ring circle {
+    transition: none;
+  }
+}
 #bar.privacy-paused #command img {
   box-shadow: 0 0 0 2px var(--color-warn);
   filter: grayscale(0.7);

@@ -3,7 +3,13 @@
 // physical mouse/keyboard/bar focus never auto-pause while focus/target checks stay intact.
 
 const PRIVACY_PAUSE_MESSAGE = "Privacy pause · All sensors off";
-const ICON_LONG_PRESS_MS = 2000;
+const ICON_LONG_PRESS_MS = 600;
+const ICON_MENU_ACTIONS = Object.freeze({
+  PRIVACY_PAUSE: "privacyPause",
+  RESUME: "privacyResume",
+  SOFT_CLOSE: "softClose",
+  FULL_QUIT: "fullQuit",
+});
 const ICON_DRAG_THRESHOLD_PX = 6;
 
 function evaluatePhysicalTakeover() {
@@ -13,6 +19,16 @@ function evaluatePhysicalTakeover() {
     typing: false,
     barFocused: false,
   };
+}
+
+// What the Loft mark menu offers: Close keeps Loft in the tray, Quit completely
+// ends the process.
+function iconMenuActions(privacyPaused) {
+  return [
+    privacyPaused ? ICON_MENU_ACTIONS.RESUME : ICON_MENU_ACTIONS.PRIVACY_PAUSE,
+    ICON_MENU_ACTIONS.SOFT_CLOSE,
+    ICON_MENU_ACTIONS.FULL_QUIT,
+  ];
 }
 
 class PrivacyPauseController {
@@ -60,6 +76,8 @@ class PrivacyPauseController {
 module.exports = {
   PRIVACY_PAUSE_MESSAGE,
   ICON_LONG_PRESS_MS,
+  ICON_MENU_ACTIONS,
+  iconMenuActions,
   ICON_DRAG_THRESHOLD_PX,
   evaluatePhysicalTakeover,
   PrivacyPauseController,

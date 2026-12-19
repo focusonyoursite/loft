@@ -8,6 +8,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.projection.MediaProjectionManager
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -19,6 +20,7 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,6 +33,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,6 +68,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -88,6 +92,7 @@ import app.loft.android.providers.ProviderProfile
 import app.loft.android.service.ControlOwner
 import app.loft.android.service.ServiceBridge
 import app.loft.android.service.ServiceStatus
+import app.loft.android.service.TurboLiveProjectionService
 import app.loft.android.service.UiTreeFilter
 import app.loft.android.ui.ConsoleLogCard
 import app.loft.android.ui.ConsoleSystemInfo
@@ -951,6 +956,7 @@ private fun LoftDashboardScreen(
         accessibilityConnected = accessibilityEnabled,
         wakewordPhrase = wakewordPhrase,
         wakewordEnabled = wakewordEnabled,
+        perfSummary = ServiceBridge.currentService()?.perfChipText(),
     )
 
     val buildExportText: () -> String = {
@@ -991,6 +997,10 @@ private fun LoftDashboardScreen(
                     onResumeLoft = { onPrivacyPauseToggle(false) },
                 )
             }
+
+            TurboLiveStreamCard(
+                privacyPaused = privacyPaused,
+            )
 
             HeroStatusControlCard(
                 status = status,
@@ -1301,6 +1311,62 @@ private fun ThemeQuickStrip(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TurboLiveStreamCard(
+    privacyPaused: Boolean,
+) {
+    val context = LocalContext.current
+    val turboActive by TurboLiveProjectionService.active.collectAsState()
+    val consentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK && result.data != null && !privacyPaused) {
+            TurboLiveProjectionService.start(context, result.resultCode, result.data!!)
+        }
+    }
+
+    LoftCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = if (turboActive) "Turbo Live actief (2–4 fps)" else "Turbo Live (opt-in)",
+                    color = LoftTokens.Text,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = if (turboActive) {
+                        "Diff-gestuurde MediaProjection stroomt live frames."
+                    } else {
+                        "Standaard: takeScreenshot + FrameDiff (0 popups). Zet aan voor snellere 2–4 fps stream."
+                    },
+                    color = LoftTokens.Text2,
+                    fontSize = 12.sp,
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            LoftSecondaryButton(
+                text = if (turboActive) "Stop" else "Start",
+                onClick = {
+                    if (turboActive) {
+                        TurboLiveProjectionService.stop(context)
+                    } else if (!privacyPaused) {
+                        val mgr = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
+                        if (mgr != null) {
+                            consentLauncher.launch(mgr.createScreenCaptureIntent())
+                        }
+                    }
+                },
+                enabled = !privacyPaused || turboActive,
+            )
         }
     }
 }

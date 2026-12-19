@@ -42,6 +42,7 @@ class Tier2Executor(
         audioBase64Wav: String? = null,
         customBaseUrl: String? = null,
         preferDeepModel: Boolean? = null,
+        personaDirective: String = "",
     ): Tier2Result {
         val cleanAudio = audioBase64Wav?.trim()?.takeIf { it.isNotEmpty() }
         val cleanPrompt = prompt.trim().ifEmpty {
@@ -134,10 +135,15 @@ class Tier2Executor(
         }
         LoftLog.debug(TAG, "Tier 2 routing=$routingTier model=$selectedModel maxTokens=$maxTokens reasoningEffort=${reasoningEffort ?: "default"} profile=${profile.id}")
 
+        val effectiveSystemPrompt = if (personaDirective.isBlank()) {
+            SYSTEM_PROMPT
+        } else {
+            "$SYSTEM_PROMPT\n\n$personaDirective"
+        }
         val request = ChatRequest(
             profile = profile,
             messages = listOf(
-                ChatMessage(role = "system", content = SYSTEM_PROMPT),
+                ChatMessage(role = "system", content = effectiveSystemPrompt),
                 ChatMessage(
                     role = "user",
                     content = userPayload,

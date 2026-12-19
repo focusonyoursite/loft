@@ -81,6 +81,12 @@ class AudioBridge(
     @Volatile
     var onPlaybackAudioLevel: ((Float) -> Unit)? = null
 
+    @Volatile
+    var echoGate: EchoGate? = null
+
+    val isPlayingAudio: Boolean
+        get() = audioTrack?.playState == AudioTrack.PLAYSTATE_PLAYING
+
     fun updateFxSettings(settings: AudioFxSettings) {
         val clamped = settings.clamped()
         fxSettings = clamped
@@ -254,6 +260,7 @@ class AudioBridge(
                         }
 
                         if (readSamples > 0) {
+                            if (echoGate?.shouldDropMic() == true) continue
                             val levelListener = onAudioLevel ?: onCaptureAudioLevel
                             if (onRms != null || levelListener != null) {
                                 val rms = computeRms(sampleBuffer, readSamples)
@@ -390,8 +397,8 @@ class AudioBridge(
                             safeEmitLevel(levelListener, normalizeRmsToLevel(rms))
                         }
 
-                        // Drain silently during post-utterance cooldown so we never double-trigger.
-                        if (nowMs < cooldownUntilMs) {
+                        // Drain silently during post-utterance cooldown or echo-gate so Loft never hears itself.
+                        if (nowMs < cooldownUntilMs || echoGate?.shouldDropMic(nowMs) == true) {
                             inSpeech = false
                             speechMs = 0L
                             utteranceMs = 0L
@@ -985,9 +992,9 @@ class AudioBridge(
         const val AUDIO_LEVEL_INTERVAL_MS = 40L
         const val DEFAULT_VAD_RMS_THRESHOLD = 450.0
         const val DEFAULT_SILENT_MIN_SPEECH_MS = 240L
-        const val DEFAULT_SILENT_STOP_MS = 520L
+        const val DEFAULT_SILENT_STOP_MS = 650L
         const val DEFAULT_SILENT_COOLDOWN_MS = 1_200L
-        const val DEFAULT_UTTERANCE_SILENCE_STOP_MS = 560L
+        const val DEFAULT_UTTERANCE_SILENCE_STOP_MS = 650L
         const val DEFAULT_UTTERANCE_MIN_SPEECH_MS = 180L
         const val WAV_HEADER_BYTES = 44
         const val MIN_EARLY_STOP_PCM_MS = 100L

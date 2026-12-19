@@ -2,6 +2,8 @@ package app.loft.android.core
 
 import android.content.Context
 import android.content.SharedPreferences
+import app.loft.android.engine.AddressStyle
+import app.loft.android.engine.ReplyLanguage
 import app.loft.android.providers.ProfileCatalog
 
 /**
@@ -229,8 +231,33 @@ class LoftPrefs(context: Context) {
             prefs.edit().putBoolean(KEY_PRIVACY_PAUSED, value).apply()
         }
 
+    var replyLanguage: String
+        get() = normalizeReplyLanguage(prefs.getString(KEY_REPLY_LANGUAGE, ReplyLanguage.DEFAULT.id))
+        set(value) {
+            prefs.edit().putString(KEY_REPLY_LANGUAGE, normalizeReplyLanguage(value)).apply()
+        }
+
+    var addressStyle: String
+        get() = normalizeAddressStyle(prefs.getString(KEY_ADDRESS_STYLE, AddressStyle.DEFAULT.id))
+        set(value) {
+            prefs.edit().putString(KEY_ADDRESS_STYLE, normalizeAddressStyle(value)).apply()
+        }
+
+    var handsFreeEnabled: Boolean
+        get() = prefs.getBoolean(KEY_HANDS_FREE_ENABLED, DEFAULT_HANDS_FREE_ENABLED)
+        set(value) {
+            prefs.edit().putBoolean(KEY_HANDS_FREE_ENABLED, value).apply()
+        }
+
+    var syncPaired: Boolean
+        get() = prefs.getBoolean(KEY_SYNC_PAIRED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SYNC_PAIRED, value).apply()
+        }
+
     companion object {
         const val PREFS_NAME = "loft_ui_prefs"
+        const val DEFAULT_HANDS_FREE_ENABLED = true
         const val DEFAULT_WAKEWORD = "Loft"
         const val DEFAULT_OVERLAY_SCALE = 1.0f
         const val MIN_OVERLAY_SCALE = 0.75f
@@ -302,7 +329,15 @@ class LoftPrefs(context: Context) {
         private const val KEY_EARCONS_ENABLED = "earcons_enabled"
         private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
         const val KEY_PRIVACY_PAUSED = "privacy_paused"
+        const val KEY_REPLY_LANGUAGE = "reply_language"
+        const val KEY_ADDRESS_STYLE = "address_style"
+        const val KEY_HANDS_FREE_ENABLED = "hands_free_enabled"
+        const val KEY_SYNC_PAIRED = "sync_paired"
         private const val KEY_APP_THEME_ID = "app_theme_id"
+
+        fun normalizeReplyLanguage(raw: String?): String = ReplyLanguage.fromId(raw).id
+
+        fun normalizeAddressStyle(raw: String?): String = AddressStyle.fromId(raw).id
 
         fun normalizeAppThemeId(raw: String?): String {
             val clean = raw?.trim()?.lowercase().orEmpty()

@@ -120,7 +120,7 @@ test("tray menu reflects privacy pause, resume, and quit cleanly", () => {
 });
 
 test("desktop icon menu constants and settings cleanup match requirements", () => {
-  assert.equal(ICON_LONG_PRESS_MS, 2000);
+  assert.equal(ICON_LONG_PRESS_MS, 600);
   assert.equal(ICON_DRAG_THRESHOLD_PX, 6);
   const settingsSrc = fs.readFileSync(
     path.join(__dirname, "../app/settings.js"),

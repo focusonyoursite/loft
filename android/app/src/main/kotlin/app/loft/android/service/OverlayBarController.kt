@@ -12,6 +12,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.animation.ValueAnimator
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
@@ -22,6 +23,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.animation.LinearInterpolator
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -83,6 +85,7 @@ enum class LoftIconMenuAction {
     PRIVACY_PAUSE,
     RESUME_LOFT,
     QUIT_LOFT,
+    FULL_QUIT,
 }
 
 data class LoftIconMenuItem(
@@ -101,10 +104,12 @@ data class OverlayUiState(
     val hudExpanded: Boolean = false,
     val isVisible: Boolean = true,
     val privacyPaused: Boolean = false,
+    val focusSuppressed: Boolean = false,
     val hudText: String = IDLE_PROMPT_TEXT,
     val activePackage: String = "",
     val pendingUndo: UndoAction? = null,
     val errorMessage: String? = null,
+    val errorRecoverable: Boolean = false,
     val scale: Float = DEFAULT_SCALE,
     val position: OverlayPosition = OverlayPosition(DEFAULT_X_PX, DEFAULT_Y_PX),
     val isAttached: Boolean = false,
@@ -124,6 +129,10 @@ data class OverlayUiState(
 
     val isStopHighlighted: Boolean
         get() = !privacyPaused && (micActive || owner == ControlOwner.LOFT)
+
+    /** True when the bar is actually drawn: user wants it visible AND FocusMode is not covering the screen. */
+    val isBarShown: Boolean
+        get() = isVisible && !focusSuppressed
 
     val displayStatusText: String
         get() {
@@ -201,7 +210,8 @@ data class OverlayUiState(
         const val VIEWPORT_HORIZONTAL_MARGIN_DP = 24f
         const val IDLE_PROMPT_TEXT = "Vraag Loft…"
         const val PRIVACY_PAUSED_STATUS_TEXT = "Gepauzeerd · Alles uit"
-        const val ICON_LONG_PRESS_MS = 2_000L
+        const val ICON_LONG_PRESS_MS = 600L
+        const val ICON_HOLD_TICK_MS = 100L
 
         fun iconMenuItems(privacyPaused: Boolean): List<LoftIconMenuItem> = if (privacyPaused) {
             listOf(
@@ -216,6 +226,12 @@ data class OverlayUiState(
                     subtitle = "Accessibility blijft aan",
                     destructive = true,
                 ),
+                LoftIconMenuItem(
+                    action = LoftIconMenuAction.FULL_QUIT,
+                    title = "Volledig afsluiten",
+                    subtitle = "Schakelt Accessibility uit",
+                    destructive = true,
+                ),
             )
         } else {
             listOf(
@@ -228,6 +244,12 @@ data class OverlayUiState(
                     action = LoftIconMenuAction.QUIT_LOFT,
                     title = "Sluit Loft",
                     subtitle = "Accessibility blijft aan",
+                    destructive = true,
+                ),
+                LoftIconMenuItem(
+                    action = LoftIconMenuAction.FULL_QUIT,
+                    title = "Volledig afsluiten",
+                    subtitle = "Schakelt Accessibility uit",
                     destructive = true,
                 ),
             )
@@ -372,6 +394,10 @@ data class OverlayBarCallbacks(
     val onOwnerBadgeClick: (ControlOwner) -> Unit = {},
     val onPrivacyPauseToggle: (Boolean) -> Unit = {},
     val onQuitLoft: () -> Unit = {},
+    val onFullQuit: () -> Unit = {},
+    val onErrorRetry: () -> Unit = {},
+    val onErrorSkip: () -> Unit = {},
+    val onHoldTickHaptic: () -> Unit = {},
     val onLongPressHaptic: () -> Unit = {},
 )
 
@@ -616,6 +642,16 @@ class OverlayBarController(
         renderIfAttached()
     }
 
+    /**
+     * Hides the bar while FocusMode covers the screen without touching the user's persisted
+     * `overlayVisible` preference.
+     */
+    fun setFocusModeOverlaySuppressed(suppressed: Boolean) {
+        if (suppressed) dismissIconSubmenu()
+        _state.update { it.copy(focusSuppressed = suppressed) }
+        renderIfAttached()
+    }
+
     fun dismissIconSubmenu() {
         val handler = mainHandler ?: return
         runOnMainThread(handler) {
@@ -678,7 +714,15 @@ class OverlayBarController(
     }
 
     fun showError(message: String?) {
-        updateState { it.withError(message) }
+        updateState { it.withError(message).copy(errorRecoverable = false) }
+    }
+
+    /** Inline error pill with `Opnieuw` / `Sla over` actions; keeps the Live session and context alive. */
+    fun showRecoverableError(message: String?) {
+        updateState { current ->
+            val next = current.withError(message)
+            next.copy(errorRecoverable = next.errorMessage != null)
+        }
     }
 
     fun setVisible(visible: Boolean): Boolean {
@@ -1049,6 +1093,36 @@ class OverlayBarController(
             setTextColor(LoftTokens.Text.toArgb())
         }
 
+        val errorRetryButton = TextView(context).apply {
+            text = "Opnieuw"
+            gravity = Gravity.CENTER
+            isSingleLine = true
+            setTypeface(Typeface.DEFAULT_BOLD)
+            isClickable = true
+            isFocusable = true
+            visibility = View.GONE
+            contentDescription = "Opdracht opnieuw proberen"
+            setOnClickListener {
+                showError(null)
+                callbacks.onErrorRetry()
+            }
+        }
+
+        val errorSkipButton = TextView(context).apply {
+            text = "Sla over"
+            gravity = Gravity.CENTER
+            isSingleLine = true
+            setTypeface(Typeface.DEFAULT_BOLD)
+            isClickable = true
+            isFocusable = true
+            visibility = View.GONE
+            contentDescription = "Fout overslaan"
+            setOnClickListener {
+                showError(null)
+                callbacks.onErrorSkip()
+            }
+        }
+
         val errorLogButton = TextView(context).apply {
             text = "Log"
             gravity = Gravity.CENTER
@@ -1071,6 +1145,8 @@ class OverlayBarController(
         }
 
         errorBanner.addView(errorLabel)
+        errorBanner.addView(errorRetryButton)
+        errorBanner.addView(errorSkipButton)
         errorBanner.addView(errorLogButton)
         errorBanner.addView(dismissErrorButton)
 
@@ -1136,6 +1212,7 @@ class OverlayBarController(
             root = root,
             onTap = null,
             onLongPress = { showIconSubmenu(context) },
+            holdIcon = brandIcon,
         )
         val dragOnly = createDragTouchListener(context, wm, params, root, onTap = null)
         val dragOrType = createDragTouchListener(
@@ -1188,6 +1265,8 @@ class OverlayBarController(
             errorBanner = errorBanner,
             errorLabel = errorLabel,
             errorLogButton = errorLogButton,
+            errorRetryButton = errorRetryButton,
+            errorSkipButton = errorSkipButton,
             dismissErrorButton = dismissErrorButton,
             dismissErrorIcon = dismissErrorIcon,
             undoBanner = undoBanner,
@@ -1207,6 +1286,7 @@ class OverlayBarController(
         onTap: (() -> Unit)?,
         onLongPress: (() -> Unit)? = null,
         longPressMs: Long = OverlayUiState.ICON_LONG_PRESS_MS,
+        holdIcon: OverlayVectorIcon? = null,
     ): View.OnTouchListener {
         val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
         var startX = 0
@@ -1215,11 +1295,37 @@ class OverlayBarController(
         var touchStartY = 0f
         var dragging = false
         var longPressFired = false
+        var ringAnimator: ValueAnimator? = null
+        val holdTickRunnable = Runnable {
+            if (!dragging && onLongPress != null) {
+                callbacks.onHoldTickHaptic()
+            }
+        }
         val longPressRunnable = Runnable {
             if (!dragging && onLongPress != null) {
                 longPressFired = true
                 callbacks.onLongPressHaptic()
                 onLongPress.invoke()
+            }
+        }
+        fun cancelHold() {
+            root.removeCallbacks(longPressRunnable)
+            root.removeCallbacks(holdTickRunnable)
+            ringAnimator?.cancel()
+            ringAnimator = null
+            holdIcon?.holdProgress = 0f
+        }
+        fun startHold() {
+            cancelHold()
+            root.postDelayed(holdTickRunnable, OverlayUiState.ICON_HOLD_TICK_MS)
+            root.postDelayed(longPressRunnable, longPressMs)
+            if (holdIcon != null && ValueAnimator.areAnimatorsEnabled()) {
+                ringAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = longPressMs
+                    interpolator = LinearInterpolator()
+                    addUpdateListener { holdIcon.holdProgress = it.animatedValue as Float }
+                    start()
+                }
             }
         }
 
@@ -1233,8 +1339,7 @@ class OverlayBarController(
                     dragging = false
                     longPressFired = false
                     if (onLongPress != null) {
-                        root.removeCallbacks(longPressRunnable)
-                        root.postDelayed(longPressRunnable, longPressMs)
+                        startHold()
                     }
                     true
                 }
@@ -1245,7 +1350,7 @@ class OverlayBarController(
                     val dy = (event.rawY - touchStartY).roundToInt()
                     if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
                         dragging = true
-                        root.removeCallbacks(longPressRunnable)
+                        cancelHold()
                     }
                     if (dragging) {
                         val bounds = wm.currentWindowMetrics.bounds
@@ -1273,7 +1378,7 @@ class OverlayBarController(
                 }
 
                 MotionEvent.ACTION_UP -> {
-                    root.removeCallbacks(longPressRunnable)
+                    cancelHold()
                     val wasLongPress = longPressFired
                     val wasDragging = dragging
                     dragging = false
@@ -1292,7 +1397,7 @@ class OverlayBarController(
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
-                    root.removeCallbacks(longPressRunnable)
+                    cancelHold()
                     dragging = false
                     longPressFired = false
                     false
@@ -1316,7 +1421,7 @@ class OverlayBarController(
         val screenW = bounds.width()
         val screenH = bounds.height()
         val menuWidthPx = min(dp(context, 248f), (screenW - dp(context, 24f)).coerceAtLeast(dp(context, 180f)))
-        val estMenuHeightPx = dp(context, 168f)
+        val estMenuHeightPx = dp(context, 236f)
         val marginPx = dp(context, 12f)
         val barHeight = barRoot.height.takeIf { it > 0 } ?: dp(context, 56f)
 
@@ -1396,6 +1501,7 @@ class OverlayBarController(
                         LoftIconMenuAction.PRIVACY_PAUSE -> callbacks.onPrivacyPauseToggle(true)
                         LoftIconMenuAction.RESUME_LOFT -> callbacks.onPrivacyPauseToggle(false)
                         LoftIconMenuAction.QUIT_LOFT -> callbacks.onQuitLoft()
+                        LoftIconMenuAction.FULL_QUIT -> callbacks.onFullQuit()
                     }
                 }
             }
@@ -1487,7 +1593,8 @@ class OverlayBarController(
 
         val p = LoftPalettes.forId(state.themeId)
         val activeUndo = state.pendingUndo
-        val rootShouldBeVisible = state.isVisible || activeUndo != null
+        val barShown = state.isBarShown
+        val rootShouldBeVisible = barShown || (activeUndo != null && !state.focusSuppressed)
         val isSignalActive = !state.privacyPaused && (
             state.micActive ||
                 state.owner == ControlOwner.LOFT ||
@@ -1501,7 +1608,7 @@ class OverlayBarController(
         }
 
         v.root.visibility = if (rootShouldBeVisible) View.VISIBLE else View.GONE
-        v.mainRow.visibility = if (state.isVisible) View.VISIBLE else View.GONE
+        v.mainRow.visibility = if (barShown) View.VISIBLE else View.GONE
         v.root.background = roundedRect(
             fillArgb = p.surfaceTop.toArgb(),
             strokeArgb = rootStrokeColor,
@@ -1829,6 +1936,30 @@ class OverlayBarController(
                 marginEnd = dp(context, 4f)
             }
 
+            // Recoverable errors swap `Log` for `Opnieuw` / `Sla over` to keep the pill compact.
+            val recoverable = state.errorRecoverable
+            v.errorRetryButton.visibility = if (recoverable) View.VISIBLE else View.GONE
+            v.errorSkipButton.visibility = if (recoverable) View.VISIBLE else View.GONE
+            v.errorLogButton.visibility = if (recoverable) View.GONE else View.VISIBLE
+            listOf(v.errorRetryButton, v.errorSkipButton).forEachIndexed { idx, btn ->
+                val primary = idx == 0
+                btn.setTextColor(if (primary) p.onAccent.toArgb() else p.ice.toArgb())
+                btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, (12f * s).coerceIn(11f, 14.5f))
+                btn.background = roundedRect(
+                    fillArgb = if (primary) p.signal.toArgb() else p.fill.toArgb(),
+                    strokeArgb = if (primary) p.signal.toArgb() else p.hairline.toArgb(),
+                    strokePx = strokePx,
+                    radiusPx = 999f,
+                )
+                btn.setPadding(dp(context, 9f), dp(context, 5f), dp(context, 9f), dp(context, 5f))
+                btn.layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    marginEnd = dp(context, 4f)
+                }
+            }
+
             v.dismissErrorIcon.tintArgb = p.text2.toArgb()
             val closeSize = dp(context, 28f)
             val closePad = dp(context, 6f)
@@ -1843,7 +1974,7 @@ class OverlayBarController(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply {
-                topMargin = if (state.isVisible) gap else 0
+                topMargin = if (barShown) gap else 0
             }
             v.undoBanner.background = roundedRect(
                 fillArgb = p.well.toArgb(),
@@ -1887,7 +2018,7 @@ class OverlayBarController(
         // Sync clamped window width, focusability flag, and coordinates with WindowManager
         val params = layoutParams
         if (wm != null && params != null) {
-            val desiredFlags = windowFlags(state.textInputVisible && state.isVisible, rootShouldBeVisible)
+            val desiredFlags = windowFlags(state.textInputVisible && barShown, rootShouldBeVisible)
             val effectiveHeight = v.root.height.takeIf { it > 0 } ?: (m.iconButtonSizePx + 2 * m.verticalPaddingPx)
             val clamped = OverlayUiState.clampPosition(
                 xPx = state.position.xPx,
@@ -1977,6 +2108,16 @@ class OverlayBarController(
                 }
             }
 
+        /** 0f..1f progress of the 600ms L4 hold ring (only drawn for [IconKind.LOFT_MARK]). */
+        var holdProgress: Float = 0f
+            set(value) {
+                val clamped = value.coerceIn(0f, 1f)
+                if (field != clamped) {
+                    field = clamped
+                    invalidateSelf()
+                }
+            }
+
         private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
@@ -2042,6 +2183,18 @@ class OverlayBarController(
                                 }
                             }
                         }
+                    }
+                    if (holdProgress > 0f) {
+                        val ringStroke = (size * 0.06f).coerceAtLeast(1.5f)
+                        strokePaint.color = accentArgb
+                        strokePaint.strokeWidth = ringStroke
+                        rect.set(
+                            ox + ringStroke / 2f,
+                            oy + ringStroke / 2f,
+                            ox + size - ringStroke / 2f,
+                            oy + size - ringStroke / 2f,
+                        )
+                        canvas.drawArc(rect, -90f, 360f * holdProgress, false, strokePaint)
                     }
                     if (muted) {
                         strokePaint.color = accentArgb
@@ -2221,6 +2374,8 @@ class OverlayBarController(
         val errorBanner: LinearLayout,
         val errorLabel: TextView,
         val errorLogButton: TextView,
+        val errorRetryButton: TextView,
+        val errorSkipButton: TextView,
         val dismissErrorButton: ImageView,
         val dismissErrorIcon: OverlayVectorIcon,
         val undoBanner: LinearLayout,

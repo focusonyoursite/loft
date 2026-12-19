@@ -32,11 +32,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +51,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.loft.android.core.AndroidKeystoreVault
+import app.loft.android.core.LoftMemoryStore
 import app.loft.android.core.LoftPrefs
+import app.loft.android.core.MemorySyncManager
+import app.loft.android.core.NetworkMode
+import app.loft.android.engine.AddressStyle
+import app.loft.android.engine.ReplyLanguage
+import app.loft.android.providers.ProfileCatalog
+import java.io.File
+import kotlinx.coroutines.launch
 import app.loft.android.ui.theme.LoftAppTheme
 import app.loft.android.ui.theme.LoftTokens
 import kotlin.math.log10
@@ -397,6 +408,180 @@ fun ProviderSettingsSheet(
                         HorizontalDivider(color = LoftTokens.Hairline)
 
                         // S5 Sonic Earcons (opt-in, default OFF) + S6 Haptic Rhythm Grammar (default ON)
+                        val sheetContext = LocalContext.current
+                        val sheetPrefs = remember { LoftPrefs(sheetContext) }
+                        var replyLang by remember { mutableStateOf(sheetPrefs.replyLanguage) }
+                        var addrStyle by remember { mutableStateOf(sheetPrefs.addressStyle) }
+                        var handsFree by remember { mutableStateOf(sheetPrefs.handsFreeEnabled) }
+                        val sheetMemory = remember {
+                            LoftMemoryStore(File(sheetContext.filesDir, "loft-memory.json")).also { it.load() }
+                        }
+                        var factCount by remember { mutableStateOf(sheetMemory.factCount) }
+
+                        Text(
+                            text = "Antwoordtaal",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = LoftTokens.Text,
+                        )
+                        LoftSegmentedControl(
+                            options = ReplyLanguage.entries.map { it.id to it.id.uppercase() },
+                            selected = replyLang,
+                            onSelect = {
+                                replyLang = it
+                                sheetPrefs.replyLanguage = it
+                            },
+                        )
+
+                        Text(
+                            text = "Aanspreekstijl",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = LoftTokens.Text,
+                        )
+                        LoftSegmentedControl(
+                            options = listOf(
+                                AddressStyle.INFORMAL.id to "Je/jij",
+                                AddressStyle.FORMAL.id to "U",
+                                AddressStyle.DIRECT.id to "Direct",
+                                AddressStyle.COACH.id to "Coach",
+                            ),
+                            selected = addrStyle,
+                            onSelect = {
+                                addrStyle = it
+                                sheetPrefs.addressStyle = it
+                            },
+                        )
+
+                        FeedbackToggleRow(
+                            title = "Hands-free luisteren",
+                            subtitle = "Blijft na elk antwoord automatisch luisteren (350ms echo-pauze).",
+                            checked = handsFree,
+                            onCheckedChange = {
+                                handsFree = it
+                                sheetPrefs.handsFreeEnabled = it
+                            },
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Geheugen ($factCount feiten)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = LoftTokens.Text,
+                                )
+                                Text(
+                                    text = "Model-onafhankelijk · lokaal (loft-memory.json)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = LoftTokens.Text2,
+                                )
+                            }
+                            LoftSecondaryButton(
+                                text = "Wis",
+                                onClick = {
+                                    sheetMemory.clear()
+                                    factCount = 0
+                                },
+                                enabled = factCount > 0,
+                            )
+                        }
+
+                        // Zero-cloud ECDH P-256 + AES-256-GCM LAN Sync Pairing UI
+                        val sheetScope = rememberCoroutineScope()
+                        val sheetVault = remember { AndroidKeystoreVault(sheetContext) }
+                        val sheetSync = remember {
+                            MemorySyncManager(
+                                context = sheetContext,
+                                store = sheetMemory,
+                                secretStore = sheetVault,
+                                networkModeProvider = {
+                                    sheetPrefs.networkModeOverride
+                                        ?: ProfileCatalog.resolve(sheetPrefs.selectedProfileId).networkMode
+                                },
+                                mutedProvider = { sheetPrefs.privacyPaused },
+                            )
+                        }
+                        var pairCode by rememberSaveable { mutableStateOf("") }
+                        var pairHost by rememberSaveable { mutableStateOf("") }
+                        var syncMsg by remember { mutableStateOf(if (sheetSync.isPaired) "Gekoppeld via Wi-Fi (ECDH)" else "Niet gekoppeld") }
+                        var pairingBusy by remember { mutableStateOf(false) }
+
+                        Text(
+                            text = "Apparaat-sync (Wi-Fi · 0 cloud)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = LoftTokens.Text,
+                        )
+                        Text(
+                            text = syncMsg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LoftTokens.Text2,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedTextField(
+                                value = pairCode,
+                                onValueChange = { pairCode = it.filter(Char::isDigit).take(6) },
+                                label = { Text("6-cijferige code") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = pairHost,
+                                onValueChange = { pairHost = it.take(40) },
+                                label = { Text("IP:poort (opt)") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            LoftPrimaryButton(
+                                text = if (pairingBusy) "Bezig…" else "Koppel",
+                                enabled = !pairingBusy && pairCode.length == 6,
+                                onClick = {
+                                    pairingBusy = true
+                                    sheetScope.launch {
+                                        val parts = pairHost.trim().split(":")
+                                        val h = parts.getOrNull(0)?.takeIf { it.isNotBlank() }
+                                        val p = parts.getOrNull(1)?.toIntOrNull()
+                                        val res = sheetSync.pair(pairCode, h, p)
+                                        syncMsg = res.message
+                                        if (sheetSync.isPaired) sheetPrefs.syncPaired = true
+                                        pairingBusy = false
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (sheetSync.isPaired) {
+                                LoftSecondaryButton(
+                                    text = "Sync nu",
+                                    onClick = {
+                                        sheetScope.launch {
+                                            syncMsg = sheetSync.syncNow().message
+                                            factCount = sheetMemory.factCount
+                                        }
+                                    },
+                                )
+                                LoftSecondaryButton(
+                                    text = "Ontkoppel",
+                                    onClick = {
+                                        sheetSync.unpair()
+                                        sheetPrefs.syncPaired = false
+                                        syncMsg = "Ontkoppeld"
+                                    },
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = LoftTokens.Hairline)
+
                         FeedbackToggleRow(
                             title = "Haptische ritmes",
                             subtitle = "Subtiele trilsignalen bij wake, klaar, goedkeuring en undo.",

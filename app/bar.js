@@ -10,6 +10,10 @@ const processStrip = $("process-strip");
 const scopeSheet = $("scope-sheet");
 const iconMenu = $("icon-menu");
 const barIcon = $("bar-icon") || document.querySelector("#command img");
+const iconWrap = $("icon-wrap");
+// Hold the Loft mark this long (ms) to open its menu. Keep in sync with
+// ICON_LONG_PRESS_MS in privacy-pause.js and the ring animation in bar.css.
+const ICON_HOLD_MS = 600;
 const scaleHandle = $("scale-handle");
 const wave = new Wave($("wave"));
 palette.hidden = true;
@@ -281,6 +285,19 @@ function renderTelemetry() {
           "span.proc-chip.live",
           null,
           tr("Queued: {count}", { count: telemetry.queuedCount }),
+        ),
+      telemetry.perf?.p95Ms > 0 &&
+        h(
+          "span.proc-chip",
+          {
+            title:
+              telemetry.perf.staleRejects > 0
+                ? `Stale rejects: ${telemetry.perf.staleRejects}`
+                : "Pipeline latency p95",
+          },
+          telemetry.perf.frameAgeMs != null
+            ? `p95 ${telemetry.perf.p95Ms}ms · ${telemetry.perf.frameAgeMs}ms`
+            : `p95 ${telemetry.perf.p95Ms}ms`,
         ),
     ].filter(Boolean);
     processStrip.replaceChildren(...chips);
@@ -999,6 +1016,19 @@ function openIconMenu() {
       ),
     ),
     h(
+      "button.icon-menu-item",
+      {
+        type: "button",
+        role: "menuitem",
+        onclick: () => {
+          closeIconMenu();
+          sky.send("hide");
+        },
+      },
+      h("span", null, tr("Close Loft")),
+      h("span.icon-menu-hint", null, tr("Stays in the tray")),
+    ),
+    h(
       "button.icon-menu-item.danger",
       {
         type: "button",
@@ -1008,7 +1038,7 @@ function openIconMenu() {
           sky.send("quit");
         },
       },
-      h("span", null, tr("Quit Loft")),
+      h("span", null, tr("Quit completely")),
     ),
   );
   fit();
@@ -1029,17 +1059,20 @@ if (barIcon) {
     let lastY = startY;
     let dragged = false;
     let longPressed = false;
+    iconWrap?.classList.add("holding");
     const holdTimer = setTimeout(() => {
       if (dragged) return;
       longPressed = true;
+      iconWrap?.classList.remove("holding");
       openIconMenu();
-    }, 2000);
+    }, ICON_HOLD_MS);
     const onMove = (ev) => {
       if (longPressed) return;
       const dist = Math.hypot(ev.screenX - startX, ev.screenY - startY);
       if (!dragged && dist > 6) {
         dragged = true;
         clearTimeout(holdTimer);
+        iconWrap?.classList.remove("holding");
         closeIconMenu();
       }
       if (dragged) {
@@ -1052,6 +1085,7 @@ if (barIcon) {
     };
     const cleanupDrag = () => {
       clearTimeout(holdTimer);
+      iconWrap?.classList.remove("holding");
       window.removeEventListener?.("pointermove", onMove);
       window.removeEventListener?.("pointerup", cleanupDrag);
       window.removeEventListener?.("pointercancel", cleanupDrag);

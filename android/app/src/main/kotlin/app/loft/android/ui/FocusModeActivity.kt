@@ -101,10 +101,17 @@ class FocusModeActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        ServiceBridge.setFocusModeOverlaySuppressed(true)
         applyImmersiveSystemBars()
     }
 
+    override fun onPause() {
+        ServiceBridge.setFocusModeOverlaySuppressed(false)
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        ServiceBridge.setFocusModeOverlaySuppressed(false)
         FocusModeBridge.registerDismissHandler(null)
         FocusModeBridge.setActive(false)
         super.onDestroy()

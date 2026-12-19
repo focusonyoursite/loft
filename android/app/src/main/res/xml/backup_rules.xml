@@ -3,4 +3,5 @@
     <exclude domain="sharedpref" path="loft_vault_prefs.xml" />
     <exclude domain="sharedpref" path="loft_ui_prefs.xml" />
     <exclude domain="file" path="loft-android.log" />
+    <exclude domain="file" path="loft-memory.json" />
 </full-backup-content>

@@ -59,6 +59,7 @@ data class ConsoleSystemInfo(
     val accessibilityConnected: Boolean,
     val wakewordPhrase: String,
     val wakewordEnabled: Boolean,
+    val perfSummary: String? = null,
 ) {
     fun toExportHeader(): String = LoftLog.systemInfoSummary(
         deviceModel = deviceModel,
@@ -167,7 +168,11 @@ fun ConsoleLogCard(
                 fontSize = 12.sp,
             )
             Text(
-                text = "${systemInfo.heapUsedMb}/${systemInfo.heapMaxMb} MB heap",
+                text = if (verbosity != LogVerbosity.BASIS && !systemInfo.perfSummary.isNullOrBlank()) {
+                    "${systemInfo.perfSummary}  ·  ${systemInfo.heapUsedMb}/${systemInfo.heapMaxMb} MB"
+                } else {
+                    "${systemInfo.heapUsedMb}/${systemInfo.heapMaxMb} MB heap"
+                },
                 color = LoftTokens.Text3,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 12.sp,

@@ -1,5 +1,6 @@
 const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
+const { REPLY_LANGUAGES, ADDRESS_STYLES } = require("./persona");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
@@ -17,6 +18,11 @@ const options = {
   language: (value) =>
     typeof value === "string" && languageCode(value) === value,
   preferences: (value) => typeof value === "string" && value.length <= 3000,
+  replyLanguage: (value) =>
+    typeof value === "string" && Object.hasOwn(REPLY_LANGUAGES, value),
+  addressStyle: (value) =>
+    typeof value === "string" && Object.hasOwn(ADDRESS_STYLES, value),
+  handsFree: flag,
   show: (value) => ["bar", "dock", "both"].includes(value),
   setupStep: (value) =>
     typeof value === "string" && /^[a-z]{1,20}$/.test(value),
