@@ -197,6 +197,22 @@ class MainActivity : ComponentActivity() {
         writeExportToUri(uri)
     }
 
+    private val pickSyncFileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        } catch (_: Throwable) {
+            // Provider may omit persistable grants; still store URI for current session.
+        }
+        prefs.syncFileUri = uri.toString()
+        LoftLog.info("sync", "Selected shared sync file URI")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -408,6 +424,9 @@ class MainActivity : ComponentActivity() {
                             customLanBaseUrl = customLanBaseUrl,
                             pendingPairing = pendingPairing,
                             onPendingPairingConsumed = { pendingPairingState.value = null },
+                            onPickSyncFile = {
+                                pickSyncFileLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
+                            },
                             ttsEngine = ttsEngine,
                             audioVolumePercent = audioVolumePercent,
                             audioBassPercent = audioBassPercent,

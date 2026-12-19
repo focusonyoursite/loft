@@ -646,53 +646,278 @@ const pages = {
         attempt((on) => set("handsFree", on)),
       ),
       (() => {
-        const ms = prefs.memorySync;
-        const statusNote = ms?.pairingCode
-          ? `${tr("Waiting for phone…")} ${ms.pairingCode} · ${ms.host || "127.0.0.1"}:${ms.port}`
-          : ms?.peerCount > 0
-            ? `${tr("Connected")} · ${ms.peerCount} ${ms.peerCount === 1 ? tr("device") : tr("devices")}`
-            : tr("Not paired");
-        const syncRow = row(
-          tr("Device sync"),
-          statusNote,
-          h(
-            "button.btn.sec.sm",
-            {
-              type: "button",
-              onclick: async () => {
-                const next = await sky.invoke("memorySync", "pair");
-                if (next) prefs.memorySync = next;
-                go("voice");
-              },
-            },
-            ms?.pairingCode ? tr("New code") : tr("Pair phone"),
+        const ms = prefs.memorySync || {};
+        const mode = ms.mode || "lan";
+        const invokeSync = async (action, payload) => {
+          const next = await sky.invoke("memorySync", action, payload);
+          if (next) prefs.memorySync = next;
+          go("voice");
+        };
+        const modePicker = h(
+          "div.seg-stack",
+          null,
+          h("span.seg-label", null, tr("Device sync")),
+          segments(
+            tr("Device sync"),
+            [
+              ["off", tr("Off")],
+              ["lan", "Wi-Fi"],
+              ["gdrive", "Drive"],
+              ["webdav", "WebDAV"],
+              ["file", tr("Folder")],
+            ],
+            mode,
+            (nextMode) => invokeSync("setMode", { mode: nextMode }),
           ),
         );
-        if (!ms?.pairQr?.path || !ms?.pairingCode) return syncRow;
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("viewBox", `0 0 ${ms.pairQr.size} ${ms.pairQr.size}`);
-        svg.setAttribute("shape-rendering", "crispEdges");
-        svg.setAttribute("aria-label", tr("Scan with phone camera"));
-        const pathEl = document.createElementNS(svgNS, "path");
-        pathEl.setAttribute("d", ms.pairQr.path);
-        pathEl.setAttribute("fill", "currentColor");
-        svg.appendChild(pathEl);
+        if (mode === "off") {
+          return h(
+            "div",
+            null,
+            modePicker,
+            h("div.qr-host", null, tr("Memory stays on this device only.")),
+          );
+        }
+        if (mode === "lan") {
+          const statusNote = ms.pairingCode
+            ? `${tr("Waiting for phone…")} ${ms.pairingCode} · ${ms.host || "127.0.0.1"}:${ms.port}`
+            : ms.peerCount > 0
+              ? `${tr("Connected")} · ${ms.peerCount} ${ms.peerCount === 1 ? tr("device") : tr("devices")}`
+              : tr("Not paired");
+          const syncRow = row(
+            tr("Local Wi-Fi"),
+            statusNote,
+            h(
+              "div.sync-actions",
+              null,
+              h(
+                "button.btn.sec.sm",
+                {
+                  type: "button",
+                  onclick: () => invokeSync("pair"),
+                },
+                ms.pairingCode ? tr("New code") : tr("Pair phone"),
+              ),
+              ms.peerCount > 0 &&
+                h(
+                  "button.btn.sec.sm",
+                  {
+                    type: "button",
+                    onclick: () => invokeSync("unpair"),
+                  },
+                  tr("Unpair"),
+                ),
+            ),
+          );
+          if (!ms.pairQr?.path || !ms.pairingCode) {
+            return h("div", null, modePicker, syncRow);
+          }
+          const svgNS = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(svgNS, "svg");
+          svg.setAttribute(
+            "viewBox",
+            `0 0 ${ms.pairQr.size} ${ms.pairQr.size}`,
+          );
+          svg.setAttribute("shape-rendering", "crispEdges");
+          svg.setAttribute("aria-label", tr("Scan with phone camera"));
+          const pathEl = document.createElementNS(svgNS, "path");
+          pathEl.setAttribute("d", ms.pairQr.path);
+          pathEl.setAttribute("fill", "currentColor");
+          svg.appendChild(pathEl);
+          return h(
+            "div",
+            null,
+            modePicker,
+            syncRow,
+            h(
+              "div.qr-card",
+              null,
+              h("div.qr-box", null, svg),
+              h(
+                "div.qr-meta",
+                null,
+                h("span", null, tr("Scan with phone camera")),
+                h("span.qr-code", null, ms.pairingCode),
+                h("span.qr-host", null, `${ms.host || "127.0.0.1"}:${ms.port}`),
+              ),
+            ),
+          );
+        }
+        const passInput = h("input", {
+          type: "password",
+          placeholder: ms.hasPassphrase
+            ? tr("Passphrase saved (leave empty to keep)")
+            : tr("Optional E2E passphrase (min 6 chars)"),
+        });
+        const syncStatus = ms.lastError
+          ? ms.lastError
+          : ms.lastSyncAt
+            ? `${tr("Synced")} · ${new Date(ms.lastSyncAt).toLocaleTimeString()}`
+            : ms.encrypted
+              ? tr("Encrypted")
+              : tr("Ready");
+        if (mode === "file") {
+          return h(
+            "div",
+            null,
+            modePicker,
+            h(
+              "div.sync-fields",
+              null,
+              h(
+                "div.qr-host",
+                null,
+                ms.target ||
+                  ms.syncFilePath ||
+                  tr("OneDrive, Dropbox, iCloud Drive or Syncthing"),
+              ),
+              passInput,
+              h(
+                "div.sync-actions",
+                null,
+                h(
+                  "button.btn.sec.sm",
+                  {
+                    type: "button",
+                    onclick: () => invokeSync("pickFile"),
+                  },
+                  tr("Choose folder"),
+                ),
+                h(
+                  "button.btn.sec.sm",
+                  {
+                    type: "button",
+                    onclick: async () => {
+                      if (passInput.value) {
+                        await sky.invoke("memorySync", "configure", {
+                          passphrase: passInput.value,
+                        });
+                      }
+                      await invokeSync("syncNow");
+                    },
+                  },
+                  tr("Sync now"),
+                ),
+              ),
+              h("div.qr-host", null, syncStatus),
+            ),
+          );
+        }
+        if (mode === "webdav") {
+          const urlInput = h("input", {
+            type: "url",
+            value: ms.syncWebDavUrl || "",
+            placeholder: "https://cloud.example.com/remote.php/dav/files/...",
+          });
+          const userInput = h("input", {
+            type: "text",
+            value: ms.syncWebDavUser || "",
+            placeholder: tr("Username"),
+          });
+          const pwInput = h("input", {
+            type: "password",
+            placeholder: ms.syncWebDavHasPass
+              ? tr("Password saved")
+              : tr("Password"),
+          });
+          return h(
+            "div",
+            null,
+            modePicker,
+            h(
+              "div.sync-fields",
+              null,
+              urlInput,
+              userInput,
+              pwInput,
+              passInput,
+              h(
+                "div.sync-actions",
+                null,
+                h(
+                  "button.btn.sec.sm",
+                  {
+                    type: "button",
+                    onclick: () =>
+                      invokeSync("configure", {
+                        syncWebDavUrl: urlInput.value,
+                        syncWebDavUser: userInput.value,
+                        ...(pwInput.value
+                          ? { webdavPassword: pwInput.value }
+                          : {}),
+                        ...(passInput.value
+                          ? { passphrase: passInput.value }
+                          : {}),
+                      }),
+                  },
+                  tr("Save"),
+                ),
+                h(
+                  "button.btn.sec.sm",
+                  {
+                    type: "button",
+                    onclick: () => invokeSync("syncNow"),
+                  },
+                  tr("Sync now"),
+                ),
+              ),
+              h("div.qr-host", null, syncStatus),
+            ),
+          );
+        }
+        const clientInput = h("input", {
+          type: "text",
+          value: ms.syncGdriveClientId || "",
+          placeholder: "Google OAuth Client ID",
+        });
         return h(
           "div",
           null,
-          syncRow,
+          modePicker,
           h(
-            "div.qr-card",
+            "div.sync-fields",
             null,
-            h("div.qr-box", null, svg),
+            clientInput,
+            passInput,
             h(
-              "div.qr-meta",
+              "div.sync-actions",
               null,
-              h("span", null, tr("Scan with phone camera")),
-              h("span.qr-code", null, ms.pairingCode),
-              h("span.qr-host", null, `${ms.host || "127.0.0.1"}:${ms.port}`),
+              h(
+                "button.btn.sec.sm",
+                {
+                  type: "button",
+                  onclick: async () => {
+                    await sky.invoke("memorySync", "configure", {
+                      syncGdriveClientId: clientInput.value,
+                      ...(passInput.value
+                        ? { passphrase: passInput.value }
+                        : {}),
+                    });
+                    await invokeSync("gdriveSignIn");
+                  },
+                },
+                ms.syncGdriveSignedIn ? tr("Reconnect") : tr("Sign in"),
+              ),
+              ms.syncGdriveSignedIn &&
+                h(
+                  "button.btn.sec.sm",
+                  {
+                    type: "button",
+                    onclick: () => invokeSync("syncNow"),
+                  },
+                  tr("Sync now"),
+                ),
+              ms.syncGdriveSignedIn &&
+                h(
+                  "button.btn.sec.sm",
+                  {
+                    type: "button",
+                    onclick: () => invokeSync("gdriveSignOut"),
+                  },
+                  tr("Sign out"),
+                ),
             ),
+            h("div.qr-host", null, syncStatus),
           ),
         );
       })(),

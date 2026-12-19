@@ -1,6 +1,7 @@
 const {
   app,
   BrowserWindow,
+  dialog,
   globalShortcut,
   Notification,
   ipcMain,
@@ -133,6 +134,9 @@ const {
 const { parseSessionCommand, SessionControl } = require("./session-control");
 const { createMemoryStore } = require("./memory-store");
 const { LanMemoryTransport } = require("./memory-sync");
+const { FileMemoryTransport } = require("./sync-file");
+const { WebDavMemoryTransport } = require("./sync-webdav");
+const { GoogleDriveMemoryTransport } = require("./sync-gdrive");
 const { buildPersonaDirective } = require("./persona");
 const { Speech } = require("./speech");
 const { Visibility, watchActiveWindow } = require("./visibility");
@@ -353,7 +357,84 @@ const mac = process.platform === "darwin";
 const sessionControl = new SessionControl();
 let memoryStore = null;
 let memorySync = null;
+let memorySyncMode = "lan";
+let syncSecretsLoaded = false;
 const memoryPeerKeys = new Map();
+let syncSecrets = {
+  passphrase: "",
+  webdavPassword: "",
+  gdriveTokens: null,
+};
+function syncStateFile() {
+  return configPath
+    ? path.join(path.dirname(configPath), "loft-sync-peers.json")
+    : null;
+}
+function loadSyncSecrets() {
+  if (syncSecretsLoaded) return;
+  syncSecretsLoaded = true;
+  const file = syncStateFile();
+  if (!file || !fs.existsSync(file)) return;
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    let data = raw;
+    if (raw && typeof raw.enc === "string" && isKeyStoreReady(keyStore)) {
+      data = JSON.parse(keyStore.decryptString(Buffer.from(raw.enc, "base64")));
+    }
+    if (data && typeof data === "object") {
+      if (data.peers && typeof data.peers === "object") {
+        for (const [id, key] of Object.entries(data.peers)) {
+          if (typeof key === "string" && key.length >= 32) {
+            memoryPeerKeys.set(id, key);
+          }
+        }
+      }
+      if (typeof data.passphrase === "string") {
+        syncSecrets.passphrase = data.passphrase;
+      }
+      if (typeof data.webdavPassword === "string") {
+        syncSecrets.webdavPassword = data.webdavPassword;
+      }
+      if (data.gdriveTokens && typeof data.gdriveTokens === "object") {
+        syncSecrets.gdriveTokens = data.gdriveTokens;
+      }
+    }
+  } catch (err) {
+    turnLog.warn("Could not load persisted sync state", {
+      error: err?.message,
+    });
+  }
+}
+function saveSyncSecrets() {
+  const file = syncStateFile();
+  if (!file) return;
+  const payload = JSON.stringify({
+    peers: Object.fromEntries(memoryPeerKeys),
+    passphrase: syncSecrets.passphrase || "",
+    webdavPassword: syncSecrets.webdavPassword || "",
+    gdriveTokens: syncSecrets.gdriveTokens || null,
+  });
+  try {
+    const body = isKeyStoreReady(keyStore)
+      ? JSON.stringify({
+          enc: keyStore.encryptString(payload).toString("base64"),
+        })
+      : payload;
+    const tmp = `${file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, body, { mode: 0o600 });
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    turnLog.warn("Could not persist sync state", { error: err?.message });
+  }
+}
+function normalizeSyncMode(raw) {
+  return ["off", "lan", "gdrive", "webdav", "file"].includes(raw) ? raw : "lan";
+}
+function syncAllowed() {
+  if (privacyPause.active) return false;
+  const m = networkGate.status?.().mode;
+  return m !== "air-gapped" && m !== "local-only";
+}
 function ensureMemoryStore() {
   if (!memoryStore) {
     const memFile = configPath
@@ -366,21 +447,88 @@ function ensureMemoryStore() {
   }
   return memoryStore;
 }
-function ensureMemorySync() {
-  if (!memorySync) {
-    memorySync = new LanMemoryTransport({
-      store: ensureMemoryStore(),
-      deviceName: os.hostname() || "Loft Desktop",
-      getPeerKeys: () => Object.fromEntries(memoryPeerKeys),
-      savePeerKey: (id, keyHex) => memoryPeerKeys.set(id, keyHex),
-      isAllowed: () => {
-        if (privacyPause.active) return false;
-        const m = networkGate.status?.().mode;
-        return m !== "air-gapped" && m !== "local-only";
-      },
+function buildMemorySync(mode) {
+  const store = ensureMemoryStore();
+  if (mode === "off") return null;
+  if (mode === "file") {
+    return new FileMemoryTransport({
+      store,
+      targetPath: config.syncFilePath || "",
+      getPassphrase: () => syncSecrets.passphrase,
+      isAllowed: syncAllowed,
     });
   }
+  if (mode === "webdav") {
+    return new WebDavMemoryTransport({
+      store,
+      getConfig: () => ({
+        url: config.syncWebDavUrl || "",
+        username: config.syncWebDavUser || "",
+        password: syncSecrets.webdavPassword || "",
+      }),
+      getPassphrase: () => syncSecrets.passphrase,
+      isAllowed: syncAllowed,
+    });
+  }
+  if (mode === "gdrive") {
+    return new GoogleDriveMemoryTransport({
+      store,
+      getClientId: () => config.syncGdriveClientId || "",
+      getTokens: () => syncSecrets.gdriveTokens,
+      saveTokens: (tokens) => {
+        syncSecrets.gdriveTokens = tokens;
+        saveSyncSecrets();
+      },
+      getPassphrase: () => syncSecrets.passphrase,
+      isAllowed: syncAllowed,
+      openExternal: (url) => shell.openExternal(url),
+    });
+  }
+  return new LanMemoryTransport({
+    store,
+    deviceName: os.hostname() || "Loft Desktop",
+    getPeerKeys: () => Object.fromEntries(memoryPeerKeys),
+    savePeerKey: (id, keyHex) => {
+      memoryPeerKeys.set(id, keyHex);
+      saveSyncSecrets();
+    },
+    isAllowed: syncAllowed,
+  });
+}
+function ensureMemorySync() {
+  loadSyncSecrets();
+  const mode = normalizeSyncMode(config.syncMode || "lan");
+  if (!memorySync || memorySyncMode !== mode) {
+    memorySync?.stop?.();
+    memorySyncMode = mode;
+    memorySync = buildMemorySync(mode);
+  }
   return memorySync;
+}
+function memorySyncStatus() {
+  loadSyncSecrets();
+  const mode = normalizeSyncMode(config.syncMode || "lan");
+  const base = {
+    mode,
+    hasPassphrase: Boolean(syncSecrets.passphrase),
+    syncFilePath: config.syncFilePath || "",
+    syncWebDavUrl: config.syncWebDavUrl || "",
+    syncWebDavUser: config.syncWebDavUser || "",
+    syncWebDavHasPass: Boolean(syncSecrets.webdavPassword),
+    syncGdriveClientId: config.syncGdriveClientId || "",
+    syncGdriveSignedIn: Boolean(
+      syncSecrets.gdriveTokens?.refreshToken ||
+      syncSecrets.gdriveTokens?.accessToken,
+    ),
+  };
+  if (mode === "off") {
+    return { ...base, state: "off", peerCount: 0, port: 0, pairingCode: null };
+  }
+  const active = ensureMemorySync();
+  const st = active
+    ? active.status()
+    : { state: "unpaired", peerCount: 0, port: 0, pairingCode: null };
+  return { ...base, ...st, mode };
 }
 function currentPersona() {
   return {
@@ -905,9 +1053,7 @@ function settings() {
     replyLanguage: config.replyLanguage || "nl",
     addressStyle: config.addressStyle || "informal",
     handsFree: config.handsFree !== false,
-    memorySync: memorySync
-      ? memorySync.status()
-      : { state: "unpaired", peerCount: 0, port: 0, pairingCode: null },
+    memorySync: memorySyncStatus(),
     preferences: config.preferences || "",
     slow: !!config.slow,
     reviewMode: reviewMode(),
@@ -3465,27 +3611,109 @@ ipcMain.handle("settings", async () => {
   await refreshEncryptionAvailable();
   return settings();
 });
-ipcMain.handle("memorySync", async (event, action = "status") => {
+ipcMain.handle("memorySync", async (e, action = "status", payload) => {
+  const event = e;
   if (event.sender !== bar?.webContents) return null;
+  loadSyncSecrets();
+  if (action === "setMode") {
+    const nextMode = normalizeSyncMode(payload?.mode || payload);
+    config = { ...config, syncMode: nextMode };
+    write(config);
+    memorySync?.stop?.();
+    memorySync = null;
+    const sync = ensureMemorySync();
+    if (sync && syncAllowed()) sync.start?.();
+    return memorySyncStatus();
+  }
+  if (action === "configure" && payload && typeof payload === "object") {
+    const patch = {};
+    if (typeof payload.syncFilePath === "string") {
+      patch.syncFilePath = payload.syncFilePath.trim();
+    }
+    if (typeof payload.syncWebDavUrl === "string") {
+      patch.syncWebDavUrl = payload.syncWebDavUrl.trim();
+    }
+    if (typeof payload.syncWebDavUser === "string") {
+      patch.syncWebDavUser = payload.syncWebDavUser.trim();
+    }
+    if (typeof payload.syncGdriveClientId === "string") {
+      patch.syncGdriveClientId = payload.syncGdriveClientId.trim();
+    }
+    if (Object.keys(patch).length) {
+      config = { ...config, ...patch };
+      write(config);
+    }
+    if (typeof payload.passphrase === "string") {
+      syncSecrets.passphrase = payload.passphrase;
+      saveSyncSecrets();
+    }
+    if (typeof payload.webdavPassword === "string") {
+      syncSecrets.webdavPassword = payload.webdavPassword;
+      saveSyncSecrets();
+    }
+    memorySync?.stop?.();
+    memorySync = null;
+    const sync = ensureMemorySync();
+    if (sync && syncAllowed()) sync.start?.();
+    return memorySyncStatus();
+  }
+  if (action === "pickFile") {
+    const res = await dialog?.showOpenDialog?.(bar, {
+      properties: ["openDirectory", "createDirectory"],
+    });
+    const picked = res && !res.canceled && res.filePaths?.[0];
+    if (picked) {
+      config = { ...config, syncFilePath: picked };
+      write(config);
+      memorySync?.stop?.();
+      memorySync = null;
+      const sync = ensureMemorySync();
+      if (sync && syncAllowed()) sync.start?.();
+    }
+    return memorySyncStatus();
+  }
+  if (action === "gdriveSignIn") {
+    config = { ...config, syncMode: "gdrive" };
+    write(config);
+    const sync = ensureMemorySync();
+    await sync.signIn();
+    sync.start?.();
+    return memorySyncStatus();
+  }
+  if (action === "gdriveSignOut") {
+    ensureMemorySync()?.signOut?.();
+    return memorySyncStatus();
+  }
+  if (action === "syncNow") {
+    const sync = ensureMemorySync();
+    if (sync?.syncNow) await sync.syncNow();
+    return memorySyncStatus();
+  }
+  if (action === "unpair") {
+    memoryPeerKeys.clear();
+    saveSyncSecrets();
+    memorySync?.clearPairing?.();
+    return memorySyncStatus();
+  }
   const sync = ensureMemorySync();
-  if (action === "pair") {
+  if (action === "pair" && sync?.beginPairing) {
     await sync.start();
     const code = sync.beginPairing();
     turnLog.info("LAN memory pairing code generated", {
       port: sync.port,
       active: Boolean(code),
     });
-    return sync.status();
+    return memorySyncStatus();
   }
   if (action === "clearPairing") {
-    sync.clearPairing();
-    return sync.status();
+    sync?.clearPairing?.();
+    return memorySyncStatus();
   }
   if (action === "clearMemory") {
     ensureMemoryStore().clear();
-    return sync.status();
+    return memorySyncStatus();
   }
-  return sync.status();
+  return memorySyncStatus();
 });
 const links = {
   openai: "https://platform.openai.com/api-keys",
@@ -4205,6 +4433,17 @@ else
     });
     syncGate();
     installSessionGate(session.defaultSession, () => networkGate);
+    loadSyncSecrets();
+    if (
+      !waylandOnly &&
+      syncAllowed() &&
+      (memoryPeerKeys.size > 0 ||
+        (config.syncMode &&
+          config.syncMode !== "lan" &&
+          config.syncMode !== "off"))
+    ) {
+      ensureMemorySync()?.start?.();
+    }
     packagedWhisper();
     if (!waylandOnly && process.env.LOFT_NO_AUTOSTART !== "1") {
       serviceManager = new ServiceManager({

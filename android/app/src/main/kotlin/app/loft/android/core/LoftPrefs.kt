@@ -255,6 +255,36 @@ class LoftPrefs(context: Context) {
             prefs.edit().putBoolean(KEY_SYNC_PAIRED, value).apply()
         }
 
+    var syncMode: String
+        get() = normalizeSyncMode(prefs.getString(KEY_SYNC_MODE, SYNC_MODE_LAN))
+        set(value) {
+            prefs.edit().putString(KEY_SYNC_MODE, normalizeSyncMode(value)).apply()
+        }
+
+    var syncWebDavUrl: String
+        get() = prefs.getString(KEY_SYNC_WEBDAV_URL, "").orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_SYNC_WEBDAV_URL, value.trim().take(240)).apply()
+        }
+
+    var syncWebDavUser: String
+        get() = prefs.getString(KEY_SYNC_WEBDAV_USER, "").orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_SYNC_WEBDAV_USER, value.trim().take(120)).apply()
+        }
+
+    var syncFileUri: String
+        get() = prefs.getString(KEY_SYNC_FILE_URI, "").orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_SYNC_FILE_URI, value.trim().take(512)).apply()
+        }
+
+    var syncGdriveClientId: String
+        get() = prefs.getString(KEY_SYNC_GDRIVE_CLIENT_ID, "").orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_SYNC_GDRIVE_CLIENT_ID, value.trim().take(200)).apply()
+        }
+
     companion object {
         const val PREFS_NAME = "loft_ui_prefs"
         const val DEFAULT_HANDS_FREE_ENABLED = true
@@ -333,7 +363,25 @@ class LoftPrefs(context: Context) {
         const val KEY_ADDRESS_STYLE = "address_style"
         const val KEY_HANDS_FREE_ENABLED = "hands_free_enabled"
         const val KEY_SYNC_PAIRED = "sync_paired"
+        const val KEY_SYNC_MODE = "sync_mode"
+        const val KEY_SYNC_WEBDAV_URL = "sync_webdav_url"
+        const val KEY_SYNC_WEBDAV_USER = "sync_webdav_user"
+        const val KEY_SYNC_FILE_URI = "sync_file_uri"
+        const val KEY_SYNC_GDRIVE_CLIENT_ID = "sync_gdrive_client_id"
+        const val SYNC_MODE_OFF = "off"
+        const val SYNC_MODE_LAN = "lan"
+        const val SYNC_MODE_GDRIVE = "gdrive"
+        const val SYNC_MODE_WEBDAV = "webdav"
+        const val SYNC_MODE_FILE = "file"
         private const val KEY_APP_THEME_ID = "app_theme_id"
+
+        fun normalizeSyncMode(raw: String?): String = when (raw?.trim()?.lowercase()) {
+            SYNC_MODE_OFF -> SYNC_MODE_OFF
+            SYNC_MODE_GDRIVE -> SYNC_MODE_GDRIVE
+            SYNC_MODE_WEBDAV -> SYNC_MODE_WEBDAV
+            SYNC_MODE_FILE -> SYNC_MODE_FILE
+            else -> SYNC_MODE_LAN
+        }
 
         fun normalizeReplyLanguage(raw: String?): String = ReplyLanguage.fromId(raw).id
 

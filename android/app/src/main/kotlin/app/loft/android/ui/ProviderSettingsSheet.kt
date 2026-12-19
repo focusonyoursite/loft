@@ -53,11 +53,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.loft.android.core.AndroidKeystoreVault
+import app.loft.android.core.CloudSyncSecrets
+import app.loft.android.core.FileMemoryTransport
+import app.loft.android.core.GoogleDriveMemoryTransport
 import app.loft.android.core.LoftMemoryStore
 import app.loft.android.core.LoftPrefs
 import app.loft.android.core.MemorySyncManager
 import app.loft.android.core.NetworkMode
 import app.loft.android.core.PairingPayload
+import app.loft.android.core.WebDavMemoryTransport
 import app.loft.android.engine.AddressStyle
 import app.loft.android.engine.ReplyLanguage
 import app.loft.android.providers.ProfileCatalog
@@ -170,6 +174,7 @@ fun ProviderSettingsSheet(
     customLanBaseUrl: String,
     pendingPairing: PairingPayload? = null,
     onPendingPairingConsumed: () -> Unit = {},
+    onPickSyncFile: () -> Unit = {},
     ttsEngine: String,
     audioVolumePercent: Int,
     audioBassPercent: Int,
@@ -492,9 +497,14 @@ fun ProviderSettingsSheet(
                             )
                         }
 
-                        // Zero-cloud ECDH P-256 + AES-256-GCM LAN Sync Pairing UI
+                        // Pluggable zero-dependency Memory Sync (Off | Wi-Fi | Google Drive | WebDAV | Bestand)
                         val sheetScope = rememberCoroutineScope()
                         val sheetVault = remember { AndroidKeystoreVault(sheetContext) }
+                        val syncAllowed: () -> Boolean = {
+                            val nm = sheetPrefs.networkModeOverride
+                                ?: ProfileCatalog.resolve(sheetPrefs.selectedProfileId).networkMode
+                            !sheetPrefs.privacyPaused && nm != NetworkMode.AIR_GAPPED && nm != NetworkMode.LOCAL_ONLY
+                        }
                         val sheetSync = remember {
                             MemorySyncManager(
                                 context = sheetContext,
@@ -507,13 +517,48 @@ fun ProviderSettingsSheet(
                                 mutedProvider = { sheetPrefs.privacyPaused },
                             )
                         }
+                        val sheetWebDav = remember {
+                            WebDavMemoryTransport(
+                                store = sheetMemory,
+                                urlProvider = { sheetPrefs.syncWebDavUrl },
+                                usernameProvider = { sheetPrefs.syncWebDavUser },
+                                passwordProvider = { sheetVault.readKey(CloudSyncSecrets.KEY_WEBDAV_PASS).orEmpty() },
+                                passphraseProvider = { sheetVault.readKey(CloudSyncSecrets.KEY_PASSPHRASE).orEmpty() },
+                                allowedProvider = syncAllowed,
+                            )
+                        }
+                        val sheetGdrive = remember {
+                            GoogleDriveMemoryTransport(
+                                store = sheetMemory,
+                                tokenProvider = { sheetVault.readKey(CloudSyncSecrets.KEY_GDRIVE_TOKEN).orEmpty() },
+                                passphraseProvider = { sheetVault.readKey(CloudSyncSecrets.KEY_PASSPHRASE).orEmpty() },
+                                allowedProvider = syncAllowed,
+                            )
+                        }
+                        val sheetFileSync = remember {
+                            FileMemoryTransport(
+                                context = sheetContext,
+                                store = sheetMemory,
+                                uriProvider = { sheetPrefs.syncFileUri },
+                                passphraseProvider = { sheetVault.readKey(CloudSyncSecrets.KEY_PASSPHRASE).orEmpty() },
+                                allowedProvider = syncAllowed,
+                            )
+                        }
+                        var syncMode by remember { mutableStateOf(sheetPrefs.syncMode) }
                         var pairCode by rememberSaveable { mutableStateOf("") }
                         var pairHost by rememberSaveable { mutableStateOf("") }
-                        var syncMsg by remember { mutableStateOf(if (sheetSync.isPaired) "Gekoppeld via Wi-Fi (ECDH)" else "Niet gekoppeld") }
+                        var e2ePassInput by remember { mutableStateOf("") }
+                        var webdavUrlInput by rememberSaveable { mutableStateOf(sheetPrefs.syncWebDavUrl) }
+                        var webdavUserInput by rememberSaveable { mutableStateOf(sheetPrefs.syncWebDavUser) }
+                        var webdavPassInput by remember { mutableStateOf("") }
+                        var gdriveTokenInput by remember { mutableStateOf("") }
+                        var syncMsg by remember { mutableStateOf(if (sheetSync.isPaired) "Gekoppeld via Wi-Fi (ECDH)" else "Klaar voor configuratie") }
                         var pairingBusy by remember { mutableStateOf(false) }
 
                         LaunchedEffect(pendingPairing) {
                             val p = pendingPairing ?: return@LaunchedEffect
+                            syncMode = LoftPrefs.SYNC_MODE_LAN
+                            sheetPrefs.syncMode = LoftPrefs.SYNC_MODE_LAN
                             pairCode = p.code
                             pairHost = "${p.host}:${p.port}"
                             syncMsg = "QR gescand — tik op Koppel om te verbinden met ${p.host}:${p.port}."
@@ -521,73 +566,196 @@ fun ProviderSettingsSheet(
                         }
 
                         Text(
-                            text = "Apparaat-sync (Wi-Fi · 0 cloud)",
+                            text = "Apparaat-sync",
                             style = MaterialTheme.typography.labelLarge,
                             color = LoftTokens.Text,
+                        )
+                        LoftSegmentedControl(
+                            options = listOf(
+                                LoftPrefs.SYNC_MODE_OFF to "Uit",
+                                LoftPrefs.SYNC_MODE_LAN to "Wi-Fi",
+                                LoftPrefs.SYNC_MODE_GDRIVE to "Drive",
+                                LoftPrefs.SYNC_MODE_WEBDAV to "WebDAV",
+                                LoftPrefs.SYNC_MODE_FILE to "Bestand",
+                            ),
+                            selected = syncMode,
+                            onSelect = {
+                                syncMode = it
+                                sheetPrefs.syncMode = it
+                                syncMsg = when (it) {
+                                    LoftPrefs.SYNC_MODE_OFF -> "Geheugen blijft alleen op dit apparaat."
+                                    LoftPrefs.SYNC_MODE_LAN -> if (sheetSync.isPaired) "Gekoppeld via Wi-Fi (1× koppelen, daarna automatisch)" else "Niet gekoppeld"
+                                    LoftPrefs.SYNC_MODE_GDRIVE -> "Google Drive appDataFolder (optioneel E2E)"
+                                    LoftPrefs.SYNC_MODE_WEBDAV -> "Nextcloud, ownCloud, Synology of HTTPS WebDAV"
+                                    else -> "OneDrive, Dropbox, Proton Drive of Syncthing"
+                                }
+                            },
                         )
                         Text(
                             text = syncMsg,
                             style = MaterialTheme.typography.bodySmall,
                             color = LoftTokens.Text2,
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            OutlinedTextField(
-                                value = pairCode,
-                                onValueChange = { pairCode = it.filter(Char::isDigit).take(6) },
-                                label = { Text("6-cijferige code") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedTextField(
-                                value = pairHost,
-                                onValueChange = { pairHost = it.take(40) },
-                                label = { Text("IP:poort (opt)") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            LoftPrimaryButton(
-                                text = if (pairingBusy) "Bezig…" else "Koppel",
-                                enabled = !pairingBusy && pairCode.length == 6,
-                                onClick = {
-                                    pairingBusy = true
-                                    sheetScope.launch {
-                                        val parts = pairHost.trim().split(":")
-                                        val h = parts.getOrNull(0)?.takeIf { it.isNotBlank() }
-                                        val p = parts.getOrNull(1)?.toIntOrNull()
-                                        val res = sheetSync.pair(pairCode, h, p)
-                                        syncMsg = res.message
-                                        if (sheetSync.isPaired) sheetPrefs.syncPaired = true
-                                        pairingBusy = false
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (sheetSync.isPaired) {
-                                LoftSecondaryButton(
-                                    text = "Sync nu",
+
+                        if (syncMode == LoftPrefs.SYNC_MODE_LAN) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                OutlinedTextField(
+                                    value = pairCode,
+                                    onValueChange = { pairCode = it.filter(Char::isDigit).take(6) },
+                                    label = { Text("6-cijferige code") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedTextField(
+                                    value = pairHost,
+                                    onValueChange = { pairHost = it.take(40) },
+                                    label = { Text("IP:poort (opt)") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                LoftPrimaryButton(
+                                    text = if (pairingBusy) "Bezig…" else "Koppel",
+                                    enabled = !pairingBusy && pairCode.length == 6,
                                     onClick = {
+                                        pairingBusy = true
                                         sheetScope.launch {
-                                            syncMsg = sheetSync.syncNow().message
-                                            factCount = sheetMemory.factCount
+                                            val parts = pairHost.trim().split(":")
+                                            val h = parts.getOrNull(0)?.takeIf { it.isNotBlank() }
+                                            val p = parts.getOrNull(1)?.toIntOrNull()
+                                            val res = sheetSync.pair(pairCode, h, p)
+                                            syncMsg = res.message
+                                            if (sheetSync.isPaired) sheetPrefs.syncPaired = true
+                                            pairingBusy = false
                                         }
                                     },
+                                    modifier = Modifier.weight(1f),
                                 )
+                                if (sheetSync.isPaired) {
+                                    LoftSecondaryButton(
+                                        text = "Sync nu",
+                                        onClick = {
+                                            sheetScope.launch {
+                                                syncMsg = sheetSync.syncNow().message
+                                                factCount = sheetMemory.factCount
+                                            }
+                                        },
+                                    )
+                                    LoftSecondaryButton(
+                                        text = "Ontkoppel",
+                                        onClick = {
+                                            sheetSync.unpair()
+                                            sheetPrefs.syncPaired = false
+                                            syncMsg = "Ontkoppeld"
+                                        },
+                                    )
+                                }
+                            }
+                        } else if (syncMode != LoftPrefs.SYNC_MODE_OFF) {
+                            if (syncMode == LoftPrefs.SYNC_MODE_WEBDAV) {
+                                OutlinedTextField(
+                                    value = webdavUrlInput,
+                                    onValueChange = { webdavUrlInput = it.take(240) },
+                                    label = { Text("WebDAV URL (https://…)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    OutlinedTextField(
+                                        value = webdavUserInput,
+                                        onValueChange = { webdavUserInput = it.take(120) },
+                                        label = { Text("Gebruiker") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    OutlinedTextField(
+                                        value = webdavPassInput,
+                                        onValueChange = { webdavPassInput = it.take(200) },
+                                        label = { Text("Wachtwoord") },
+                                        visualTransformation = PasswordVisualTransformation(),
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            } else if (syncMode == LoftPrefs.SYNC_MODE_GDRIVE) {
+                                OutlinedTextField(
+                                    value = gdriveTokenInput,
+                                    onValueChange = { gdriveTokenInput = it.take(2048) },
+                                    label = { Text("Google Drive OAuth-token") },
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else if (syncMode == LoftPrefs.SYNC_MODE_FILE) {
                                 LoftSecondaryButton(
-                                    text = "Ontkoppel",
+                                    text = if (sheetPrefs.syncFileUri.isBlank()) "Kies sync-bestand" else "Wijzig sync-bestand",
+                                    onClick = onPickSyncFile,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            OutlinedTextField(
+                                value = e2ePassInput,
+                                onValueChange = { e2ePassInput = it.take(128) },
+                                label = {
+                                    Text(
+                                        if (sheetVault.readKey(CloudSyncSecrets.KEY_PASSPHRASE).isNullOrBlank()) {
+                                            "Optioneel E2E-wachtwoord (min 6)"
+                                        } else {
+                                            "E2E-wachtwoord opgeslagen"
+                                        },
+                                    )
+                                },
+                                visualTransformation = PasswordVisualTransformation(),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                LoftPrimaryButton(
+                                    text = if (pairingBusy) "Sync…" else "Opslaan & sync",
+                                    enabled = !pairingBusy,
                                     onClick = {
-                                        sheetSync.unpair()
-                                        sheetPrefs.syncPaired = false
-                                        syncMsg = "Ontkoppeld"
+                                        if (e2ePassInput.isNotEmpty()) {
+                                            sheetVault.saveKey(CloudSyncSecrets.KEY_PASSPHRASE, e2ePassInput)
+                                            e2ePassInput = ""
+                                        }
+                                        if (syncMode == LoftPrefs.SYNC_MODE_WEBDAV) {
+                                            sheetPrefs.syncWebDavUrl = webdavUrlInput
+                                            sheetPrefs.syncWebDavUser = webdavUserInput
+                                            if (webdavPassInput.isNotEmpty()) {
+                                                sheetVault.saveKey(CloudSyncSecrets.KEY_WEBDAV_PASS, webdavPassInput)
+                                                webdavPassInput = ""
+                                            }
+                                        } else if (syncMode == LoftPrefs.SYNC_MODE_GDRIVE && gdriveTokenInput.isNotEmpty()) {
+                                            sheetVault.saveKey(CloudSyncSecrets.KEY_GDRIVE_TOKEN, gdriveTokenInput.trim())
+                                            gdriveTokenInput = ""
+                                        }
+                                        pairingBusy = true
+                                        sheetScope.launch {
+                                            val res = when (syncMode) {
+                                                LoftPrefs.SYNC_MODE_WEBDAV -> sheetWebDav.syncNow()
+                                                LoftPrefs.SYNC_MODE_GDRIVE -> sheetGdrive.syncNow()
+                                                else -> sheetFileSync.syncNow()
+                                            }
+                                            syncMsg = res.message
+                                            factCount = sheetMemory.factCount
+                                            pairingBusy = false
+                                        }
                                     },
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
                         }

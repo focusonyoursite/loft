@@ -342,19 +342,38 @@ class MemorySyncManager(
             ?.filter { it.isNotEmpty() && !secretStore.readKey(peerKeyName(it)).isNullOrBlank() }
             .orEmpty()
 
-    private fun savePeerKey(peerId: String, peerName: String, keyHex: String) {
+    private fun savePeerKey(peerId: String, peerName: String, keyHex: String, host: String? = null, port: Int? = null) {
         secretStore.saveKey(peerKeyName(peerId), keyHex)
         val updated = (listPeerIds() + peerId).distinct().joinToString(",")
         secretStore.saveKey(KEY_PEER_INDEX, updated)
         secretStore.saveKey(peerNameKey(peerId), peerName.take(64))
+        if (!host.isNullOrBlank() && port != null && port in 1..65535 && MemorySyncCrypto.isPrivateLanAddress(host)) {
+            secretStore.saveKey(peerHostKey(peerId), host.trim())
+            secretStore.saveKey(peerPortKey(peerId), port.toString())
+        }
+    }
+
+    private fun hydratePersistedPeers() {
+        for (id in listPeerIds()) {
+            if (peers.containsKey(id)) continue
+            val host = secretStore.readKey(peerHostKey(id))?.trim().orEmpty()
+            val port = secretStore.readKey(peerPortKey(id))?.toIntOrNull() ?: 0
+            if (host.isNotEmpty() && port in 1..65535 && MemorySyncCrypto.isPrivateLanAddress(host)) {
+                val name = secretStore.readKey(peerNameKey(id))?.takeIf { it.isNotBlank() } ?: "Loft Desktop"
+                peers[id] = DiscoveredPeer(id, name, host, port, false, System.currentTimeMillis())
+            }
+        }
     }
 
     fun unpair() {
         for (id in listPeerIds()) {
             secretStore.deleteKey(peerKeyName(id))
             secretStore.deleteKey(peerNameKey(id))
+            secretStore.deleteKey(peerHostKey(id))
+            secretStore.deleteKey(peerPortKey(id))
         }
         secretStore.deleteKey(KEY_PEER_INDEX)
+        peers.clear()
         _status.value = SyncStatus(SyncState.UNPAIRED, "Niet gekoppeld")
     }
 
@@ -364,6 +383,7 @@ class MemorySyncManager(
             return
         }
         if (beaconJob?.isActive == true) return
+        hydratePersistedPeers()
         _status.value = if (isPaired) {
             SyncStatus(SyncState.IDLE, "Klaar voor Wi-Fi sync")
         } else {
@@ -374,6 +394,9 @@ class MemorySyncManager(
             runBeaconListener()
         }
         autoSyncJob = scope.launch {
+            if (isAllowed() && isPaired && peers.isNotEmpty()) {
+                syncNow()
+            }
             while (isActive) {
                 delay(AUTO_SYNC_INTERVAL_MS)
                 if (isAllowed() && isPaired && peers.isNotEmpty()) {
@@ -475,7 +498,7 @@ class MemorySyncManager(
                 return@withContext SyncStatus(SyncState.ERROR, "Host-verificatie mislukt.")
                     .also { _status.value = it }
             }
-            savePeerKey(hostId, hostName, derived.keyHex)
+            savePeerKey(hostId, hostName, derived.keyHex, targetPeer.host, targetPeer.port)
             peers[hostId] = targetPeer.copy(id = hostId, name = hostName)
             LoftLog.info(TAG, "Paired with LAN peer '$hostName' via ECDH P-256")
             SyncStatus(SyncState.IDLE, "Gekoppeld met $hostName", peerName = hostName)
@@ -669,5 +692,7 @@ class MemorySyncManager(
 
         private fun peerKeyName(peerId: String) = "sync_peer_key_$peerId"
         private fun peerNameKey(peerId: String) = "sync_peer_name_$peerId"
+        private fun peerHostKey(peerId: String) = "sync_peer_host_$peerId"
+        private fun peerPortKey(peerId: String) = "sync_peer_port_$peerId"
     }
 }

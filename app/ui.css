@@ -458,6 +458,27 @@ button.ln:disabled {
   font-size: var(--size-system);
   word-break: break-all;
 }
+.sync-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.sync-fields input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-line);
+  background: var(--color-well);
+  color: var(--color-text);
+  font-size: var(--size-caption);
+}
+.sync-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
 .seg button {
   border-radius: var(--radius-small);
   color: var(--color-text-2);
