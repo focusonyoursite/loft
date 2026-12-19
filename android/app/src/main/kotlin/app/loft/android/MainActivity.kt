@@ -83,8 +83,10 @@ import app.loft.android.core.AndroidKeystoreVault
 import app.loft.android.core.LoftLog
 import app.loft.android.core.LoftPrefs
 import app.loft.android.core.LogVerbosity
+import app.loft.android.core.MemorySyncCrypto
 import app.loft.android.core.NetworkGate
 import app.loft.android.core.NetworkMode
+import app.loft.android.core.PairingPayload
 import app.loft.android.engine.SpeechDiagnostics
 import app.loft.android.providers.ChatCompletionsClient
 import app.loft.android.providers.ProfileCatalog
@@ -122,6 +124,7 @@ class MainActivity : ComponentActivity() {
     private val chatClient = ChatCompletionsClient()
     private val showDiagnosticsState = mutableStateOf(false)
     private val showProviderSettingsState = mutableStateOf(false)
+    private val pendingPairingState = mutableStateOf<PairingPayload?>(null)
     private val accessibilityEnabledInSystemState = mutableStateOf(false)
     private val overlayVisibleState = mutableStateOf(true)
     private val privacyPausedState = mutableStateOf(false)
@@ -236,6 +239,7 @@ class MainActivity : ComponentActivity() {
             ServiceBridge.status.value.connected ||
             accessibilityEnabledInSystemState.value ||
             prefs.onboardingCompleted
+        handlePairingIntent(intent)
 
         setContent {
             val appThemeId by appThemeIdState
@@ -258,6 +262,7 @@ class MainActivity : ComponentActivity() {
                 val speechDiag by SpeechDiagnostics.state.collectAsState()
                 val showDiagnostics by showDiagnosticsState
                 val showProviderSettings by showProviderSettingsState
+                val pendingPairing by pendingPairingState
                 val accessibilityEnabled = status.connected || accessibilityEnabledInSystemState.value
                 val overlayVisible by overlayVisibleState
                 val privacyPaused by privacyPausedState
@@ -401,6 +406,8 @@ class MainActivity : ComponentActivity() {
                         ProviderSettingsSheet(
                             appThemeId = appThemeId,
                             customLanBaseUrl = customLanBaseUrl,
+                            pendingPairing = pendingPairing,
+                            onPendingPairingConsumed = { pendingPairingState.value = null },
                             ttsEngine = ttsEngine,
                             audioVolumePercent = audioVolumePercent,
                             audioBassPercent = audioBassPercent,
@@ -631,6 +638,15 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_DIAGNOSTICS, false)) {
             showDiagnosticsState.value = true
         }
+        handlePairingIntent(intent)
+    }
+
+    private fun handlePairingIntent(intent: Intent?) {
+        val payload = MemorySyncCrypto.parsePairingUri(intent?.dataString) ?: return
+        pendingPairingState.value = payload
+        showDiagnosticsState.value = true
+        showProviderSettingsState.value = true
+        LoftLog.info("sync", "Pairing QR opened for ${payload.host}:${payload.port}")
     }
 
     private fun refreshDeviceStates() {

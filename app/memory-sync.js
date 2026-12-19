@@ -7,6 +7,49 @@
 const crypto = require("node:crypto");
 const dgram = require("node:dgram");
 const http = require("node:http");
+const os = require("node:os");
+const { qrPath } = require("./qr");
+
+const VIRTUAL_IFACE_RE =
+  /vethernet|wsl|hyper-v|virtualbox|vmware|docker|br-|virbr|vbox|loopback|tailscale|zerotier/i;
+
+function localLanIp() {
+  try {
+    const nets = os.networkInterfaces();
+    const candidates = [];
+    for (const [name, entries] of Object.entries(nets)) {
+      const isVirtual = VIRTUAL_IFACE_RE.test(name);
+      for (const entry of entries || []) {
+        if (
+          entry &&
+          entry.family === "IPv4" &&
+          !entry.internal &&
+          isPrivateLanAddress(entry.address)
+        ) {
+          const rank =
+            (isVirtual ? 10 : 0) +
+            (entry.address.startsWith("192.168.")
+              ? 0
+              : entry.address.startsWith("10.")
+                ? 1
+                : 2);
+          candidates.push({ address: entry.address, rank });
+        }
+      }
+    }
+    candidates.sort((a, b) => a.rank - b.rank);
+    if (candidates.length) return candidates[0].address;
+  } catch {}
+  return "127.0.0.1";
+}
+
+function pairingUri(code, host, port) {
+  if (!/^\d{6}$/.test(String(code || ""))) return null;
+  if (!isPrivateLanAddress(host)) return null;
+  const p = Number(port);
+  if (!Number.isInteger(p) || p < 1 || p > 65535) return null;
+  return `loft://pair?c=${code}&h=${host}&p=${p}`;
+}
 
 const BEACON_ADDR = "239.255.76.70";
 const BEACON_PORT = 47670;
@@ -191,10 +234,25 @@ class LanMemoryTransport extends MemoryTransport {
   status() {
     const keys = this.getPeerKeys() || {};
     const pairedCount = Object.keys(keys).length;
+    const activeCode =
+      this.pairingCode && Date.now() < this.pairingExpiresAt
+        ? this.pairingCode
+        : null;
+    const host = this.port ? localLanIp() : null;
+    const pairUri =
+      activeCode && host && this.port
+        ? pairingUri(activeCode, host, this.port)
+        : null;
+    let pairQr = null;
+    if (pairUri) {
+      try {
+        pairQr = qrPath(pairUri, { margin: 2 });
+      } catch {}
+    }
     return {
       state: !this.isAllowed()
         ? "blocked"
-        : this.pairingCode && Date.now() < this.pairingExpiresAt
+        : activeCode
           ? "pairing"
           : pairedCount > 0
             ? this.state === "syncing"
@@ -202,11 +260,11 @@ class LanMemoryTransport extends MemoryTransport {
               : "idle"
             : "unpaired",
       peerCount: pairedCount,
+      host,
       port: this.port,
-      pairingCode:
-        this.pairingCode && Date.now() < this.pairingExpiresAt
-          ? this.pairingCode
-          : null,
+      pairingCode: activeCode,
+      pairUri,
+      pairQr,
       lastSyncAt: this.lastSyncAt,
     };
   }
@@ -594,6 +652,7 @@ module.exports = {
   MemoryTransport,
   LanMemoryTransport,
   isPrivateLanAddress,
+  pairingUri,
   deriveSyncSubkeys,
   encryptEnvelope,
   decryptEnvelope,

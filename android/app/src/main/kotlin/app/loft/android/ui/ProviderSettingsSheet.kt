@@ -29,6 +29,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,7 @@ import app.loft.android.core.LoftMemoryStore
 import app.loft.android.core.LoftPrefs
 import app.loft.android.core.MemorySyncManager
 import app.loft.android.core.NetworkMode
+import app.loft.android.core.PairingPayload
 import app.loft.android.engine.AddressStyle
 import app.loft.android.engine.ReplyLanguage
 import app.loft.android.providers.ProfileCatalog
@@ -166,6 +168,8 @@ object ProviderSettingsCatalog {
 fun ProviderSettingsSheet(
     appThemeId: String = LoftAppTheme.DEFAULT.id,
     customLanBaseUrl: String,
+    pendingPairing: PairingPayload? = null,
+    onPendingPairingConsumed: () -> Unit = {},
     ttsEngine: String,
     audioVolumePercent: Int,
     audioBassPercent: Int,
@@ -507,6 +511,14 @@ fun ProviderSettingsSheet(
                         var pairHost by rememberSaveable { mutableStateOf("") }
                         var syncMsg by remember { mutableStateOf(if (sheetSync.isPaired) "Gekoppeld via Wi-Fi (ECDH)" else "Niet gekoppeld") }
                         var pairingBusy by remember { mutableStateOf(false) }
+
+                        LaunchedEffect(pendingPairing) {
+                            val p = pendingPairing ?: return@LaunchedEffect
+                            pairCode = p.code
+                            pairHost = "${p.host}:${p.port}"
+                            syncMsg = "QR gescand — tik op Koppel om te verbinden met ${p.host}:${p.port}."
+                            onPendingPairingConsumed()
+                        }
 
                         Text(
                             text = "Apparaat-sync (Wi-Fi · 0 cloud)",

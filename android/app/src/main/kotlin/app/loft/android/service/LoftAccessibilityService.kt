@@ -1308,8 +1308,6 @@ class LoftAccessibilityService : AccessibilityService() {
             val epochBeforeRequest = ServiceBridge.status.value.epoch
             val revBeforeRequest = instructionRevision.current
             val roundStartMs = System.currentTimeMillis()
-            val pacerSeed = roundStartMs.toInt()
-            var fillerSpoken = false
             val pacerJob = serviceScope.launch {
                 while (isActive && !isSensorsHardBlocked()) {
                     delay(LatencyPacer.PHASE_TICK_MS)
@@ -1325,21 +1323,8 @@ class LoftAccessibilityService : AccessibilityService() {
                         userSubtitle = currentPrompt,
                         modelName = selectedModel,
                     )
-                    if (LatencyPacer.shouldSpeakFiller(
-                            elapsedMs = elapsed,
-                            alreadySpoken = fillerSpoken,
-                            isMuted = isSensorsHardBlocked() ||
-                                LoftPrefs.normalizeTtsEngine(prefs.ttsEngine) == LoftPrefs.TTS_OFF,
-                            round = round,
-                        )
-                    ) {
-                        fillerSpoken = true
-                        val filler = LatencyPacer.pickFiller(pacerSeed)
-                        LoftLog.debug("latency", "Speaking micro-filler after ${elapsed}ms: $filler")
-                        if (::speechOutput.isInitialized) {
-                            speechOutput.speak(filler, LoftPrefs.TTS_ANDROID, effectiveNetworkMode)
-                        }
-                    }
+                    // Keep wait cues purely visual (never force slow Android TTS over ElevenLabs).
+                    LoftLog.trace("latency", "Visual pacer active (${elapsed}ms)")
                 }
             }
             val result = try {
@@ -1355,9 +1340,6 @@ class LoftAccessibilityService : AccessibilityService() {
                 )
             } finally {
                 pacerJob.cancel()
-                if (fillerSpoken && ::speechOutput.isInitialized) {
-                    speechOutput.stop()
-                }
             }
 
             // Abort immediately if Stop, a newer instruction revision, or session change happened.

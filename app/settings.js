@@ -606,9 +606,10 @@ const pages = {
         attempt((on) => set("voice", on)),
       ),
       section("language", tr("Language"), languageName(prefs.language)),
-      row(
-        tr("Reply language"),
-        "",
+      h(
+        "div.seg-stack",
+        null,
+        h("span.seg-label", null, tr("Reply language")),
         segments(
           tr("Reply language"),
           [
@@ -616,22 +617,23 @@ const pages = {
             ["en", "EN"],
             ["de", "DE"],
             ["fr", "FR"],
-            ["auto", tr("Automatic")],
+            ["auto", tr("Auto")],
           ],
           prefs.replyLanguage || "nl",
           attempt((value) => set("replyLanguage", value)),
         ),
       ),
-      row(
-        tr("Form of address"),
-        "",
+      h(
+        "div.seg-stack",
+        null,
+        h("span.seg-label", null, tr("Form of address")),
         segments(
           tr("Form of address"),
           [
-            ["informal", tr("Informal (you)")],
+            ["informal", tr("Casual")],
             ["formal", tr("Formal")],
-            ["direct", tr("Direct & brief")],
-            ["coach", tr("Warm coach")],
+            ["direct", tr("Direct")],
+            ["coach", tr("Coach")],
           ],
           prefs.addressStyle || "informal",
           attempt((value) => set("addressStyle", value)),
@@ -643,24 +645,57 @@ const pages = {
         prefs.handsFree !== false,
         attempt((on) => set("handsFree", on)),
       ),
-      row(
-        tr("Device sync"),
-        prefs.memorySync?.pairingCode
-          ? `${prefs.memorySync.pairingCode} · :${prefs.memorySync.port}`
-          : "",
-        h(
-          "button.btn.sm",
-          {
-            type: "button",
-            onclick: async () => {
-              const next = await sky.invoke("memorySync", "pair");
-              if (next) prefs.memorySync = next;
-              go("voice");
+      (() => {
+        const ms = prefs.memorySync;
+        const statusNote = ms?.pairingCode
+          ? `${tr("Waiting for phone…")} ${ms.pairingCode} · ${ms.host || "127.0.0.1"}:${ms.port}`
+          : ms?.peerCount > 0
+            ? `${tr("Connected")} · ${ms.peerCount} ${ms.peerCount === 1 ? tr("device") : tr("devices")}`
+            : tr("Not paired");
+        const syncRow = row(
+          tr("Device sync"),
+          statusNote,
+          h(
+            "button.btn.sec.sm",
+            {
+              type: "button",
+              onclick: async () => {
+                const next = await sky.invoke("memorySync", "pair");
+                if (next) prefs.memorySync = next;
+                go("voice");
+              },
             },
-          },
-          tr("Generate pairing code"),
-        ),
-      ),
+            ms?.pairingCode ? tr("New code") : tr("Pair phone"),
+          ),
+        );
+        if (!ms?.pairQr?.path || !ms?.pairingCode) return syncRow;
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("viewBox", `0 0 ${ms.pairQr.size} ${ms.pairQr.size}`);
+        svg.setAttribute("shape-rendering", "crispEdges");
+        svg.setAttribute("aria-label", tr("Scan with phone camera"));
+        const pathEl = document.createElementNS(svgNS, "path");
+        pathEl.setAttribute("d", ms.pairQr.path);
+        pathEl.setAttribute("fill", "currentColor");
+        svg.appendChild(pathEl);
+        return h(
+          "div",
+          null,
+          syncRow,
+          h(
+            "div.qr-card",
+            null,
+            h("div.qr-box", null, svg),
+            h(
+              "div.qr-meta",
+              null,
+              h("span", null, tr("Scan with phone camera")),
+              h("span.qr-code", null, ms.pairingCode),
+              h("span.qr-host", null, `${ms.host || "127.0.0.1"}:${ms.port}`),
+            ),
+          ),
+        );
+      })(),
       section("speech", tr("Spoken replies"), speechSummary()),
       prefs.voice &&
         toggles(

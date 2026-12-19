@@ -56,6 +56,12 @@ data class SyncStatus(
     val pairingCode: String? = null,
 )
 
+data class PairingPayload(
+    val code: String,
+    val host: String,
+    val port: Int,
+)
+
 data class DiscoveredPeer(
     val id: String,
     val name: String,
@@ -86,6 +92,31 @@ object MemorySyncCrypto {
     const val BEACON_SVC = "_loft-sync._tcp"
     const val TIMESTAMP_WINDOW_MS = 60_000L
     const val MAX_BODY_BYTES = 256 * 1024
+
+    fun parsePairingUri(raw: String?): PairingPayload? {
+        if (raw.isNullOrBlank()) return null
+        val uri = try {
+            java.net.URI(raw.trim())
+        } catch (_: Throwable) {
+            return null
+        }
+        if (!"loft".equals(uri.scheme, ignoreCase = true)) return null
+        if (!"pair".equals(uri.host, ignoreCase = true)) return null
+        val params = (uri.rawQuery ?: return null)
+            .split("&")
+            .mapNotNull { part ->
+                val idx = part.indexOf('=')
+                if (idx <= 0) null else part.substring(0, idx) to part.substring(idx + 1)
+            }
+            .toMap()
+        val code = params["c"] ?: return null
+        if (code.length != 6 || !code.all { it in '0'..'9' }) return null
+        val host = params["h"] ?: return null
+        if (!isPrivateLanAddress(host)) return null
+        val port = params["p"]?.toIntOrNull() ?: return null
+        if (port !in 1..65535) return null
+        return PairingPayload(code = code, host = host, port = port)
+    }
 
     private val rng = SecureRandom()
 

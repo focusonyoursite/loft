@@ -93,7 +93,7 @@ class EchoGate(
     }
 
     companion object {
-        const val DEFAULT_COOLDOWN_MS = 350L
+        const val DEFAULT_COOLDOWN_MS = 600L
         private const val NEVER = Long.MIN_VALUE
     }
 }

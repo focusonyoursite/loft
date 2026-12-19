@@ -32,6 +32,17 @@ We still need a Windows 11 result with Smart App Control enabled. The issues bel
 
 We’ll revisit new providers, wider platform support and longer automation plans once the affected commands have repeatable tests and someone can maintain them. Proposals that expand access need a clear consent model, a way to stop safely and a failure test. A timer expiring is never consent.
 
+### Competitive & NOCA-inspired ideas (planned, not built yet)
+
+- **Evidence Gate & `expectedEpoch` (P1).** Require cited, non-expired post-action observations before declaring a multi-step task complete, and reject approval grants whose captured epoch went stale while waiting.
+- **Distribution & field benchmarks (P0).** Complete Android release keystore signing, desktop code-signing, and record a physical S23 Ultra ↔ Windows 11 encrypted LAN-sync round-trip benchmark in `docs/benchmarks/`.
+- **Delta-frame & speculative pre-warm (P1).** Adaptive JPEG quality and pre-connect before end-of-speech to narrow cloud-stream latency gaps without extra API spend.
+- **Simple / Expert UI & configurable takeover policy (P1).** Progressive disclosure for non-technical users, plus an explicit toggle for whether physical mouse/keyboard input pauses desktop control.
+- **Opt-in CDP browser bridge (P2).** Optional DOM-indexed browser actions on `127.0.0.1:9222` alongside pixel/UIA control.
+- **Granular capability scopes in `loft.policy.json` (P2).** Separate network access from action permissions (`computer.act.visual`, `browser.dom`, `clipboard.write`).
+- **SQLite WAL task/evidence ledger + verify-first recovery (P2).** Persist interrupted multi-step tasks and verify live target state before resuming rather than replaying completed clicks.
+- **Team / agency presets (P3).** Reusable `loft.policy.json` and workflow bundles for client deployments.
+
 ## How to help this week
 
 Native speakers can [review a translated guide](https://github.com/focusonyoursite/loft/discussions). Even one clearer sentence about permissions or how to stop sharing helps.

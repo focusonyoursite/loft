@@ -47,4 +47,14 @@ class MemorySyncManagerTest {
         assertTrue(MemorySyncCrypto.isPrivateLanAddress("10.0.0.5"))
         assertFalse(MemorySyncCrypto.isPrivateLanAddress("8.8.8.8"))
     }
+
+    @Test
+    fun parsePairingUriValidatesSchemeCodeHostAndPort() {
+        val valid = MemorySyncCrypto.parsePairingUri("loft://pair?c=664124&h=192.168.178.42&p=50111")
+        assertEquals(PairingPayload("664124", "192.168.178.42", 50111), valid)
+        assertEquals(null, MemorySyncCrypto.parsePairingUri("https://pair?c=664124&h=192.168.1.2&p=50111"))
+        assertEquals(null, MemorySyncCrypto.parsePairingUri("loft://pair?c=12345&h=192.168.1.2&p=50111"))
+        assertEquals(null, MemorySyncCrypto.parsePairingUri("loft://pair?c=664124&h=8.8.8.8&p=50111"))
+        assertEquals(null, MemorySyncCrypto.parsePairingUri("loft://pair?c=664124&h=192.168.1.2&p=0"))
+    }
 }

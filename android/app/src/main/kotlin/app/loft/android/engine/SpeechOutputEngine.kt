@@ -171,6 +171,7 @@ class SpeechOutputEngine(
             }
 
             TtsRouteAction.USE_ANDROID_TTS -> {
+                stop()
                 echoGate?.setSpeaking(true)
                 try {
                     speakWithAndroidTts(cleanText)
@@ -180,6 +181,7 @@ class SpeechOutputEngine(
             }
 
             TtsRouteAction.USE_ELEVENLABS -> {
+                stop()
                 echoGate?.setSpeaking(true)
                 try {
                     speakWithElevenLabs(
